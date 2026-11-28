@@ -18,6 +18,7 @@ services:
       MARIADB_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:-rootpass}
     volumes:
       - spider_data:/var/lib/mysql
+      - auditoria_spider:/var/log/mysql
       - ./database/conf/spider.cnf:/etc/mysql/conf.d/zz-nodo.cnf:ro
       # El plugin y los CREATE SERVER se instalan en el arranque: no sobreviven
       # a un volumen de datos nuevo y ha_spider.so no viene en la imagen.
@@ -44,7 +45,11 @@ services:
       MARIADB_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:-rootpass}
     volumes:
       - dn_a_data:/var/lib/mysql
+      - auditoria_dn_a:/var/log/mysql
       - ./database/conf/dn_a.cnf:/etc/mysql/conf.d/zz-nodo.cnf:ro
+      # mariabackup lee el directorio de datos, asi que el destino tiene que
+      # estar montado en el propio nodo. Vive fuera de los volumenes de datos.
+      - ${RESPALDO_DESTINO:-../respaldos-pawspace}:/respaldos
     ports:
       - "127.0.0.1:14307:3306"
     networks:
@@ -124,7 +129,7 @@ services:
       DB_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:-rootpass}
       # Logs de acciones y sesiones. Sin MONGO_URL el cliente queda deshabilitado
       # y el login no deja rastro en MongoDB.
-      MONGO_URL: mongodb://mongo:27017
+      MONGO_URL: mongodb://${MONGO_APP_USER:-pawlogs}:${MONGO_APP_PASSWORD:-logspass}@mongo:27017/${MONGO_BD:-pawspace_logs}?authSource=${MONGO_BD:-pawspace_logs}
       MONGO_BD: ${MONGO_BD:-pawspace_logs}
       LOGS_SAL: ${LOGS_SAL:-cambia-esta-sal}
       LOGS_MUESTREO: ${LOGS_MUESTREO:-0.1}
@@ -244,14 +249,53 @@ services:
     networks:
       - pawspace-net
 
+  # SIEM. Analiza las trazas de auditoría del motor y los eventos de la
+  # aplicación, y correlaciona. Sólo arranca con: --profile seguridad
+  wazuh:
+    image: wazuh/wazuh-manager:4.9.2
+    container_name: pawspace-wazuh
+    restart: unless-stopped
+    profiles: ["seguridad"]
+    environment:
+      INDEXER_URL: ""
+      FILEBEAT_SSL_VERIFICATION_MODE: "none"
+    volumes:
+      - wazuh_data:/var/ossec/data
+      - wazuh_app:/var/ossec/logs/app:ro
+      - auditoria_dn_a:/var/ossec/logs/auditoria/dn_a:ro
+      - auditoria_spider:/var/ossec/logs/auditoria/spider:ro
+      - ./devops/wazuh/ossec.conf:/wazuh-config-mount/etc/ossec.conf:ro
+      - ./devops/wazuh/rules/local_decoder.xml:/wazuh-config-mount/etc/decoders/local_decoder.xml:ro
+      - ./devops/wazuh/rules/local_rules.xml:/wazuh-config-mount/etc/rules/local_rules.xml:ro
+    ports:
+      - "127.0.0.1:1514:1514/udp"
+      - "127.0.0.1:1514:1514/tcp"
+      - "127.0.0.1:55000:55000"
+    networks:
+      - pawspace-net
+    healthcheck:
+      test: ["CMD-SHELL", "/var/ossec/bin/wazuh-control status >/dev/null || exit 1"]
+      interval: 20s
+      timeout: 5s
+      retries: 20
+      start_period: 60s
+
   # Logs de acciones y sesiones. Es un almacén derivado: si se pierde un evento se
   # pierde auditoría, nunca datos de negocio.
   mongo:
     image: mongo:8
     container_name: pawspace-mongo
     restart: unless-stopped
+    # --auth explicito: el registro no puede quedar abierto si el volumen ya
+    # existia y el arranque no crea usuarios.
+    command: ["mongod", "--auth"]
     environment:
+      MONGO_INITDB_ROOT_USERNAME: ${MONGO_ROOT_USER:-root}
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_ROOT_PASSWORD:-rootpass}
       MONGO_INITDB_DATABASE: ${MONGO_BD:-pawspace_logs}
+      # Cuenta de la aplicacion: solo escribe en la base del registro.
+      MONGO_APP_USER: ${MONGO_APP_USER:-pawlogs}
+      MONGO_APP_PASSWORD: ${MONGO_APP_PASSWORD:-logspass}
     volumes:
       - mongo_data:/data/db
       # El esquema, los índices y el catálogo se crean en el primer arranque,
@@ -269,6 +313,12 @@ services:
       - pawspace-net
 
 volumes:
+  # Trazas de auditoria del motor, una por nodo. El SIEM las lee en solo lectura.
+  auditoria_dn_a:
+  auditoria_spider:
+  # Cola de eventos de aplicación ya normalizados para el SIEM.
+  wazuh_app:
+  wazuh_data:
   spider_data:
   dn_a_data:
   dn_b_data:

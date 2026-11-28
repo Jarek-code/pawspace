@@ -48,8 +48,9 @@ aplicación en marcha. Los detalles están en [`docs/instalacion.md`](docs/insta
 <summary>MariaDB: cinco nodos y una sola conexión para la aplicación</summary>
 
 La aplicación entra por un nodo de acceso que reparte las escrituras y reconstruye las lecturas. Las
-tablas de actividad se fragmentan por la paridad del dueño y tres cortes verticales mueven columnas a
-tablas satélite. Los respaldos reciben la replicación.
+tablas de actividad se fragmentan por la paridad del dueño y cuatro cortes verticales mueven columnas
+a tablas satélite. Las réplicas dan continuidad ante la caída de un nodo, no son respaldos: replican
+también el borrado lógico. Los respaldos viven en `docs/seguridad/`.
 </details>
 
 <details>

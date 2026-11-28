@@ -111,3 +111,47 @@ python3 devops/scripts/generar_sql.py
 El script reescribe los archivos que llevan la cabecera de generación. Los que se escriben a mano no
 se tocan: el despliegue del plugin de Spider, el usuario de la aplicación, los usuarios de
 replicación y las validaciones.
+
+## 8. Cuentas y roles
+
+Las cuentas de base de datos no se crean con contrasenas escritas en el repositorio.
+Los roles estan en `database/seguridad/01-roles.sql` y las cuentas las crea un script que lee los
+secretos del `.env`:
+
+```bash
+./devops/scripts/crear-usuarios.sh
+```
+
+Deja las cuentas por funcion (`pawuser`, `pawlector`, `operador`, `auditor`, `respaldo`, `dbadmin`) y
+guarda en `.env.local` las claves que haya tenido que generar. Ese archivo no se versiona.
+
+MongoDB arranca con autenticacion: la cuenta de la aplicacion solo escribe en la base del registro.
+
+## 9. Respaldos y recuperacion
+
+```bash
+./devops/scripts/respaldar.sh              # incremental diario (completo los domingos)
+./devops/scripts/respaldar.sh --completo   # fuerza el fisico completo
+./devops/scripts/verificar-respaldo.sh     # restaura en una instancia desechable y valida
+./devops/scripts/recuperar-a-instante.sh --cota "2026-11-27 14:36:59" --si
+```
+
+Los respaldos van a `RESPALDO_DESTINO` (por omision `../respaldos-pawspace`, fuera del repositorio).
+El nodo `dn_a` monta esa carpeta en `/respaldos` porque `mariabackup` lee el directorio de datos.
+El procedimiento completo esta en `docs/seguridad/recuperacion.md`.
+
+## 10. Auditoria y SIEM
+
+`server_audit` registra conexiones, DDL, privilegios y DML en `/var/log/mysql/server_audit.log`,
+dentro de los volumenes `auditoria_dn_a` y `auditoria_spider`.
+
+El SIEM se levanta aparte para no cargar el entorno normal:
+
+```bash
+docker compose --profile seguridad up -d wazuh
+./devops/scripts/enviar-eventos-mongo.sh
+docker exec pawspace-wazuh tail -n 20 /var/ossec/logs/alerts/alerts.json
+```
+
+Los detalles estan en `docs/seguridad/auditoria.md` y `docs/seguridad/siem.md`.
+

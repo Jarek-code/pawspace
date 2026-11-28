@@ -31,3 +31,6 @@ oodb/target/
 # Las fuentes de los diagramas y los PDF se quedan fuera: al repositorio van PNG y SVG.
 docs/**/*.dot
 docs/**/*.pdf
+
+# Secretos generados por devops/scripts/crear-usuarios.sh
+.env.local

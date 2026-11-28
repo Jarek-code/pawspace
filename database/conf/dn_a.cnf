@@ -12,3 +12,16 @@ binlog-format = ROW
 # dn_a los pares (offset 2), dn_b los impares (offset 1).
 auto-increment-increment = 2
 auto-increment-offset = 2
+
+# AUDITORIA DEL MOTOR
+# server_audit viene en la imagen. Registra conexiones, DDL, privilegios y DML
+# sin SELECT: lo suficiente para atribuir cambios sin llenar el disco con
+# lecturas. El archivo queda en un volumen compartido con el SIEM.
+plugin_load_add            = server_audit
+server_audit               = FORCE_PLUS_PERMANENT
+server_audit_events        = CONNECT,QUERY_DDL,QUERY_DCL,QUERY_DML_NO_SELECT
+server_audit_output_type   = FILE
+server_audit_file_path     = /var/log/mysql/server_audit.log
+server_audit_file_rotate_size = 104857600
+server_audit_file_rotations   = 20
+server_audit_logging       = ON

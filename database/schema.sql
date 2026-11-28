@@ -1452,18 +1452,11 @@ DO
        AND r.resuelto_en < NOW() - INTERVAL 90 DAY;
 
 
--- USUARIO ADMINISTRADOR DE LA BD
+-- USUARIOS Y ROLES DE LA BD
 
-DROP USER IF EXISTS 'admin'@'localhost';
-
-CREATE USER 'admin'@'localhost'
-    IDENTIFIED BY 'admin123';
-
-GRANT ALL PRIVILEGES
-    ON pawspace.*
-    TO 'admin'@'localhost';
-
-FLUSH PRIVILEGES;
+-- Las cuentas no se crean aqui: no debe haber contrasenas en el repositorio.
+-- Los roles estan en database/seguridad/01-roles.sql y las cuentas con sus
+-- secretos las crea devops/scripts/crear-usuarios.sh leyendo el .env.
 
 
 -- VERIFICACION
