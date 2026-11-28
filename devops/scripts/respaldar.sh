@@ -36,7 +36,7 @@ COMPLETO=0
 [ "$DIA" = "7" ] && COMPLETO=1
 
 mkdir -p "$FISICO" "$DESTINO/logico" "$DESTINO/binlog" "$DESTINO/mongo" \
-         "$DESTINO/oodb" "$DESTINO/manifiestos"
+         "$DESTINO/oodb" "$DESTINO/postgres" "$DESTINO/manifiestos"
 
 log()  { printf '  %-28s %s\n' "$1" "$2"; }
 fallo() { echo "  !! $1"; exit 1; }
@@ -113,11 +113,18 @@ docker run --rm -v pawspace_oodb_data:/datos:ro "$IMG" \
     && log "oodb" "$(du -sh "$DESTINO/oodb/oodb_$MARCA.tar.gz" | cut -f1)" \
     || log "oodb" "omitido"
 
+# 6b. Centro de ayuda y documentos legales, en PostgreSQL.
+docker exec pawspace-postgres pg_dump -U "${PG_USER:-pawspace}" -d "${PG_BD:-ayuda}" -Fc \
+    > "$DESTINO/postgres/ayuda_$MARCA.dump" 2>/dev/null \
+    && log "postgres (ayuda)" "$(du -sh "$DESTINO/postgres/ayuda_$MARCA.dump" | cut -f1)" \
+    || log "postgres (ayuda)" "omitido"
+
 # 7. Manifiesto con tamano y huella de cada pieza.
 MANIFIESTO="$DESTINO/manifiestos/manifiesto_$MARCA.csv"
 echo "archivo,bytes,sha256" > "$MANIFIESTO"
 for pieza in "$DESTINO_FISICO" "$DESTINO/logico/pawspace_$MARCA.sql.gz" \
-             "$DESTINO/mongo/logs_$MARCA.archive.gz" "$DESTINO/oodb/oodb_$MARCA.tar.gz"; do
+             "$DESTINO/mongo/logs_$MARCA.archive.gz" "$DESTINO/oodb/oodb_$MARCA.tar.gz" \
+             "$DESTINO/postgres/ayuda_$MARCA.dump"; do
     [ -e "$pieza" ] || continue
     if [ -d "$pieza" ]; then
         find "$pieza" -type f -exec sha256sum {} + >> "$MANIFIESTO.sha"

@@ -155,3 +155,36 @@ docker exec pawspace-wazuh tail -n 20 /var/ossec/logs/alerts/alerts.json
 
 Los detalles estan en `docs/seguridad/auditoria.md` y `docs/seguridad/siem.md`.
 
+## 11. Centro de ayuda en PostgreSQL
+
+Las tablas editoriales y los documentos legales viven en PostgreSQL: la busqueda
+de texto completo no cruza el envoltorio de Spider.
+
+```bash
+docker compose up -d postgres
+docker exec -i pawspace-postgres psql -U pawspace -d ayuda -c "\dt"
+./devops/scripts/migrar-ayuda.sh             # carga y reconcilia contra MariaDB
+./devops/scripts/migrar-ayuda.sh --solo-huella
+```
+
+El consentimiento de los documentos legales (`ACEPTACION_DOCUMENTO`) se queda en
+MariaDB. Detalles en `docs/seguridad/migracion.md`.
+
+## 12. Monitoreo
+
+```bash
+docker compose --profile observabilidad up -d
+# Prometheus http://127.0.0.1:9090   Grafana http://127.0.0.1:3001
+```
+
+Los umbrales y el tablero estan en `docs/seguridad/monitoreo.md`.
+
+## 13. Conmutacion
+
+```bash
+./devops/scripts/promover-replica.sh --nodo rep_a        # ensayo
+./devops/scripts/promover-replica.sh --nodo rep_a --si   # promueve
+```
+
+Detalles en `docs/seguridad/espejeo.md`.
+

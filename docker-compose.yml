@@ -249,6 +249,30 @@ services:
     networks:
       - pawspace-net
 
+  # Centro de ayuda y documentos legales. Vive aparte de la base distribuida
+  # porque la busqueda de texto completo no cruza el envoltorio de Spider.
+  postgres:
+    image: postgres:17-alpine
+    container_name: pawspace-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${PG_BD:-ayuda}
+      POSTGRES_USER: ${PG_USER:-pawspace}
+      POSTGRES_PASSWORD: ${PG_PASSWORD:-pawpass}
+    volumes:
+      - ayuda_data:/var/lib/postgresql/data
+      - ./database/postgres:/docker-entrypoint-initdb.d:ro
+    ports:
+      - "127.0.0.1:5432:5432"
+    networks:
+      - pawspace-net
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${PG_USER:-pawspace} -d ${PG_BD:-ayuda}"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 10s
+
   # MONITOREO. Un exportador por nodo porque cada uno necesita su DSN.
   exporter_dn_a: &exporter_mysql
     image: prom/mysqld-exporter:v0.15.1
@@ -443,6 +467,7 @@ volumes:
   wazuh_app:
   wazuh_data:
   wazuh_logs:
+  ayuda_data:
   prometheus_data:
   grafana_data:
   spider_data:

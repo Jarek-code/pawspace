@@ -852,6 +852,41 @@ CREATE TABLE AYUDA_ARTICULO_UTIL (
         ON DELETE CASCADE
 ) ENGINE=InnoDB;;
 
+CREATE TABLE MIGRACION (
+    id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    version VARCHAR(20) NOT NULL,
+    archivo VARCHAR(120) NOT NULL,
+    checksum CHAR(64) NOT NULL,
+    aplicada_en DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    aplicada_por VARCHAR(100) NOT NULL,
+    CONSTRAINT pk_migracion
+        PRIMARY KEY (id),
+    CONSTRAINT uq_migracion_version
+        UNIQUE (version),
+    INDEX idx_migracion_archivo (archivo)
+) ENGINE=InnoDB;;
+
+CREATE TABLE ACEPTACION_DOCUMENTO (
+    id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    usuario_id BIGINT UNSIGNED NOT NULL,
+    documento_slug VARCHAR(60) NOT NULL,
+    documento_version SMALLINT UNSIGNED NOT NULL,
+    documento_hash CHAR(64) NOT NULL,
+    aceptado_en DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    ip_hash CHAR(64) NULL,
+    CONSTRAINT pk_aceptacion_documento
+        PRIMARY KEY (id),
+    CONSTRAINT uq_ad_usuario_version
+        UNIQUE (usuario_id, documento_slug, documento_version),
+    CONSTRAINT fk_ad_usuario
+        FOREIGN KEY (usuario_id)
+        REFERENCES USUARIO(id)
+        ON UPDATE CASCADE
+        ON DELETE CASCADE,
+    INDEX idx_ad_documento (documento_slug, documento_version),
+    INDEX idx_ad_usuario (usuario_id, aceptado_en)
+) ENGINE=InnoDB;;
+
 -- Satelite vertical: USUARIO_CREDENCIALES  <-  USUARIO(contrasena_hash)
 
 CREATE TABLE USUARIO_CREDENCIALES (
