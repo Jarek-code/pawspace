@@ -28,6 +28,9 @@ BASE="$(ls -1d "$FISICO"/full_* 2>/dev/null | sort | tail -1)"
 mkdir -p "$TMP"
 log "completo" "$(basename "$BASE")"
 cp -a "$BASE" "$TMP/base"
+# El completo se prepara antes de aplicar incrementales.
+docker run --rm -v "$TMP":/verif "$IMG" mariabackup --prepare --target-dir=/verif/base \
+    >/dev/null 2>&1 || fallo "no se pudo preparar el completo"
 
 # Los incrementales se aplican en orden sobre el completo.
 for inc in $(ls -1d "$FISICO"/inc_* 2>/dev/null | sort); do
@@ -39,11 +42,6 @@ for inc in $(ls -1d "$FISICO"/inc_* 2>/dev/null | sort); do
         || fallo "no se pudo preparar $(basename "$inc")"
 done
 
-if [ ! -f "$TMP/base/ibdata1" ]; then
-    docker run --rm -v "$TMP":/verif "$IMG" \
-        mariabackup --prepare --target-dir=/verif/base >/dev/null 2>&1 \
-        || fallo "mariabackup --prepare fallo"
-fi
 
 # Instancia desechable con los datos restaurados. No publica puerto al host.
 docker rm -f "$MARIABACKUP_IMG" >/dev/null 2>&1

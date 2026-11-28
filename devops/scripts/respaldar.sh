@@ -58,13 +58,14 @@ log "frontera de binlog" "cerrada"
 
 # 2. Fisico con mariabackup. Se ejecuta en un contenedor con la carpeta montada,
 #    para que el respaldo quede en el host y no dentro del volumen de datos.
+ULTRAMO="$(ls -1d "$FISICO"/full_* "$FISICO"/inc_* 2>/dev/null | sort | tail -1)"
 BASE="$(ls -1d "$FISICO"/full_* 2>/dev/null | sort | tail -1)"
 if [ "$COMPLETO" = 1 ] || [ -z "$BASE" ]; then
     TIPO="full"
     ARGS=""
 else
     TIPO="inc"
-    ARGS="--incremental-basedir=/fisico/$(basename "$BASE")"
+    ARGS="--incremental-basedir=/respaldos/fisico/$(basename "$ULTRAMO")"
 fi
 DESTINO_FISICO="$FISICO/${TIPO}_$MARCA"
 
