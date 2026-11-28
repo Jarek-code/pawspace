@@ -131,6 +131,9 @@ services:
       # y el login no deja rastro en MongoDB.
       MONGO_URL: mongodb://${MONGO_APP_USER:-pawlogs}:${MONGO_APP_PASSWORD:-logspass}@mongo:27017/${MONGO_BD:-pawspace_logs}?authSource=${MONGO_BD:-pawspace_logs}
       MONGO_BD: ${MONGO_BD:-pawspace_logs}
+      # Centro de ayuda y documentos legales. Sin esta cadena el backend usa
+      # MariaDB y la busqueda del centro de ayuda no funciona.
+      AYUDA_URL: postgresql+psycopg://${PG_USER:-pawspace}:${PG_PASSWORD:-pawpass}@postgres:5432/${PG_BD:-ayuda}
       LOGS_SAL: ${LOGS_SAL:-cambia-esta-sal}
       LOGS_MUESTREO: ${LOGS_MUESTREO:-0.1}
       LOGS_RETENCION_DIAS: ${LOGS_RETENCION_DIAS:-180}
