@@ -53,6 +53,32 @@ ventana, accesos rechazados y lectura de la propia traza.
 - Un cambio en la configuración de auditoría deja rastro: la regla 100030 cubre
   los cambios de privilegios y la 100020 los de esquema.
 
+## Estado de la puesta en marcha
+
+El contenedor arranca con `logcollector`, `remoted`, `syscheckd`, `wazuh-db`,
+`execd`, `monitord`, `modulesd` y `apid`. **`analysisd` —el motor de reglas— no
+arranca todavía**: aborta con
+
+```
+CRITICAL: (1107): Could not create directory 'logs/archives/2026/'
+```
+
+`analysisd` crea `logs/archives/<año>/` y `logs/alerts/` al inicio y el volumen
+que monta `/var/ossec/logs` no está quedando escribible para el usuario `wazuh`.
+Pasos para cerrarlo:
+
+1. Montar un volumen propio en `/var/ossec/logs` (rw) y dejar los de auditoría y
+   eventos como submontajes de solo lectura.
+2. Al primer arranque, crear `logs/archives`, `logs/alerts` y `stats` con dueño
+   `wazuh:wazuh`.
+3. Verificar con `/var/ossec/bin/wazuh-control status` que `analysisd` queda
+   arriba y con `/var/ossec/bin/wazuh-logtest` que el decodificador de
+   `server_audit` extrae los campos.
+
+Mientras eso no esté, las trazas y los eventos ya se recogen en los volúmenes
+(`auditoria_dn_a`, `auditoria_spider`, `wazuh_app` con 59 eventos), así que el
+pipeline está alimentado y falta solo el análisis.
+
 ## Alcance y límites
 
 - Se implementa el motor de análisis y las reglas. El tablero interactivo

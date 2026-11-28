@@ -261,6 +261,8 @@ services:
       FILEBEAT_SSL_VERIFICATION_MODE: "none"
     volumes:
       - wazuh_data:/var/ossec/data
+      # logs escribible: analysisd crea aqui archives/ y alerts/ al arrancar
+      - wazuh_logs:/var/ossec/logs
       - wazuh_app:/var/ossec/logs/app:ro
       - auditoria_dn_a:/var/ossec/logs/auditoria/dn_a:ro
       - auditoria_spider:/var/ossec/logs/auditoria/spider:ro
@@ -319,6 +321,7 @@ volumes:
   # Cola de eventos de aplicación ya normalizados para el SIEM.
   wazuh_app:
   wazuh_data:
+  wazuh_logs:
   spider_data:
   dn_a_data:
   dn_b_data:
