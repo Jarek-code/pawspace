@@ -408,9 +408,9 @@ services:
       - wazuh_data:/var/ossec/data
       # logs escribible: analysisd crea aqui archives/ y alerts/ al arrancar
       - wazuh_logs:/var/ossec/logs
-      - wazuh_app:/var/ossec/logs/app:ro
-      - auditoria_dn_a:/var/ossec/logs/auditoria/dn_a:ro
-      - auditoria_spider:/var/ossec/logs/auditoria/spider:ro
+      - wazuh_app:/var/siem/app:ro
+      - auditoria_dn_a:/var/siem/auditoria/dn_a:ro
+      - auditoria_spider:/var/siem/auditoria/spider:ro
       - ./devops/wazuh/ossec.conf:/wazuh-config-mount/etc/ossec.conf:ro
       - ./devops/wazuh/rules/local_decoder.xml:/wazuh-config-mount/etc/decoders/local_decoder.xml:ro
       - ./devops/wazuh/rules/local_rules.xml:/wazuh-config-mount/etc/rules/local_rules.xml:ro

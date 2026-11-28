@@ -90,3 +90,29 @@ pipeline está alimentado y falta solo el análisis.
   catálogo de la aplicación.
 - El SIEM detecta y atribuye; no previene. La respuesta activa queda desactivada a
   propósito para no automatizar bloqueos durante la etapa de pruebas.
+
+## Estado del pipeline (verificado)
+
+Lo que funciona y está comprobado en este entorno:
+
+| Pieza | Estado |
+|---|---|
+| `server_audit` en `dn_a` y `spider` | ✅ 2614 y 2416 líneas de traza reales |
+| Normalizador a JSON (`normalizar-auditoria.sh`) | ✅ 5030 eventos convertidos, con punto de lectura por nodo |
+| `ossec.conf` con las tres fuentes JSON | ✅ cargado; logcollector registra los archivos |
+| Reglas y decodificadores | ✅ cargados sin errores en `wazuh-analysisd -t` |
+
+Lo que **no** está cerrado: los eventos no llegan a `alerts.json`. logcollector
+abre los archivos (`Analyzing file`), pero no se genera ninguna alerta, ni
+siquiera con una regla de control trivial (`<match>` o `<field name="origen">`).
+Diagnóstico pendiente, en este orden:
+
+1. Permisos del socket de cola entre logcollector y analysisd:
+   `ls -l /var/ossec/queue/sockets/` y `/var/ossec/queue/alerts/`.
+2. Montar los volúmenes en una ruta legible por el usuario `wazuh` (hoy `:ro` con
+   dueño del host) y confirmar con `ls -l /var/siem/app/`.
+3. Si persiste, la alternativa robusta es correr un **agente de Wazuh** en cada
+   nodo de base y leer la traza en origen, en lugar de compartir volúmenes.
+
+Mientras eso se cierra, la auditoría del motor sigue completa y consultable en
+`/var/log/mysql/server_audit.log` de cada nodo, y la de aplicación en Mongo.

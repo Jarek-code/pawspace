@@ -1,49 +1,53 @@
 <group name="pawspace,">
-  <!-- 5 intentos fallidos de cuenta en 5 minutos: posible fuerza bruta. -->
+  <!-- Contador de eventos recibidos: nivel 0 para que no genere alerta y sirva
+       de diagnostico del pipeline. -->
+  <rule id="100001" level="0">
+    <decoded_as>json</decoded_as>
+    <field name="origen">server_audit</field>
+    <description>PawSpace: evento de auditoria recibido</description>
+  </rule>
+
+  <!-- Acceso fallido de la aplicacion; la frecuencia de la regla siguiente
+       convierte cinco seguidos en una alerta de fuerza bruta. -->
+  <rule id="100011" level="4">
+    <field name="accion">cuenta.fallar</field>
+    <description>PawSpace: intento de acceso fallido</description>
+  </rule>
+
   <rule id="100010" level="10" frequency="5" timeframe="300">
     <if_matched_sid>100011</if_matched_sid>
-    <same_field>actor.id</same_field>
     <description>PawSpace: cinco accesos fallidos en cinco minutos</description>
     <mitre><id>T1110</id></mitre>
   </rule>
 
-  <rule id="100011" level="4">
-    <decoded_as>json</decoded_as>
-    <field name="accion">cuenta\.fallar</field>
-    <description>PawSpace: intento de acceso fallido</description>
-  </rule>
-
-  <!-- Cambios de esquema: cualquier DDL fuera de mantenimiento es relevante. -->
+  <!-- Cambio de esquema en cualquier nodo: alta, baja o alteracion de tabla. -->
   <rule id="100020" level="7">
-    <decoded_as>server_audit</decoded_as>
     <field name="operacion">QUERY_DDL</field>
     <description>PawSpace: cambio de esquema en $(nodo) por $(usuario)</description>
     <mitre><id>T1565.001</id></mitre>
   </rule>
 
-  <!-- Privilegios: GRANT, REVOKE, CREATE ROLE. -->
+  <!-- Privilegios: GRANT, REVOKE, CREATE ROLE, SET DEFAULT ROLE. -->
   <rule id="100030" level="10">
-    <decoded_as>server_audit</decoded_as>
     <field name="operacion">QUERY_DCL</field>
     <description>PawSpace: cambio de privilegios en $(nodo) por $(usuario)</description>
     <mitre><id>T1098</id></mitre>
   </rule>
 
-  <!-- Conexion rechazada: credenciales o red equivocadas. -->
+  <!-- Conexion rechazada: codigo de retorno distinto de cero. -->
   <rule id="100040" level="8">
-    <decoded_as>server_audit</decoded_as>
     <field name="operacion">CONNECT</field>
-    <regex>,[1-9]\d*$</regex>
-    <description>PawSpace: conexion rechazada en $(nodo) para $(usuario) desde $(origen)</description>
+    <field name="codigo">[1-9][0-9]*</field>
+    <description>PawSpace: conexion rechazada en $(nodo) para $(usuario) desde $(host)</description>
     <mitre><id>T1078</id></mitre>
   </rule>
 
-  <!-- Escritura sobre la tabla de eventos de negocio desde fuera de la API. -->
+  <!-- Escritura directa sobre tablas de control (no por la API). El CSV de
+       server_audit no trae el texto de la sentencia en DML, solo el objeto. -->
   <rule id="100050" level="9">
-    <decoded_as>server_audit</decoded_as>
     <field name="operacion">QUERY_DML_NO_SELECT</field>
-    <regex> (DELETE|DROP|TRUNCATE) </regex>
-    <description>PawSpace: borrado directo en $(nodo) por $(usuario)</description>
+    <field name="objeto">USUARIO|ACEPTACION_DOCUMENTO|REPORTE|HISTORIA</field>
+    <description>PawSpace: escritura directa sobre $(objeto) por $(usuario) en $(nodo)</description>
     <mitre><id>T1485</id></mitre>
   </rule>
 </group>
