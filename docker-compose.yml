@@ -249,6 +249,127 @@ services:
     networks:
       - pawspace-net
 
+  # MONITOREO. Un exportador por nodo porque cada uno necesita su DSN.
+  exporter_dn_a: &exporter_mysql
+    image: prom/mysqld-exporter:v0.15.1
+    container_name: pawspace-exporter-dn-a
+    restart: unless-stopped
+    profiles: ["observabilidad"]
+    environment:
+      MYSQLD_EXPORTER_PASSWORD: ${DB_OPERADOR_PASSWORD:-operadorpass}
+    command:
+      - --mysqld.address=dn_a:3306
+      - --mysqld.username=operador
+      # El collector de réplica no viene activo por omisión y es el que alimenta
+      # la alerta de hilos detenidos y el retraso.
+      - --collect.slave_status
+      - --collect.global_status
+      - --collect.global_variables
+      - --collect.info_schema.processlist
+      - --collect.perf_schema.eventsstatements
+    depends_on:
+      dn_a:
+        condition: service_healthy
+    networks:
+      - pawspace-net
+      - red_bd
+
+  exporter_dn_b:
+    <<: *exporter_mysql
+    container_name: pawspace-exporter-dn-b
+    command:
+      - --mysqld.address=dn_b:3306
+      - --mysqld.username=operador
+    depends_on:
+      dn_b:
+        condition: service_healthy
+
+  exporter_rep_a:
+    <<: *exporter_mysql
+    container_name: pawspace-exporter-rep-a
+    command:
+      - --mysqld.address=rep_a:3306
+      - --mysqld.username=operador
+    depends_on:
+      rep_a:
+        condition: service_healthy
+
+  exporter_rep_b:
+    <<: *exporter_mysql
+    container_name: pawspace-exporter-rep-b
+    command:
+      - --mysqld.address=rep_b:3306
+      - --mysqld.username=operador
+    depends_on:
+      rep_b:
+        condition: service_healthy
+
+  exporter_spider:
+    <<: *exporter_mysql
+    container_name: pawspace-exporter-spider
+    command:
+      - --mysqld.address=spider:3306
+      - --mysqld.username=operador
+    depends_on:
+      spider:
+        condition: service_healthy
+
+  mongodb_exporter:
+    image: percona/mongodb_exporter:0.40
+    container_name: pawspace-mongodb-exporter
+    restart: unless-stopped
+    profiles: ["observabilidad"]
+    command:
+      - --mongodb.uri=mongodb://${MONGO_ROOT_USER:-root}:${MONGO_ROOT_PASSWORD:-rootpass}@mongo:27017/?authSource=admin
+      - --collect-all
+    networks:
+      - pawspace-net
+    depends_on:
+      mongo:
+        condition: service_healthy
+
+  node_exporter:
+    image: prom/node-exporter:v1.8.2
+    container_name: pawspace-node-exporter
+    restart: unless-stopped
+    profiles: ["observabilidad"]
+    networks:
+      - pawspace-net
+
+  prometheus:
+    image: prom/prometheus:v2.54.1
+    container_name: pawspace-prometheus
+    restart: unless-stopped
+    profiles: ["observabilidad"]
+    volumes:
+      - ./devops/observabilidad/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./devops/observabilidad/alertas.yml:/etc/prometheus/alertas.yml:ro
+      - prometheus_data:/prometheus
+    ports:
+      - "127.0.0.1:9090:9090"
+    networks:
+      - pawspace-net
+
+  grafana:
+    image: grafana/grafana:11.2.0
+    container_name: pawspace-grafana
+    restart: unless-stopped
+    profiles: ["observabilidad"]
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_PASSWORD:-admin}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /var/lib/grafana/dashboards/pawspace.json
+    volumes:
+      - ./devops/observabilidad/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./devops/observabilidad/grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - grafana_data:/var/lib/grafana
+    ports:
+      - "127.0.0.1:3001:3000"
+    networks:
+      - pawspace-net
+    depends_on:
+      - prometheus
+
   # SIEM. Analiza las trazas de auditoría del motor y los eventos de la
   # aplicación, y correlaciona. Sólo arranca con: --profile seguridad
   wazuh:
@@ -322,6 +443,8 @@ volumes:
   wazuh_app:
   wazuh_data:
   wazuh_logs:
+  prometheus_data:
+  grafana_data:
   spider_data:
   dn_a_data:
   dn_b_data:

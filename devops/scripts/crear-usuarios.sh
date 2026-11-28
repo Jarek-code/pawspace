@@ -64,7 +64,7 @@ usuario() {
 }
 
 echo "### roles"
-for nodo in spider dn_a; do
+for nodo in spider dn_a dn_b rep_a rep_b; do
     printf '  %-34s en %-7s ' "01-roles.sql" "$nodo"
     if docker exec -i "pawspace-${nodo//_/-}" mariadb -uroot -p"$PW" \
         < database/seguridad/01-roles.sql 2>/tmp/roles.err; then echo "OK"
@@ -84,6 +84,12 @@ usuario dn_a respaldo "$DB_RESPALDO_PASSWORD" "$HOST_BD" 'rol_respaldo'
 usuario dn_a respaldo "$DB_RESPALDO_PASSWORD" 'localhost' 'rol_respaldo'
 usuario dn_a operador "$DB_OPERADOR_PASSWORD" "$HOST_BD" 'rol_operacion'
 usuario dn_a auditor "$DB_AUDITOR_PASSWORD" "$HOST_BD" 'rol_auditor'
+
+# Las réplicas también se monitorean: el exportador entra como operador.
+for nodo in dn_b rep_a rep_b; do
+    usuario "$nodo" operador "$DB_OPERADOR_PASSWORD" 'localhost' 'rol_operacion'
+    usuario "$nodo" operador "$DB_OPERADOR_PASSWORD" "$HOST_BD" 'rol_operacion'
+done
 
 # Cuentas antiguas con host comodin o en la red equivocada: se retiran para que
 # no quede una puerta abierta desde cualquier origen.

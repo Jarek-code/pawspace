@@ -25,3 +25,24 @@ server_audit_file_path     = /var/log/mysql/server_audit.log
 server_audit_file_rotate_size = 104857600
 server_audit_file_rotations   = 20
 server_audit_logging       = ON
+
+# MONITOREO (fase C)
+# performance_schema viene apagado por omision y es la fuente del digest de
+# consultas y de las esperas; el registro lento acota que se guarda.
+performance_schema     = ON
+performance_schema_consumer_events_statements_history_long = ON
+slow_query_log         = ON
+slow_query_log_file    = /var/log/mysql/slow.log
+long_query_time        = 0.5
+log_slow_admin_statements = ON
+
+# ESPEJO Y REPLICA (fase D)
+# GTID para que la conmutacion no dependa de calcular posiciones, y semisincrono
+# para que el commit espere el acuse del espejo.
+gtid_strict_mode              = ON
+log_slave_updates             = ON
+rpl_semi_sync_master_enabled  = ON
+rpl_semi_sync_slave_enabled   = ON
+rpl_semi_sync_master_timeout  = 10000
+rpl_semi_sync_master_wait_point = AFTER_SYNC
+

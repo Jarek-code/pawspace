@@ -7,7 +7,7 @@
     <mitre><id>T1110</id></mitre>
   </rule>
 
-  <rule id="100011" level="0">
+  <rule id="100011" level="4">
     <decoded_as>json</decoded_as>
     <field name="accion">cuenta\.fallar</field>
     <description>PawSpace: intento de acceso fallido</description>

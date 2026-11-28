@@ -24,6 +24,9 @@ GRANT SELECT, INSERT, UPDATE, DELETE, EXECUTE ON pawspace.* TO rol_escritura;
 CREATE ROLE IF NOT EXISTS rol_operacion;
 GRANT PROCESS, REPLICATION CLIENT, SHOW DATABASES, RELOAD ON *.* TO rol_operacion;
 GRANT SELECT ON pawspace.* TO rol_operacion;
+-- Lo que necesita el exportador de métricas: digest de consultas y estado de réplica.
+GRANT SELECT ON performance_schema.* TO rol_operacion;
+GRANT SLAVE MONITOR ON *.* TO rol_operacion;
 
 -- RESPALDO: lo que exige mariabackup y nada mas.
 CREATE ROLE IF NOT EXISTS rol_respaldo;

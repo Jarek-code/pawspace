@@ -7,15 +7,14 @@
 --     replicate-ignore-table = pawspace.MENSAJE_LECTURA
 --     replicate-ignore-table = pawspace.NOTIFICACION
 
--- Arranca desde el principio del binlog: MASTER_LOG_FILE='' y MASTER_LOG_POS=0.
+-- Posicion por GTID: el esclavo pide lo que le falta, sin calcular offsets.
 
 CHANGE MASTER TO
   MASTER_HOST='172.30.0.11',
   MASTER_PORT=3306,
   MASTER_USER='repl',
   MASTER_PASSWORD='replpw',
-  MASTER_LOG_FILE='',
-  MASTER_LOG_POS=0,
+  MASTER_USE_GTID=slave_pos,
   MASTER_CONNECT_RETRY=5;
 
 START SLAVE;

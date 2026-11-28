@@ -18,3 +18,28 @@ replicate-ignore-table = pawspace.ME_GUSTA_COMENTARIO
 replicate-ignore-table = pawspace.ME_GUSTA_HISTORIA
 replicate-ignore-table = pawspace.HISTORIA_VISTA
 replicate-ignore-table = pawspace.NOTIFICACION
+
+# MONITOREO (fase C)
+# performance_schema viene apagado por omision y es la fuente del digest de
+# consultas y de las esperas; el registro lento acota que se guarda.
+performance_schema     = ON
+performance_schema_consumer_events_statements_history_long = ON
+slow_query_log         = ON
+slow_query_log_file    = /var/log/mysql/slow.log
+long_query_time        = 0.5
+log_slow_admin_statements = ON
+
+# ESPEJO Y REPLICA (fase D)
+# GTID para que la conmutacion no dependa de calcular posiciones, y semisincrono
+# para que el commit espere el acuse del espejo.
+# dn_b es a la vez esclavo de dn_a y maestro de rep_b, y ademas escribe su
+# propio fragmento: con dos dominios intercalados el modo estricto rechaza la
+# secuencia (0-11 llega despues de 0-12). Se deja apagado SOLO aqui; el resto de
+# los nodos lo lleva encendido.
+gtid_strict_mode              = OFF
+log_slave_updates             = ON
+rpl_semi_sync_master_enabled  = ON
+rpl_semi_sync_slave_enabled   = ON
+rpl_semi_sync_master_timeout  = 10000
+rpl_semi_sync_master_wait_point = AFTER_SYNC
+
