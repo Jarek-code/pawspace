@@ -107,7 +107,7 @@ if [ -z "$ARCHIVOS" ]; then
     log "registro" "sin archivos archivados; nada que reaplicar"
 else
     docker exec "$NOMBRE" sh -c "
-        mariadb-binlog --start-position=${DESDE:-0} --stop-datetime='$COTA_UTC' $RUTA/dn-a-bin.0* 2>/dev/null \
+        mariadb-binlog --start-position=${DESDE:-0} --stop-datetime='$COTA_UTC' $RUTA/dn-a-bin.0* \
         | mariadb -uroot -p'$PW' pawspace" 2>&1 | tail -2
     log "reaplicacion" "hasta $COTA"
 fi
