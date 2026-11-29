@@ -36,10 +36,15 @@ docker run --rm -v "$TMP":/verif "$IMG" mariabackup --prepare --target-dir=/veri
 for inc in $(ls -1d "$FISICO"/inc_* 2>/dev/null | sort); do
     [ "$inc" -nt "$BASE" ] || continue
     log "incremental" "$(basename "$inc")"
+    # Se copia junto al completo: mariabackup renombra archivos entre el
+    # incremental y el destino, y entre sistemas de archivos eso falla.
+    docker run --rm -v "$TMP":/verif "$IMG" rm -rf /verif/inc-tmp >/dev/null 2>&1
+    cp -a "$inc" "$TMP/inc-tmp"
     docker run --rm -v "$TMP":/verif "$IMG" \
         mariabackup --prepare --target-dir=/verif/base \
-        --incremental-dir="/verif/$(basename "$inc")" >/dev/null 2>&1 \
+        --incremental-dir=/verif/inc-tmp >/dev/null 2>&1 \
         || fallo "no se pudo preparar $(basename "$inc")"
+    docker run --rm -v "$TMP":/verif "$IMG" rm -rf /verif/inc-tmp >/dev/null 2>&1
 done
 
 
