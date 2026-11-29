@@ -27,7 +27,11 @@ for NODO in $NODOS; do
     LINEAS="$(docker run --rm -v "$VOL_AUDIT":/audit:ro -v "$VOLUMEN":/app "$IMG" sh -c "
         archivo=/audit/server_audit.log
         [ -f \"\$archivo\" ] || { echo LEIDAS=0; exit 0; }
-        desde=\$(cat $ESTADO 2>/dev/null || echo 0)
+        # El punto de lectura se guarda como «LEIDAS=<n>», no como un número
+        # suelto: leerlo con cat daba un valor no numérico y el guion avisaba
+        # «Illegal number» y no enviaba nada más.
+        desde=\$(sed -n 's/^LEIDAS=//p' $ESTADO 2>/dev/null | tail -1)
+        desde=\${desde:-0}
         total=\$(wc -l < \"\$archivo\")
         # Si el archivo rotó, se empieza de nuevo en lugar de saltar líneas.
         [ \"\$total\" -lt \"\$desde\" ] && desde=0
@@ -36,7 +40,10 @@ for NODO in $NODOS; do
                 objeto = \$9; gsub(/^'\"'\"'|'\"'\"'\$/, \"\", objeto);
                 printf \"{\\\"origen\\\":\\\"server_audit\\\",\\\"nodo\\\":\\\"%s\\\",\\\"instante\\\":\\\"%s\\\",\\\"usuario\\\":\\\"%s\\\",\\\"host\\\":\\\"%s\\\",\\\"conexion\\\":%s,\\\"consulta\\\":%s,\\\"operacion\\\":\\\"%s\\\",\\\"base\\\":\\\"%s\\\",\\\"objeto\\\":\\\"%s\\\",\\\"codigo\\\":%s}\\n\", \\
                        \$2, \$1, \$3, \$4, \$5, \$6, \$7, \$8, objeto, \$10 }'
+        # Se guarda el punto de lectura y además se imprime: el guion descarta
+        # esa última línea y la usa para informar del total de líneas leídas.
         echo \"LEIDAS=\$total\" > $ESTADO
+        echo \"LEIDAS=\$total\"
     " | tr -d '\r')"
 
     NUEVAS="$(printf '%s\n' "$LINEAS" | sed '$d' | sed '/^[[:space:]]*$/d')"
