@@ -60,10 +60,13 @@ La cadena completa funciona: `server_audit` → normalizador → agente → `rem
 
 | Regla | Disparos | Qué la produjo |
 |---|---|---|
-| 100011 acceso fallido | 9 | Eventos `cuenta.fallar` de la aplicación |
+| 100011 acceso fallido | 15 | Eventos `cuenta.fallar` de la aplicación |
 | 100010 cinco fallos en cinco minutos | 3 | Cinco `cuenta.fallar` del mismo actor |
 | 100020 cambio de esquema | 2 | `CREATE` y `DROP` de una tabla de prueba |
 | 100002 (prueba de llegada) | 2 | Regla temporal, ya retirada del archivo |
+
+Los disparos se acumulan: cada ensayo nuevo suma. Se cuentan con
+`grep -oE '"id":"1000[0-9]+"' alerts.json | sort | uniq -c`.
 
 ### Tres defectos que costaron el cierre
 
@@ -105,28 +108,71 @@ docker exec pawspace-wazuh grep -oE '"id":"1000[0-9]+"' \
 - El SIEM detecta y atribuye; no previene. La respuesta activa queda desactivada a
   propósito para no automatizar bloqueos durante la etapa de pruebas.
 
-## Estado del pipeline (verificado)
+## El tablero
 
-Lo que funciona y está comprobado en este entorno:
+Sin tablero, el SIEM se lee con `grep`; con tablero se mira. La cadena completa es:
 
-| Pieza | Estado |
-|---|---|
-| `server_audit` en `dn_a` y `spider` | ✅ 2614 y 2416 líneas de traza reales |
-| Normalizador a JSON (`normalizar-auditoria.sh`) | ✅ 5030 eventos convertidos, con punto de lectura por nodo |
-| `ossec.conf` con las tres fuentes JSON | ✅ cargado; logcollector registra los archivos |
-| Reglas y decodificadores | ✅ cargados sin errores en `wazuh-analysisd -t` |
+    server_audit -> normalizador -> agente -> analysisd -> alerts.json
+                                                             |
+                                                          Filebeat
+                                                             |
+                                                     wazuh-indexer -> wazuh-dashboard
 
-Lo que **no** está cerrado: los eventos no llegan a `alerts.json`. logcollector
-abre los archivos (`Analyzing file`), pero no se genera ninguna alerta, ni
-siquiera con una regla de control trivial (`<match>` o `<field name="origen">`).
-Diagnóstico pendiente, en este orden:
+Se levanta con `./devops/scripts/preparar-tablero-wazuh.sh`, que hace tres cosas
+en orden: emite los certificados, arranca el indexador y crea el índice de
+seguridad con `securityadmin.sh`. Después el tablero entra con el perfil:
 
-1. Permisos del socket de cola entre logcollector y analysisd:
-   `ls -l /var/ossec/queue/sockets/` y `/var/ossec/queue/alerts/`.
-2. Montar los volúmenes en una ruta legible por el usuario `wazuh` (hoy `:ro` con
-   dueño del host) y confirmar con `ls -l /var/siem/app/`.
-3. Si persiste, la alternativa robusta es correr un **agente de Wazuh** en cada
-   nodo de base y leer la traza en origen, en lugar de compartir volúmenes.
+```bash
+docker compose --profile seguridad up -d wazuh-indexer wazuh-dashboard
+```
 
-Mientras eso se cierra, la auditoría del motor sigue completa y consultable en
-`/var/log/mysql/server_audit.log` de cada nodo, y la de aplicación en Mongo.
+El tablero queda en <https://127.0.0.1:5601> y el índice en
+<https://127.0.0.1:9200>. La CA es propia, así que el navegador avisará de que
+no la conoce; es lo esperado.
+
+### Cinco cosas que hubo que resolver
+
+1. **Los certificados van dentro de `/usr/share/wazuh-indexer/certs`.** El
+   `opensearch.yml` que trae la imagen apunta a `/etc/wazuh-indexer/certs`, pero
+   el gestor de seguridad sólo concede permiso de lectura sobre
+   `${opensearch.path.conf}` y el nodo muere con `AccessControlException:
+   access denied ("java.io.FilePermission" ... "read")`. Por eso hay un
+   `opensearch.yml` propio en `devops/wazuh/`.
+2. **`wazuh-certs-tool.sh` no sirve aquí.** Aborta con `OpenSSL not installed`:
+   la imagen del indexador no lleva el binario. Los certificados los emite el
+   `openssl` del equipo desde el guion de preparación.
+3. **El certificado de administración necesita `clientAuth`.** Con `serverAuth`,
+   `securityadmin.sh` recibe `SSLHandshakeException: Received fatal alert:
+   certificate_unknown`, porque el indexador lo rechaza como certificado de
+   cliente. El del indexador lleva los dos usos.
+4. **`securityadmin.sh` necesita `JAVA_HOME` y `OPENSEARCH_PATH_CONF`.** El
+   propio script los busca con `which`, que no existe en la imagen, y se queda
+   sin JVM sin decir por qué.
+5. **La memoria directa del indexador.** Con `-Xmx512m`, la memoria directa por
+   omisión queda en 256 MB y el nodo muere al arrancar con
+   `OutOfMemoryError: Cannot reserve 291650519 bytes of direct buffer memory`.
+   Se declara `-XX:MaxDirectMemorySize=1g` junto al giga de heap.
+6. **Filebeat apuntaba a otro host.** El `filebeat.yml` de fábrica usa
+   `https://wazuh.indexer:9200`; el servicio de este compose se llama
+   `wazuh-indexer`. Sin corregirlo el tablero arranca sin índice de alertas y
+   esconde los módulos. Se corrige con `INDEXER_URL`, `INDEXER_USERNAME` y
+   `INDEXER_PASSWORD`, que recoge `/etc/cont-init.d/1-config-filebeat`.
+7. **El almacén de claves del tablero.** El arranque guarda el usuario y la
+   contraseña en `/etc/wazuh-dashboard`, que en la imagen no existe y el proceso
+   no puede crear porque corre sin privilegios. Se monta un `tmpfs` con
+   `uid=1000`; el aviso `FATAL CLI ERROR Error: EACCES` desaparece y las
+   credenciales no quedan en disco.
+
+### Comprobarlo
+
+```bash
+curl -sk -u admin:admin https://127.0.0.1:9200/_cat/indices/wazuh-alerts-*?v
+curl -sk -u admin:admin https://127.0.0.1:9200/wazuh-alerts-*/_count
+```
+
+### Límite conocido
+
+El nombre del manager (`manager.name` en cada alerta) sale del nombre del
+contenedor. Al recrearlo cambia, y el tablero filtra por ese nombre, así que las
+alertas anteriores a una recreación dejan de verse en la vista de eventos. En
+producción se fija con un nombre de nodo estable; aquí se asume y se documenta.
