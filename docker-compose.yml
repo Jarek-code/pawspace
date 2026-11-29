@@ -430,8 +430,16 @@ services:
     # crea: sin este paso el analizador muere y con él remoted.
     entrypoint: ["/bin/sh", "-c", "mkdir -p /var/ossec/etc/shared && touch /var/ossec/etc/shared/ar.conf && chown -R wazuh:wazuh /var/ossec/etc/shared && exec /init"]
     profiles: ["seguridad"]
+    depends_on:
+      - wazuh-indexer
     environment:
-      INDEXER_URL: ""
+      # Filebeat entrega las alertas al indexador para que el tablero tenga de
+      # dónde leer. Estas tres variables las recoge /etc/cont-init.d/1-config-filebeat
+      # de la imagen y las escribe en el filebeat.yml de fábrica, que apunta a
+      # https://wazuh.indexer:9200, un nombre que aquí no existe.
+      INDEXER_URL: "https://wazuh-indexer:9200"
+      INDEXER_USERNAME: ${WAZUH_INDEXER_USER:-admin}
+      INDEXER_PASSWORD: ${WAZUH_INDEXER_PASSWORD:-admin}
       FILEBEAT_SSL_VERIFICATION_MODE: "none"
     volumes:
       - wazuh_data:/var/ossec/data
@@ -451,11 +459,76 @@ services:
     networks:
       - pawspace-net
     healthcheck:
-      test: ["CMD-SHELL", "/var/ossec/bin/wazuh-control status >/dev/null || exit 1"]
+      # `wazuh-control status` devuelve error cuando algún demonio opcional no
+      # corre (maild, agentlessd, integratord), que es el caso normal aquí, así
+      # que el contenedor salía siempre como unhealthy. Se comprueban los dos que
+      # sí tienen que estar: el analizador y el que recibe del agente.
+      test: ["CMD-SHELL", "s=$$(/var/ossec/bin/wazuh-control status); echo \"$$s\" | grep -q 'wazuh-analysisd is running' && echo \"$$s\" | grep -q 'wazuh-remoted is running'"]
       interval: 20s
       timeout: 5s
       retries: 20
       start_period: 60s
+
+  # Almacén del tablero: guarda los índices de alertas y los objetos guardados de
+  # la interfaz. Es derivado; se puede reconstruir a partir del archivo de alertas.
+  wazuh-indexer:
+    image: wazuh/wazuh-indexer:4.9.2
+    container_name: pawspace-wazuh-indexer
+    restart: unless-stopped
+    profiles: ["seguridad"]
+    environment:
+      # Con -Xmx512m la memoria directa queda en 256 MB, que es menos de lo que
+      # pide el asignador de red al arrancar (291 MB) y el nodo muere. Se deja el
+      # giga de la imagen y se declara la memoria directa aparte.
+      OPENSEARCH_JAVA_OPTS: "-Xms1g -Xmx1g -XX:MaxDirectMemorySize=1g"
+    ulimits:
+      memlock: { soft: -1, hard: -1 }
+      nofile: { soft: 65536, hard: 65536 }
+    volumes:
+      - wazuh_indexer_data:/var/lib/wazuh-indexer
+      # Los certificados los genera devops/scripts/preparar-tablero-wazuh.sh.
+      # El admin.pem y su clave son los que usa securityadmin.sh y no salen de aquí.
+      # Van dentro de /usr/share/wazuh-indexer porque el gestor de seguridad sólo
+      # deja leer esa ruta: con /etc/wazuh-indexer/certs el nodo no arranca.
+      - ./devops/wazuh/certificados:/usr/share/wazuh-indexer/certs:ro
+      - ./devops/wazuh/opensearch.yml:/usr/share/wazuh-indexer/opensearch.yml:ro
+    ports:
+      - "127.0.0.1:9200:9200"
+    networks:
+      - pawspace-net
+
+  # Interfaz del SIEM. Se sirve por TLS con un certificado propio, así que el
+  # navegador avisará de que la autoridad no es conocida: la CA la generamos
+  # nosotros y no está en el almacén del sistema.
+  wazuh-dashboard:
+    image: wazuh/wazuh-dashboard:4.9.2
+    container_name: pawspace-wazuh-dashboard
+    restart: unless-stopped
+    profiles: ["seguridad"]
+    depends_on:
+      - wazuh-indexer
+    environment:
+      DASHBOARD_USERNAME: ${WAZUH_DASHBOARD_USER:-kibanaserver}
+      DASHBOARD_PASSWORD: ${WAZUH_DASHBOARD_PASSWORD:-kibanaserver}
+      # Las vistas de agentes y de estado salen de la API del manager; las de
+      # alertas, del indexador.
+      WAZUH_API_URL: "https://wazuh"
+      API_PORT: "55000"
+      API_USERNAME: ${WAZUH_API_USER:-wazuh-wui}
+      API_PASSWORD: ${WAZUH_API_PASSWORD:-wazuh-wui}
+    volumes:
+      - ./devops/wazuh/opensearch_dashboards.yml:/usr/share/wazuh-dashboard/config/opensearch_dashboards.yml:ro
+      - ./devops/wazuh/certificados:/etc/wazuh-dashboard/certs:ro
+    # El arranque de la imagen guarda el usuario y la contraseña del tablero en un
+    # almacén de claves dentro de /etc/wazuh-dashboard, que en la imagen no existe
+    # y el proceso no puede crear porque corre sin privilegios. Con este montaje
+    # temporal sí lo crea, y como es tmpfs las credenciales no quedan en disco.
+    tmpfs:
+      - /etc/wazuh-dashboard:uid=1000,gid=1000,mode=0750
+    ports:
+      - "127.0.0.1:5601:5601"
+    networks:
+      - pawspace-net
 
   # Logs de acciones y sesiones. Es un almacén derivado: si se pierde un evento se
   # pierde auditoría, nunca datos de negocio.
@@ -498,6 +571,8 @@ volumes:
   wazuh_data:
   wazuh_agente_etc:
   wazuh_logs:
+  # Índices del tablero (alertas y objetos guardados).
+  wazuh_indexer_data:
   ayuda_data:
   prometheus_data:
   grafana_data:

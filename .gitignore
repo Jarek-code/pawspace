@@ -34,3 +34,6 @@ docs/**/*.pdf
 
 # Secretos generados por devops/scripts/crear-usuarios.sh
 .env.local
+
+# Certificados del tablero de Wazuh: llevan claves privadas.
+devops/wazuh/certificados/

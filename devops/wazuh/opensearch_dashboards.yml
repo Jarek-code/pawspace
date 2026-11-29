@@ -1,0 +1,32 @@
+# Tablero de Wazuh. Sustituye al opensearch_dashboards.yml de la imagen: el que
+# trae apunta a https://localhost:9200 y a unos certificados de demostración que
+# no existen en este despliegue.
+#
+# Se sirve por TLS con el certificado propio (CN=dashboard). Para capturar la
+# interfaz hay que ignorar el aviso de autoridad desconocida, porque la CA la
+# generamos nosotros y no está en el almacén del navegador.
+
+server.host: "0.0.0.0"
+server.port: 5601
+
+server.ssl.enabled: true
+server.ssl.certificate: "/etc/wazuh-dashboard/certs/dashboard.pem"
+server.ssl.key: "/etc/wazuh-dashboard/certs/dashboard-key.pem"
+
+# El tablero habla con el indexador por la red interna del compose, no por
+# localhost: dentro del contenedor localhost es él mismo.
+opensearch.hosts: ["https://wazuh-indexer:9200"]
+# La verificación es de certificado y no de nombre: el certificado del indexador
+# va a nombre de node-1, que no resuelve por DNS.
+opensearch.ssl.verificationMode: none
+opensearch.ssl.certificateAuthorities: ["/etc/wazuh-dashboard/certs/root-ca.pem"]
+
+# El usuario y la contraseña NO se ponen aquí: el entrypoint de la imagen los
+# guarda en el almacén de claves del tablero desde DASHBOARD_USERNAME y
+# DASHBOARD_PASSWORD.
+
+opensearch.requestHeadersAllowlist: ["securitytenant", "Authorization"]
+opensearch_security.multitenancy.enabled: false
+opensearch_security.readonly_mode.roles: ["kibana_read_only"]
+
+uiSettings.overrides.defaultRoute: /app/wz-home
