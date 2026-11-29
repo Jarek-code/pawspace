@@ -22,12 +22,14 @@ TMP="$DESTINO/ensayo/$(date +%Y%m%d-%H%M%S)"
 PW="${DB_ROOT_PASSWORD:-rootpass}"
 COTA=""
 SIN_INC=0
+RESPALDO=""
 while [ $# -gt 0 ]; do
     case "$1" in
         --cota) COTA="$2"; shift 2 ;;
         # Con esta bandera se restaura solo el completo: asi se ve lo que aporta
         # el registro binario hasta la cota.
         --sin-incrementales) SIN_INC=1; shift ;;
+        --respaldo) RESPALDO="$2"; shift 2 ;;
         *) echo "opcion desconocida: $1"; exit 2 ;;
     esac
 done
@@ -36,7 +38,7 @@ done
 log() { printf '  %-30s %s\n' "$1" "$2"; }
 fallo() { echo "  !! $1"; docker rm -f "$NOMBRE" >/dev/null 2>&1; exit 1; }
 
-BASE="$(ls -1d "$FISICO"/full_* 2>/dev/null | sort | tail -1)"
+BASE="${RESPALDO:-$(ls -1d "$FISICO"/full_* 2>/dev/null | sort | tail -1)}"
 [ -n "$BASE" ] || fallo "no hay respaldo completo"
 mkdir -p "$TMP"
 log "respaldo" "$(basename "$BASE")"
