@@ -1,15 +1,4 @@
 <group name="pawspace,">
-  <rule id="100002" level="6">
-    <match>catchall-pawspace</match>
-    <description>PawSpace: prueba de llegada de eventos</description>
-  </rule>
-  <!-- Contador de eventos recibidos: nivel 0 para que no genere alerta y sirva
-       de diagnostico del pipeline. -->
-  <rule id="100001" level="0">
-    <decoded_as>json</decoded_as>
-    <field name="origen">server_audit</field>
-    <description>PawSpace: evento de auditoria recibido</description>
-  </rule>
 
   <!-- Acceso fallido de la aplicacion; la frecuencia de la regla siguiente
        convierte cinco seguidos en una alerta de fuerza bruta. -->

@@ -426,6 +426,9 @@ services:
     image: wazuh/wazuh-manager:4.9.2
     container_name: pawspace-wazuh
     restart: unless-stopped
+    # analysisd necesita etc/shared/ar.conf y el arranque de la imagen no lo
+    # crea: sin este paso el analizador muere y con él remoted.
+    entrypoint: ["/bin/sh", "-c", "mkdir -p /var/ossec/etc/shared && touch /var/ossec/etc/shared/ar.conf && chown -R wazuh:wazuh /var/ossec/etc/shared && exec /init"]
     profiles: ["seguridad"]
     environment:
       INDEXER_URL: ""
@@ -440,7 +443,6 @@ services:
       - ./devops/wazuh/ossec.conf:/wazuh-config-mount/etc/ossec.conf:ro
       # El manager sólo copia ossec.conf desde el punto de montaje: las reglas y
       # los decodificadores se montan directamente donde los lee.
-      - ./devops/wazuh/rules/local_decoder.xml:/var/ossec/etc/decoders/local_decoder.xml:ro
       - ./devops/wazuh/rules/local_rules.xml:/var/ossec/etc/rules/local_rules.xml:ro
     ports:
       - "127.0.0.1:1514:1514/udp"

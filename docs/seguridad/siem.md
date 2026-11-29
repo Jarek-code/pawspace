@@ -53,31 +53,45 @@ ventana, accesos rechazados y lectura de la propia traza.
 - Un cambio en la configuración de auditoría deja rastro: la regla 100030 cubre
   los cambios de privilegios y la 100020 los de esquema.
 
-## Estado de la puesta en marcha
+## Estado: cerrado y verificado
 
-El contenedor arranca con `logcollector`, `remoted`, `syscheckd`, `wazuh-db`,
-`execd`, `monitord`, `modulesd` y `apid`. **`analysisd` —el motor de reglas— no
-arranca todavía**: aborta con
+La cadena completa funciona: `server_audit` → normalizador → agente → `remoted` →
+`analysisd` → reglas → `alerts.json`. Las cuatro reglas dispararon con eventos reales:
 
+| Regla | Disparos | Qué la produjo |
+|---|---|---|
+| 100011 acceso fallido | 9 | Eventos `cuenta.fallar` de la aplicación |
+| 100010 cinco fallos en cinco minutos | 3 | Cinco `cuenta.fallar` del mismo actor |
+| 100020 cambio de esquema | 2 | `CREATE` y `DROP` de una tabla de prueba |
+| 100002 (prueba de llegada) | 2 | Regla temporal, ya retirada del archivo |
+
+### Tres defectos que costaron el cierre
+
+1. **`<ruleset>` ausente en `ossec.conf`.** Sin ese bloque, `analysisd` sólo cargaba
+   `ruleset/rules` y las reglas propias de `etc/rules` quedaban fuera: el contador
+   se quedaba en 6736 reglas de fábrica. Con el bloque, sube a 6744 y las reglas
+   del proyecto entran.
+2. **`etc/shared/ar.conf` no existía.** `analysisd` abortaba con `CRITICAL (1202)` y
+   al morir el analizador moría también `remoted`, así que el agente no conectaba.
+   El arranque de la imagen no crea ese archivo: se añadió un `entrypoint` que lo
+   crea antes de arrancar.
+3. **`<force_time>-1</force_time>` inválido en 4.9.** `wazuh-authd` no levantaba y el
+   agente nunca se registraba. Se usa `<force_insert>yes</force_insert>` y
+   `<force_time>0</force_time>`.
+
+Además, las reglas se montan directamente en `/var/ossec/etc/rules/`: el manager
+sólo copia `ossec.conf` desde el punto de montaje, así que cualquier otro archivo
+allí desaparece en cada recreación.
+
+### Cómo comprobarlo
+
+```bash
+docker exec pawspace-wazuh /var/ossec/bin/agent_control -l        # agente 001 Active
+docker exec pawspace-wazuh grep -oE "Total rules enabled: '[0-9]+" \
+    /var/ossec/logs/ossec.log | tail -1                            # 6744
+docker exec pawspace-wazuh grep -oE '"id":"1000[0-9]+"' \
+    /var/ossec/logs/alerts/alerts.json | sort | uniq -c
 ```
-CRITICAL: (1107): Could not create directory 'logs/archives/2026/'
-```
-
-`analysisd` crea `logs/archives/<año>/` y `logs/alerts/` al inicio y el volumen
-que monta `/var/ossec/logs` no está quedando escribible para el usuario `wazuh`.
-Pasos para cerrarlo:
-
-1. Montar un volumen propio en `/var/ossec/logs` (rw) y dejar los de auditoría y
-   eventos como submontajes de solo lectura.
-2. Al primer arranque, crear `logs/archives`, `logs/alerts` y `stats` con dueño
-   `wazuh:wazuh`.
-3. Verificar con `/var/ossec/bin/wazuh-control status` que `analysisd` queda
-   arriba y con `/var/ossec/bin/wazuh-logtest` que el decodificador de
-   `server_audit` extrae los campos.
-
-Mientras eso no esté, las trazas y los eventos ya se recogen en los volúmenes
-(`auditoria_dn_a`, `auditoria_spider`, `wazuh_app` con 59 eventos), así que el
-pipeline está alimentado y falta solo el análisis.
 
 ## Alcance y límites
 
