@@ -94,7 +94,10 @@ log "ultimo cambio" "$(q "SELECT IFNULL(MAX(creado_en),'-') FROM PUBLICACION")"
 echo "### 4. reaplicar el registro hasta la cota"
 RUTA="/vivo"
 docker exec "$NOMBRE" sh -c 'ls /vivo/dn-a-bin.[0-9]* >/dev/null 2>&1' || RUTA="/binlog"
-ARCHIVOS="$(docker exec "$NOMBRE" sh -c "ls -1 $RUTA/dn-a-bin.[0-9]* 2>/dev/null | sort | tr '\n' ' '")"
+# Sólo se reaplican los archivos desde el que anotó el respaldo: empezar en el
+# primero de todos repetiría transacciones ya incluidas en el respaldo.
+DESDE_ARCHIVO="$(printf '%s' "${ORIGEN:-}" | sed 's/.*\.//')"
+ARCHIVOS="$(docker exec "$NOMBRE" sh -c "ls -1 $RUTA/dn-a-bin.[0-9]* 2>/dev/null | awk -F. '\$NF+0 >= '${DESDE_ARCHIVO:-0}'+0' | sort | tr '\n' ' '")"
 if [ -z "$ARCHIVOS" ]; then
     log "registro" "sin archivos archivados; nada que reaplicar"
 else
