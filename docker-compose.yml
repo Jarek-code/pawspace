@@ -401,6 +401,25 @@ services:
     depends_on:
       - prometheus
 
+  # Agente: el manager no reenvía a análisis los ficheros que él mismo vigila,
+  # así que un agente los lee y los empuja por remoted.
+  wazuh-agente:
+    build:
+      context: ./devops/wazuh/agente
+    image: pawspace-wazuh-agent:4.9.2
+    container_name: pawspace-wazuh-agent
+    restart: unless-stopped
+    profiles: ["seguridad"]
+    volumes:
+      - wazuh_app:/var/siem/app:ro
+      # La clave del agente vive aquí: sin esto se vuelve a registrar en cada
+      # recreación y el manager rechaza la IP duplicada.
+      - wazuh_agente_etc:/var/ossec/etc
+    depends_on:
+      - wazuh
+    networks:
+      - pawspace-net
+
   # SIEM. Analiza las trazas de auditoría del motor y los eventos de la
   # aplicación, y correlaciona. Sólo arranca con: --profile seguridad
   wazuh:
@@ -473,6 +492,7 @@ volumes:
   # Cola de eventos de aplicación ya normalizados para el SIEM.
   wazuh_app:
   wazuh_data:
+  wazuh_agente_etc:
   wazuh_logs:
   ayuda_data:
   prometheus_data:
