@@ -179,10 +179,16 @@ def pasen_contexto_opcional(
 
     usuario_id = dame_usuario_ahorita(token=token, db=db)
     payload = jwt.decode(token, Llave_super_secreta, algorithms=[Algoritmo_Cifrador])
-    mascota_id_raw = payload.get("mid")
+    sesion_id = payload.get("sid")
 
-    return{
+    mascota_id = None
+    if sesion_id:
+        mascota_id = db.execute(
+            text("SELECT mascota_id FROM SESION WHERE id = :sid AND usuario_id = :uid"),
+            {"sid": sesion_id, "uid": usuario_id},
+        ).scalar()
+
+    return {
         "usuario_id": usuario_id,
-        "mascota_id": int(mascota_id_raw) if mascota_id_raw is not None else None,
+        "mascota_id": int(mascota_id) if mascota_id is not None else None,
     }
-
