@@ -1,4 +1,8 @@
 <group name="pawspace,">
+  <rule id="100002" level="6">
+    <match>catchall-pawspace</match>
+    <description>PawSpace: prueba de llegada de eventos</description>
+  </rule>
   <!-- Contador de eventos recibidos: nivel 0 para que no genere alerta y sirva
        de diagnostico del pipeline. -->
   <rule id="100001" level="0">

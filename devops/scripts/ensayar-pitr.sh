@@ -40,7 +40,10 @@ BASE="$(ls -1d "$FISICO"/full_* 2>/dev/null | sort | tail -1)"
 [ -n "$BASE" ] || fallo "no hay respaldo completo"
 mkdir -p "$TMP"
 log "respaldo" "$(basename "$BASE")"
-log "cota" "$COTA"
+# El cliente mariadb-binlog del contenedor interpreta la cota en UTC: si se le
+# pasa la hora local, el corte queda desplazado y no reaplica nada.
+COTA_UTC="$(date -u -d "$COTA" '+%Y-%m-%d %H:%M:%S')"
+log "cota" "$COTA (UTC $COTA_UTC)"
 
 echo "### 1. preparar el respaldo en una copia de trabajo"
 cp -a "$BASE" "$TMP/base"
@@ -102,7 +105,7 @@ if [ -z "$ARCHIVOS" ]; then
     log "registro" "sin archivos archivados; nada que reaplicar"
 else
     docker exec "$NOMBRE" sh -c "
-        mariadb-binlog --start-position=${DESDE:-0} --stop-datetime='$COTA' $RUTA/dn-a-bin.0* 2>/dev/null \
+        mariadb-binlog --start-position=${DESDE:-0} --stop-datetime='$COTA_UTC' $RUTA/dn-a-bin.0* 2>/dev/null \
         | mariadb -uroot -p'$PW' pawspace" 2>&1 | tail -2
     log "reaplicacion" "hasta $COTA"
 fi

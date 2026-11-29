@@ -438,8 +438,10 @@ services:
       - auditoria_dn_a:/var/siem/auditoria/dn_a:ro
       - auditoria_spider:/var/siem/auditoria/spider:ro
       - ./devops/wazuh/ossec.conf:/wazuh-config-mount/etc/ossec.conf:ro
-      - ./devops/wazuh/rules/local_decoder.xml:/wazuh-config-mount/etc/decoders/local_decoder.xml:ro
-      - ./devops/wazuh/rules/local_rules.xml:/wazuh-config-mount/etc/rules/local_rules.xml:ro
+      # El manager sólo copia ossec.conf desde el punto de montaje: las reglas y
+      # los decodificadores se montan directamente donde los lee.
+      - ./devops/wazuh/rules/local_decoder.xml:/var/ossec/etc/decoders/local_decoder.xml:ro
+      - ./devops/wazuh/rules/local_rules.xml:/var/ossec/etc/rules/local_rules.xml:ro
     ports:
       - "127.0.0.1:1514:1514/udp"
       - "127.0.0.1:1514:1514/tcp"
