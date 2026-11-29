@@ -20,6 +20,7 @@
 @import '../components/admin/admin-shell.css';
 @import '../components/admin/data-table.css';
 @import '../components/admin/moderation-dialog.css';
+@import '../features/shared/not-found.css';
 @import '../features/admin/admin.css';
 @import '../features/admin/reports.css';
 @import '../features/admin/ayuda.css';
