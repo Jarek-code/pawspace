@@ -20,7 +20,8 @@ const SPECIES_VALUES = [
 
 /**
  * CMP-61 — EditProfileForm.
- * Solo edita campos del esquema: sin portada, ubicación ni sitio web.
+ * Edita identidad, portada, biografía y privacidad. La portada usa el mock
+ * mientras el backend no expone `foto_portada_url`.
  */
 export function createEditProfileForm({
   profile,
@@ -29,6 +30,12 @@ export function createEditProfileForm({
   onPreview = null,
 } = {}) {
   const alert = createAlert();
+
+  const coverDropzone = createDropzone({
+    label: 'Foto de portada',
+    help: 'JPEG o PNG, máximo 5 MB. Se muestra como banner en tu perfil.',
+    onChange: () => emitPreview(),
+  });
 
   const dropzone = createDropzone({
     label: 'Foto de perfil',
@@ -161,6 +168,7 @@ export function createEditProfileForm({
       raza: razaField.getValue(),
       fechaNacimiento: birthField.getValue(),
       avatar: dropzone.getPreviewUrl() || profile.avatar || null,
+      portada: coverDropzone.getPreviewUrl() || profile.portada || null,
       ...extra,
     });
   }
@@ -205,7 +213,11 @@ export function createEditProfileForm({
 
         try {
           const file = dropzone.getFile();
+          const coverFile = coverDropzone.getFile();
           const avatar = file ? await fileToDataUrl(file) : profile.avatar || null;
+          const portada = coverFile
+            ? await fileToDataUrl(coverFile)
+            : profile.portada || null;
 
           await onSubmit?.({
             nombre,
@@ -217,6 +229,7 @@ export function createEditProfileForm({
             bio: bioField.getValue().trim(),
             privacidad: privacyField.getValue(),
             avatar,
+            portada,
           });
         } catch (error) {
           alert.show('No pudimos guardar los cambios', error?.message || messages.network);
@@ -227,6 +240,17 @@ export function createEditProfileForm({
       },
     },
     alert.element,
+    h(
+      'section',
+      { class: 'ps-edit-profile__section' },
+      h('h2', { class: 'ps-edit-profile__title', text: 'Portada' }),
+      h(
+        'p',
+        { class: 'ps-edit-profile__section-copy' },
+        'La portada es la imagen grande que aparece detrás del avatar.',
+      ),
+      coverDropzone.element,
+    ),
     h(
       'section',
       { class: 'ps-edit-profile__section' },

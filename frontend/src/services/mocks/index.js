@@ -179,6 +179,7 @@ function ownProfile() {
     bio: pet?.bio ?? base?.bio ?? '',
     privacidad: pet?.privacidad || base?.privacidad || 'publico',
     avatar: pet?.avatar || null,
+    portada: pet?.portada || base?.portada || null,
     tutor: base?.tutor || null,
     stats: base?.stats || { publicaciones: 0, seguidores: 0, siguiendo: 0 },
     publicaciones: base?.publicaciones || [],
@@ -251,6 +252,7 @@ function updateOwnProfile({ body }) {
   const nombre = String(body?.nombre ?? own.nombre).trim();
   const usuario = String(body?.usuario ?? own.handle.replace(/^@/, '')).trim();
   const bio = String(body?.bio ?? own.bio ?? '');
+  const portada = body?.portada ?? own.portada ?? null;
 
   if (!nombre) {
     throw new ApiError('Escribe el nombre de tu mascota.', 422, {
@@ -282,7 +284,7 @@ function updateOwnProfile({ body }) {
     });
   }
 
-  return {
+  const next = {
     ...own,
     nombre,
     handle: `@${usuario}`,
@@ -293,8 +295,28 @@ function updateOwnProfile({ body }) {
     bio,
     privacidad: body?.privacidad ?? own.privacidad,
     avatar: body?.avatar ?? own.avatar,
+    portada,
     esPropia: true,
   };
+
+  const stored = profilesState[own.handle.toLowerCase()];
+
+  if (stored) {
+    Object.assign(stored, {
+      nombre: next.nombre,
+      handle: next.handle,
+      especie: next.especie,
+      raza: next.raza,
+      sexo: next.sexo,
+      fechaNacimiento: next.fechaNacimiento,
+      bio: next.bio,
+      privacidad: next.privacidad,
+      avatar: next.avatar,
+      portada: next.portada,
+    });
+  }
+
+  return next;
 }
 
 function toggleFollow({ path }) {

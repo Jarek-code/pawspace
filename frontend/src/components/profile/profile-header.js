@@ -7,8 +7,8 @@ import { createFollowButton } from './follow-button.js';
 
 /**
  * CMP-56 — ProfileHeader.
- * Cabecera del perfil propio y del público. La portada es un bloque neutro:
- * database/schema.sql no guarda una portada editable.
+ * Cabecera del perfil propio y del público. La portada usa `foto_portada_url`
+ * cuando existe; si no, muestra el bloque neutro.
  */
 export function createProfileHeader({
   profile,
@@ -102,7 +102,9 @@ export function createProfileHeader({
     h(
       'div',
       { class: 'ps-profile__cover', attrs: { 'aria-hidden': 'true' } },
-      createIcon('paw-print', { size: 56 }),
+      profile.portada
+        ? h('img', { class: 'ps-profile__cover-img', src: profile.portada, alt: '' })
+        : createIcon('paw-print', { size: 56 }),
     ),
     h(
       'div',

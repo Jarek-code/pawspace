@@ -17,9 +17,11 @@
 }
 
 .ps-profile__cover {
+  position: relative;
   display: grid;
   place-items: center;
   height: 148px;
+  overflow: hidden;
   color: var(--ps-secondary);
   background:
     radial-gradient(circle at 18% 22%, var(--ps-secondary-soft), transparent 58%),
@@ -36,7 +38,7 @@
   align-items: flex-end;
   gap: var(--ps-space-4);
   padding: 0 var(--ps-space-6);
-  margin-top: -44px;
+  margin-top: -24px;
 }
 
 .ps-profile__avatar {
@@ -580,4 +582,37 @@
   .ps-edit-profile__actions .ps-button {
     width: 100%;
   }
+}
+
+/* --- Portada de perfil y vista previa --------------------------------- */
+
+.ps-profile__cover-img {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.ps-preview__cover {
+  height: 72px;
+  margin-bottom: var(--ps-space-3);
+  overflow: hidden;
+  border-radius: var(--ps-radius-md);
+  background: var(--ps-bg-subtle);
+}
+
+.ps-preview__cover-img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.ps-edit-profile__section-copy {
+  margin: 0 0 var(--ps-space-4);
+  color: var(--ps-text-muted);
+  font-size: var(--ps-text-body-sm);
+  line-height: var(--ps-leading-body-sm);
 }

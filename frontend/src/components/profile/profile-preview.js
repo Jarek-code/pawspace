@@ -6,6 +6,9 @@ import { formatAge } from '@/lib/format.js';
  * Vista previa de D18/M11. Refleja los campos editables sin guardar.
  */
 export function createProfilePreview(profile) {
+  const coverImg = h('img', { class: 'ps-preview__cover-img', alt: '' });
+  const coverHost = h('div', { class: 'ps-preview__cover' }, coverImg);
+  coverHost.hidden = true;
   const avatarHost = h('div', { class: 'ps-preview__avatar' });
   const name = h('h2', { class: 'ps-preview__name' });
   const handle = h('p', { class: 'ps-preview__handle' });
@@ -16,6 +19,7 @@ export function createProfilePreview(profile) {
     'section',
     { class: 'ps-rail__card ps-preview', attrs: { 'aria-label': 'Vista previa del perfil' } },
     h('h2', { class: 'ps-rail__title', text: 'Vista previa' }),
+    coverHost,
     avatarHost,
     name,
     handle,
@@ -24,6 +28,16 @@ export function createProfilePreview(profile) {
   );
 
   function update(next) {
+    const portada = next.portada || profile.portada || null;
+
+    if (portada) {
+      coverImg.src = portada;
+      coverHost.hidden = false;
+    } else {
+      coverImg.removeAttribute('src');
+      coverHost.hidden = true;
+    }
+
     avatarHost.replaceChildren(
       createAvatar({ name: next.nombre || profile.nombre, src: next.avatar, size: 'lg' }),
     );

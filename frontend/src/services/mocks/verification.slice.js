@@ -104,9 +104,14 @@ export function confirmVerification(token) {
     });
   }
 
+  const now = Date.now();
+
   return {
     nombre: pending.nombre || 'Sofía Ramírez',
     email: pending.email,
     verificado: true,
+    token_acceso: `mock.verify.${now}`,
+    token_tipo: 'bearer',
+    sesion_id: `ses_verify_${now}`,
   };
 }

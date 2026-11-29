@@ -17,6 +17,7 @@ const seedPets = [
     bio: 'Amante de las siestas al sol y de los tejados. Vivimos juntas desde 2022.',
     privacidad: 'publico',
     avatar: null,
+    portada: null,
   },
   {
     id: 'pet_tobias',
@@ -30,6 +31,7 @@ const seedPets = [
     bio: 'Leal, activo y siempre con hambre.',
     privacidad: 'publico',
     avatar: null,
+    portada: null,
   },
 ];
 
@@ -129,6 +131,7 @@ export function createPet(email, data) {
     bio: data.bio || '',
     privacidad: data.privacidad || 'publico',
     avatar: null,
+    portada: data.portada || null,
   };
 
   pets.push(pet);
@@ -154,6 +157,7 @@ export function updatePet(id, data) {
     'bio',
     'privacidad',
     'avatar',
+    'portada',
   ];
   const next = { ...pets[index] };
 
