@@ -11,6 +11,12 @@ import {
 } from './fixtures/feed.js';
 import { profilePosts } from './fixtures/profiles.js';
 import { exploreCategories, exploreTrends, suggestedPets } from './fixtures/explore.js';
+import { legalDocuments } from './fixtures/legal.js';
+import {
+  changeVerificationEmail,
+  confirmVerification,
+  resendVerification,
+} from './verification.slice.js';
 import {
   blockedState,
   findProfile,
@@ -1413,6 +1419,37 @@ const routes = [
     method: 'POST',
     pattern: /^\/mensajes\/[^/]+\/reportar$/,
     handler: ({ path }) => reportConversation(conversationHandle(path)),
+  },
+  {
+    method: 'GET',
+    pattern: /^\/legal\/[^/]+$/,
+    handler: ({ path }) => {
+      const slug = decodeURIComponent(path.split('/')[2] || '');
+      const documento = legalDocuments[slug];
+
+      if (!documento) {
+        throw new ApiError('Documento legal no encontrado.', 404, {
+          detail: 'Documento inexistente',
+        });
+      }
+
+      return clone(documento);
+    },
+  },
+  {
+    method: 'POST',
+    pattern: /^\/verificacion\/reenviar$/,
+    handler: ({ body }) => resendVerification(body),
+  },
+  {
+    method: 'POST',
+    pattern: /^\/verificacion\/cambiar-correo$/,
+    handler: ({ body }) => changeVerificationEmail(body),
+  },
+  {
+    method: 'GET',
+    pattern: /^\/verificacion\/confirmar$/,
+    handler: ({ query }) => confirmVerification(query.get('token')),
   },
 ];
 

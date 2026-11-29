@@ -8,13 +8,22 @@ import { createPasswordStrength } from '@/components/primitives/password-strengt
 import { messages, validateRegistration } from '@/features/auth/validation.js';
 import { ApiError } from '@/lib/errors.js';
 import { h } from '@/lib/dom.js';
-import { registerAndLogin } from '@/services/auth.js';
+import { setPendingVerification } from '@/lib/storage.js';
+import { register } from '@/services/auth.js';
 import './register.css';
+
+function newVerificationToken() {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return crypto.randomUUID();
+  }
+
+  return `verify-${Date.now()}`;
+}
 
 /**
  * D02 / D02b / M02 — Crear cuenta de la persona.
- * Al crear la cuenta se inicia sesión y se continúa al onboarding de la
- * primera mascota. La mascota nunca se registra en este formulario.
+ * La cuenta se crea sin sesión y se continúa a la verificación del correo.
+ * La mascota nunca se registra en este formulario.
  */
 export function createPage({ router } = {}) {
   let busy = false;
@@ -95,9 +104,25 @@ export function createPage({ router } = {}) {
       'span',
       { class: 'ps-checkbox__label' },
       'Acepto los ',
-      h('a', { href: '#terminos' }, 'Términos de uso'),
+      h(
+        'a',
+        {
+          href: '/legal/terminos',
+          target: '_blank',
+          rel: 'noopener noreferrer',
+        },
+        'Términos de uso',
+      ),
       ' y el ',
-      h('a', { href: '#privacidad' }, 'Aviso de privacidad'),
+      h(
+        'a',
+        {
+          href: '/legal/privacidad',
+          target: '_blank',
+          rel: 'noopener noreferrer',
+        },
+        'Aviso de privacidad',
+      ),
       '.',
     ),
   );
@@ -240,13 +265,18 @@ export function createPage({ router } = {}) {
     setBusy(true);
 
     try {
-      await registerAndLogin({
+      await register({
         nombre: values.nombre,
         email: values.email,
         password: values.password,
-        remember: true,
       });
-      await router.navigate('/onboarding/especie', { replace: true });
+      setPendingVerification({
+        nombre: values.nombre,
+        email: values.email,
+        token: newVerificationToken(),
+        sentAt: Date.now(),
+      });
+      await router.navigate('/verificar-correo', { replace: true });
     } catch (error) {
       if (error instanceof ApiError && (error.status === 400 || error.status === 409)) {
         emailField.setInvalid(true);

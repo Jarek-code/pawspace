@@ -1,3 +1,4 @@
+import { getPendingVerification } from '@/lib/storage.js';
 import { hasSession, isAdmin } from '@/services/auth.js';
 
 /**
@@ -27,5 +28,8 @@ export const guards = {
     }
 
     return isAdmin() ? null : '/inicio';
+  },
+  pending() {
+    return getPendingVerification() ? null : '/registro';
   },
 };

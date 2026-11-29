@@ -10,16 +10,32 @@ import { h } from '@/lib/dom.js';
 import { login } from '@/services/auth.js';
 import './login.css';
 
+function safeNext(value) {
+  if (!value || !value.startsWith('/') || value.startsWith('//')) {
+    return null;
+  }
+
+  return value;
+}
+
 /**
  * D01 / M01 — Entrar a PawSpace.
  *
  * La persona inicia sesión; la mascota activa se elige después. Los errores de
  * credenciales usan un mensaje neutro para no revelar si el correo existe.
  */
-export function createPage({ router } = {}) {
+export function createPage({ router, query } = {}) {
   let busy = false;
 
+  const next = safeNext(query?.get('next'));
+  const verified = query?.get('verificado') === '1';
+
   const alert = createAlert({ variant: 'error' });
+  const success = createAlert({ variant: 'success' });
+
+  if (verified) {
+    success.show('Correo verificado', 'Ya puedes iniciar sesión para continuar.');
+  }
 
   const emailField = createField({
     name: 'email',
@@ -72,6 +88,7 @@ export function createPage({ router } = {}) {
     emailField.element,
     passwordField.element,
     remember.element,
+    success.element,
     alert.element,
     h('div', { class: 'ps-auth-form__submit' }, submit.element),
   );
@@ -142,7 +159,8 @@ export function createPage({ router } = {}) {
 
     try {
       const session = await login({ email, password, remember: remember.getValue() });
-      await router.navigate(session.es_admin ? '/admin' : '/inicio', { replace: true });
+      const destination = next || (session.es_admin ? '/admin' : '/inicio');
+      await router.navigate(destination, { replace: true });
     } catch (error) {
       if (error instanceof ApiError && error.status === 403) {
         showError('Cuenta desactivada', messages.inactive);

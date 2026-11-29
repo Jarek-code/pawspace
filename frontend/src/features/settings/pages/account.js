@@ -269,6 +269,39 @@ function createAccountContent({ data, refresh, onDeleted, onLoggedOut }) {
     ),
   });
 
+  const legal = createSettingsSection({
+    title: 'Documentos legales',
+    description: 'Consulta los documentos vigentes de PawSpace.',
+    children: h(
+      'div',
+      { class: 'ps-settings-rows' },
+      h(
+        'a',
+        {
+          class: 'ps-settings-legal-link',
+          href: '/legal/terminos',
+          target: '_blank',
+          rel: 'noopener noreferrer',
+        },
+        createIcon('book-open', { size: 18 }),
+        h('span', { text: 'Términos de uso' }),
+        createIcon('arrow-right', { size: 18 }),
+      ),
+      h(
+        'a',
+        {
+          class: 'ps-settings-legal-link',
+          href: '/legal/privacidad',
+          target: '_blank',
+          rel: 'noopener noreferrer',
+        },
+        createIcon('shield', { size: 18 }),
+        h('span', { text: 'Aviso de privacidad' }),
+        createIcon('arrow-right', { size: 18 }),
+      ),
+    ),
+  });
+
   const danger = createSettingsSection({
     title: 'Cuenta',
     description: `Miembro desde ${cuenta.miembroDesde}.`,
@@ -308,6 +341,7 @@ function createAccountContent({ data, refresh, onDeleted, onLoggedOut }) {
     { class: 'ps-settings-page' },
     personal,
     h('div', { class: 'ps-settings-mobile-only' }, sessionsSection),
+    legal,
     danger,
   );
 }

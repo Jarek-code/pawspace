@@ -1,0 +1,140 @@
+.ps-verification-stage {
+  display: flex;
+  justify-content: center;
+  width: 100%;
+}
+
+.ps-verification-card {
+  max-width: 440px;
+}
+
+.ps-verification-card__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 64px;
+  height: 64px;
+  margin-bottom: var(--ps-space-5);
+  border-radius: 50%;
+  background: var(--ps-color-forest-50);
+  color: var(--ps-color-forest-700);
+}
+
+.ps-verification-card__icon--success {
+  background: var(--ps-color-forest-600);
+  color: var(--ps-color-cream-50);
+}
+
+.ps-verification-card__icon--warning {
+  background: var(--ps-warning-soft);
+  color: var(--ps-color-warning-700);
+}
+
+.ps-verification-card__overline {
+  margin: 0 0 var(--ps-space-1);
+  color: var(--ps-text-muted);
+  font-size: var(--ps-text-label);
+  font-weight: var(--ps-weight-bold);
+  letter-spacing: 0.08em;
+  line-height: var(--ps-leading-label);
+  text-transform: uppercase;
+}
+
+.ps-verification-card__body {
+  margin-top: var(--ps-space-4);
+  color: var(--ps-text-muted);
+  font-size: var(--ps-text-body);
+  line-height: var(--ps-leading-body);
+}
+
+.ps-verification-card__body p {
+  margin: 0;
+}
+
+.ps-verification-card__body p + p {
+  margin-top: var(--ps-space-3);
+}
+
+.ps-verification-card__email {
+  color: var(--ps-secondary);
+  font-weight: var(--ps-weight-semibold);
+  overflow-wrap: anywhere;
+}
+
+.ps-verification-card__actions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ps-space-3);
+  margin-top: var(--ps-space-6);
+}
+
+.ps-verification-card__helper {
+  color: var(--ps-text-muted);
+  font-size: var(--ps-text-body-sm);
+  line-height: var(--ps-leading-body-sm);
+  text-align: center;
+}
+
+.ps-verification-card__link {
+  color: var(--ps-secondary);
+  font-weight: var(--ps-weight-semibold);
+  text-align: center;
+}
+
+.ps-verification-card__link:hover {
+  color: var(--ps-secondary-hover);
+}
+
+.ps-verification-card__spam {
+  margin-top: var(--ps-space-2);
+  color: var(--ps-text-muted);
+  font-size: var(--ps-text-body-sm);
+  line-height: var(--ps-leading-body-sm);
+  text-align: center;
+}
+
+.ps-verification-card__dev {
+  display: block;
+  margin-top: var(--ps-space-6);
+  padding-top: var(--ps-space-4);
+  border-top: 1px dashed var(--ps-border);
+  color: var(--ps-text-muted);
+  font-size: var(--ps-text-body-sm);
+  line-height: var(--ps-leading-body-sm);
+  text-align: center;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.ps-verification-card__dev:hover {
+  color: var(--ps-secondary);
+}
+
+.ps-verification-card__form {
+  margin-top: var(--ps-space-6);
+}
+
+.ps-verification-card__form .ps-field {
+  margin-bottom: var(--ps-space-4);
+}
+
+.ps-verification-card__form .ps-alert {
+  margin-bottom: var(--ps-space-4);
+}
+
+.ps-verification-card__form .ps-button {
+  width: 100%;
+}
+
+.ps-verification-card__actions .ps-button,
+.ps-verification-card__actions .ps-button--full {
+  width: 100%;
+}
+
+@media (max-width: 640px) {
+  .ps-verification-card__icon {
+    width: 56px;
+    height: 56px;
+    margin-bottom: var(--ps-space-4);
+  }
+}

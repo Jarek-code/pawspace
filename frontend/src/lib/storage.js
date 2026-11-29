@@ -15,6 +15,7 @@ const KEYS = {
   admin: 'pawspace.es_admin',
   theme: 'pawspace.theme',
   activePet: 'pawspace.activePet',
+  pendingVerification: 'pawspace.pendingVerification',
 };
 
 function safeGet(storage, key) {
@@ -68,6 +69,7 @@ export function setSession(
   safeSet(destination, KEYS.sessionId, sesion_id || '');
   safeSet(destination, KEYS.email, email || '');
   safeSet(destination, KEYS.admin, adminValue);
+  safeRemove(destination, KEYS.pendingVerification);
 }
 
 export function getSession() {
@@ -90,6 +92,35 @@ export function getToken() {
 export function clearSession() {
   clearStorage(localStorage);
   clearStorage(sessionStorage);
+}
+
+export function setPendingVerification({ nombre = '', email = '', token = '', sentAt = 0 } = {}) {
+  const value = JSON.stringify({
+    nombre,
+    email,
+    token,
+    sentAt: Number(sentAt) || Date.now(),
+  });
+
+  safeSet(sessionStorage, KEYS.pendingVerification, value);
+}
+
+export function getPendingVerification() {
+  const value = safeGet(sessionStorage, KEYS.pendingVerification);
+
+  if (!value) {
+    return null;
+  }
+
+  try {
+    return JSON.parse(value);
+  } catch {
+    return null;
+  }
+}
+
+export function clearPendingVerification() {
+  safeRemove(sessionStorage, KEYS.pendingVerification);
 }
 
 export function getTheme() {

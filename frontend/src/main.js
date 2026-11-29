@@ -32,6 +32,41 @@ const routes = [
     redirect: '/registro',
   },
   {
+    path: '/verificar-correo',
+    title: 'Revisa tu correo',
+    guard: 'pending',
+    load: () => import('@/features/auth/pages/verify-email.js'),
+  },
+  {
+    path: '/verificar-correo/exito',
+    title: 'Correo verificado',
+    load: () => import('@/features/auth/pages/verify-success.js'),
+  },
+  {
+    path: '/verificar-correo/error',
+    title: 'Enlace no válido',
+    load: () => import('@/features/auth/pages/verify-error.js'),
+  },
+  {
+    path: '/legal',
+    redirect: '/legal/terminos',
+  },
+  {
+    path: '/legal/:documento',
+    title: 'Legal',
+    load: () => import('@/features/legal/pages/document.js'),
+  },
+  {
+    path: '/legal/:documento/:tema',
+    title: 'Legal',
+    load: () => import('@/features/legal/pages/document.js'),
+  },
+  {
+    path: '/legal/:documento/:tema/:subtema',
+    title: 'Legal',
+    load: () => import('@/features/legal/pages/document.js'),
+  },
+  {
     path: '/onboarding',
     redirect: '/onboarding/especie',
   },

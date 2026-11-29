@@ -51,7 +51,11 @@ export function createAppShell({
 
   const brand = h(
     'a',
-    { class: 'ps-shell__brand', href: '/inicio' },
+    {
+      class: 'ps-shell__brand',
+      href: '/inicio',
+      attrs: { 'aria-label': 'PawSpace, ir al inicio' },
+    },
     h('img', { class: 'ps-shell__logo', src: logoUrl, alt: '', width: 32, height: 42 }),
     h('span', { class: 'ps-shell__wordmark', text: 'PawSpace' }),
   );
@@ -364,7 +368,6 @@ function renderSidebarAccount(pet, account, onLogout) {
         'aria-haspopup': 'menu',
         'aria-expanded': 'false',
         'aria-controls': menu.menuId,
-        'aria-label': `Abrir menú de cuenta de ${account.nombre}`,
       },
     },
     h('span', { class: 'ps-sidebar__account-name', text: account.nombre }),

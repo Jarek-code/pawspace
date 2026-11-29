@@ -988,3 +988,39 @@
     margin-top: var(--ps-space-6);
   }
 }
+
+/* --- Documentos legales ----------------------------------------------- */
+
+.ps-settings-legal-link {
+  display: flex;
+  align-items: center;
+  gap: var(--ps-space-3);
+  padding: var(--ps-space-3) 0;
+  border-bottom: 1px solid var(--ps-border);
+  color: var(--ps-text);
+  text-decoration: none;
+}
+
+.ps-settings-legal-link:last-child {
+  border-bottom: 0;
+}
+
+.ps-settings-legal-link span {
+  flex: 1;
+  font-weight: var(--ps-weight-medium);
+}
+
+.ps-settings-legal-link svg {
+  color: var(--ps-text-muted);
+}
+
+.ps-settings-legal-link:hover,
+.ps-settings-legal-link:hover svg {
+  color: var(--ps-secondary);
+}
+
+.ps-settings-legal-link:focus-visible {
+  border-radius: var(--ps-radius-sm);
+  outline: 2px solid var(--ps-focus);
+  outline-offset: 2px;
+}
