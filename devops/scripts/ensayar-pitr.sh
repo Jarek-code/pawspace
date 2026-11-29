@@ -102,13 +102,13 @@ docker exec "$NOMBRE" sh -c 'ls /vivo/dn-a-bin.[0-9]* >/dev/null 2>&1' || RUTA="
 # Sólo se reaplican los archivos desde el que anotó el respaldo: empezar en el
 # primero de todos repetiría transacciones ya incluidas en el respaldo.
 DESDE_ARCHIVO="$(printf '%s' "${ORIGEN:-}" | sed 's/.*\.//')"
-ARCHIVOS="$(docker exec "$NOMBRE" sh -c "ls -1 $RUTA/dn-a-bin.[0-9]* 2>/dev/null | awk -F. '\$NF+0 >= '${DESDE_ARCHIVO:-0}'+0' | sort | tr '\n' ' '")"
+ARCHIVOS="$(docker exec "$NOMBRE" sh -c "ls -1 $RUTA/dn-a-bin.[0-9]* 2>/dev/null | grep -v '[.]idx$' | awk -F. -v d=${DESDE_ARCHIVO:-0} '\$NF+0 >= d+0' | sort | tr '\\n' ' '")"
 if [ -z "$ARCHIVOS" ]; then
     log "registro" "sin archivos archivados; nada que reaplicar"
 else
     docker exec "$NOMBRE" sh -c "
-        mariadb-binlog --start-position=${DESDE:-0} --stop-datetime='$COTA_UTC' $RUTA/dn-a-bin.0* \
-        | mariadb -uroot -p'$PW' pawspace" 2>&1 | tail -2
+        mariadb-binlog --start-position=${DESDE:-0} --stop-datetime='$COTA_UTC' $ARCHIVOS \
+        | mariadb --binary-mode -uroot -p'$PW' pawspace" 2>&1 | tail -2
     log "reaplicacion" "hasta $COTA"
 fi
 
