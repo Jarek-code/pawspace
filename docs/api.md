@@ -99,7 +99,7 @@ Reutiliza `Publicacion_Servicio` (`crear_publicacion_db`, `obtener_muro_mascota`
 | PATCH | `/feed/{id}` | `{texto}` | `{publicacion}` | **hay** |
 | DELETE | `/feed/{id}` | — | `{id, mensaje}`; borrado lógico, los medios se conservan | **hay** |
 | GET | `/feed/{id}` | — | `{publicacion, comentarios:[Comentario]}` | **hay** |
-| POST | `/feed/{id}/comentarios` | `{texto, comentario_padre_id?}` | `{comentario, comentarios}` | **hay** |
+| POST | `/feed/{id}/comentarios` | `{texto?, media?, comentario_padre_id?}` (texto o imagen) | `{comentario, comentarios, aviso}` | **hay** |
 | POST | `/feed/{id}/me-gusta` | — | `{id, meGusta, likes}` | **hay** (`sp_me_gusta_publicacion`) |
 | POST | `/feed/{id}/republicar` | `{texto?}` | `{publicacion, origen}` | **hay** |
 | GET | `/sugerencias?limite` | — | `{sugerencias:[{id, nombre, handle, especie, avatar, seguidores}]}` | **hay** |
@@ -119,7 +119,12 @@ Reutiliza `Publicacion_Servicio` (`crear_publicacion_db`, `obtener_muro_mascota`
 ```
 
 `media` pasa a ser una lista. Hoy `post-card.js` pinta `media.caption`, que queda vacío hasta que el
-componente pinte `url` (ver §12). Las etiquetas `#…` se enlazan en `HASHTAG` y
+componente pinte `url` (ver §12).
+
+**Comentarios**: además del texto admiten hasta cuatro imágenes, que se anclan en la OODB como
+`COMENTARIO` (nunca vídeo: la OODB no lo admite en esa tabla). El hilo tiene dos niveles: responder
+a una respuesta devuelve 422 y se pide contestar al comentario original. Un comentario con imagen y
+sin texto se guarda con `texto = ''` y se devuelve como nulo. Las etiquetas `#…` se enlazan en `HASHTAG` y
 `PUBLICACION_HASHTAG` al crear y al editar, así que las tendencias salen de datos reales.
 
 ## 4. Historias
