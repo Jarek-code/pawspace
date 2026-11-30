@@ -100,12 +100,13 @@ class Comentario_Servicio:
                         detail="No puedes comentar en una publicación de un perfil privado que no sigues.",
                     )
 
-        Comentario_Servicio.validar_preferencias_moderacion(
-            db=db,
-            mascota_duena_id=mascota_autor_pub.id,
-            mascota_comenta_id=mascota_id,
-            texto=datos.texto
-        )
+        if datos.texto:
+            Comentario_Servicio.validar_preferencias_moderacion(
+                db=db,
+                mascota_duena_id=mascota_autor_pub.id,
+                mascota_comenta_id=mascota_id,
+                texto=datos.texto
+            )
 
         comentario_padre = None
         if datos.comentario_padre_id is not None:
@@ -130,6 +131,14 @@ class Comentario_Servicio:
                     detail="El comentario padre pertenece a una publicación diferente.",
                 )
 
+            # El hilo tiene dos niveles: comentario y respuesta. Responder a una
+            # respuesta dejaría huérfano el árbol que pinta la interfaz.
+            if comentario_padre.comentario_padre_id is not None:
+                raise HTTPException(
+                    status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                    detail="Una respuesta no se puede responder: contesta al comentario original.",
+                )
+
             if comentario_padre.mascota_id != mascota_id:
                 Seguimiento_Servicio.verificar_sin_bloqueo(
                     db=db,
@@ -141,7 +150,8 @@ class Comentario_Servicio:
             publicacion_id= publicacion_id,
             mascota_id= mascota_id,
             comentario_padre_id=datos.comentario_padre_id,
-            texto=datos.texto
+            # La columna no admite nulo: un comentario sólo con imagen guarda "".
+            texto=datos.texto or ""
         )
 
         db.add(nuevo_comentario)

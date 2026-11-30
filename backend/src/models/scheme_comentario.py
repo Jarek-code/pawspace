@@ -1,20 +1,54 @@
 from datetime import datetime
-from typing import Optional, List
-from pydantic import BaseModel, Field, field_validator
+from typing import Optional, List, Literal
+from pydantic import BaseModel, Field, field_validator, model_validator
+
+# La OODB ancla los comentarios como COMENTARIO y sólo admite imagen: un
+# comentario no lleva vídeo.
+MAXIMO_ADJUNTOS_COMENTARIO = 4
+
+
+class AdjuntoComentario(BaseModel):
+    tipo: str = Field("IMAGEN", max_length=10)
+    url: str = Field(..., min_length=8, max_length=2048)
+    alt: Optional[str] = Field(None, max_length=255)
+    posicion: int = Field(1, ge=1, le=MAXIMO_ADJUNTOS_COMENTARIO)
+
+    @field_validator("tipo")
+    @classmethod
+    def solo_imagen(cls, valor: str) -> str:
+        """Se valida aquí y no con `Literal` para poder explicarlo en español."""
+
+        if valor.strip().upper() != "IMAGEN":
+            raise ValueError("Un comentario sólo puede llevar imágenes.")
+
+        return "IMAGEN"
+
 
 class comentario_crear(BaseModel):
-    texto: str = Field(..., min_length=1, max_length=5000)
+    # Un comentario puede ser sólo texto, sólo imagen o las dos cosas.
+    texto: Optional[str] = Field(None, max_length=5000)
     comentario_padre_id: Optional[int] = Field(
         None, gt=0, descripcion="ID del comentario al que se responde."
     )
+    media: List[AdjuntoComentario] = Field(default_factory=list)
 
     @field_validator("texto")
     @classmethod
-    def validar_texto_no_vacio(cls, valor:str) -> str:
+    def validar_texto_no_vacio(cls, valor: Optional[str]) -> Optional[str]:
+        if valor is None:
+            return None
         texto_limpio = valor.strip()
-        if not texto_limpio:
-            raise ValueError("El texto del comentario no puede estar vacio")
-        return texto_limpio
+        return texto_limpio or None
+
+    @model_validator(mode="after")
+    def exigir_contenido(self):
+        if not self.texto and not self.media:
+            raise ValueError("El comentario necesita texto o una imagen.")
+        if len(self.media) > MAXIMO_ADJUNTOS_COMENTARIO:
+            raise ValueError(
+                f"Un comentario admite como máximo {MAXIMO_ADJUNTOS_COMENTARIO} imágenes."
+            )
+        return self
 
 class comentario_respuesta(BaseModel):
     id: int
@@ -25,6 +59,8 @@ class comentario_respuesta(BaseModel):
     fijado_en: Optional[datetime]
     creado_en: datetime
     actualizado_en: datetime
+    adjuntos: List[AdjuntoComentario] = Field(default_factory=list)
+    aviso: Optional[str] = None
     mensaje: str
 
 class comentario_fijado_respuesta(BaseModel):
@@ -52,6 +88,7 @@ class comentario_hilo_item(BaseModel):
     comentario_padre_id: Optional[int]
     autor: Optional[autor_comentario_resumen]
     texto: Optional[str]
+    media: List[AdjuntoComentario] = Field(default_factory=list)
     fijado: bool
     fijado_en: Optional[datetime]
     editado: bool
