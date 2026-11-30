@@ -12,6 +12,7 @@ from src.routes.feed_ruta import router as feed_ruta
 from src.routes.sesion_ruta import router as sesion_ruta
 from src.routes.adjuntos import router as adjunto
 from src.routes.seguimiento_ruta import router as seguimiento_ruta
+from src.routes.ajustes_ruta import router as ajustes_ruta
 from src.routes.comentario_ruta import router as comentario_ruta
 from pawspace_logs import ClienteLogs
 from pawspace_logs.middleware import MiddlewareLogs
@@ -77,6 +78,9 @@ app.include_router(feed_atajos)
 app.include_router(comentario_ruta)
 
 app.include_router(seguimiento_ruta)
+
+# Rutas del contrato (docs/api.md): /api/ajustes
+app.include_router(ajustes_ruta)
 
 app.include_router(adjunto)
 
