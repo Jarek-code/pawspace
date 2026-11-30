@@ -17,22 +17,26 @@ export function createLegalSidebar({
 
     const subtemas = tema.subtemas.map((subtema) => {
       const active = subtema.slug === subtemaSlug;
-      const apartados = active
-        ? h(
-            'div',
-            { class: 'ps-legal-sidebar__apartados' },
-            subtema.apartados.map((apartado) =>
-              h(
-                'a',
-                {
-                  class: 'ps-legal-sidebar__link ps-legal-sidebar__link--apartado',
-                  href: `#${apartado.slug}`,
-                },
-                apartado.titulo,
+      // Un subtema sin `####` en el Markdown no tiene tercer nivel: su cuerpo va
+      // en un apartado sin título que no se lista para no repetir el nombre.
+      const conTitulo = (subtema.apartados || []).filter((apartado) => apartado.titulo);
+      const apartados =
+        active && conTitulo.length
+          ? h(
+              'div',
+              { class: 'ps-legal-sidebar__apartados' },
+              conTitulo.map((apartado) =>
+                h(
+                  'a',
+                  {
+                    class: 'ps-legal-sidebar__link ps-legal-sidebar__link--apartado',
+                    href: `#${apartado.slug}`,
+                  },
+                  apartado.titulo,
+                ),
               ),
-            ),
-          )
-        : null;
+            )
+          : null;
 
       return h(
         'div',

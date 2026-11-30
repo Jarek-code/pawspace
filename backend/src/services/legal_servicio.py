@@ -148,12 +148,26 @@ def _temas(contenido: str) -> list[dict]:
                         if entrada and (entrada["parrafos"][1:] or entrada["lista"] or entrada.get("tablas"))
                         else []
                     ),
+                    # Cada `###` es un subtema con su propio slug: si todos
+                    # compartieran uno, el índice marcaría el mismo y sólo se
+                    # podría abrir el primero de la sección.
                     "subtemas": [
                         {
-                            "slug": f"{actual['slug']}-detalle",
+                            "slug": apartado["slug"],
                             "titulo": apartado["titulo"],
-                            "lead": "",
-                            "apartados": [apartado],
+                            "lead": (apartado["parrafos"][0] if apartado["parrafos"] else ""),
+                            # El cuerpo va en un apartado sin título: el nombre
+                            # del subtema ya es el `h1` de la página y repetirlo
+                            # como `h2` duplicaba el encabezado en el índice.
+                            "apartados": [
+                                {
+                                    "slug": apartado["slug"],
+                                    "titulo": "",
+                                    "parrafos": apartado["parrafos"][1:],
+                                    "lista": apartado["lista"],
+                                    "tablas": apartado.get("tablas", []),
+                                }
+                            ],
                         }
                         for apartado in apartados
                     ],

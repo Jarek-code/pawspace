@@ -113,7 +113,8 @@ export function searchLegalDocument(documento, query) {
         if (text.includes(needle)) {
           results.push({
             kind: 'Apartado',
-            title: apartado.titulo,
+            // Un apartado sin título propio se presenta con el del subtema.
+            title: apartado.titulo || subtema.titulo,
             context: `${tema.titulo} / ${subtema.titulo}`,
             snippet: apartado.parrafos?.[0] || '',
             path: `${subtemaPath}#${apartado.slug}`,
