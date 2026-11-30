@@ -87,9 +87,12 @@
 .ps-post-card__image {
   display: block;
   width: 100%;
-  max-height: 520px;
-  object-fit: cover;
+  /* Sin recorte ni deformación: manda la proporción de la foto. */
+  height: auto;
+  max-height: 640px;
+  object-fit: contain;
   border-radius: var(--ps-radius-md);
+  background: var(--ps-bg-subtle);
 }
 
 .ps-post-card__media-icon {

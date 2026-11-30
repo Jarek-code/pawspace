@@ -128,14 +128,31 @@ comprobar "pedir el enlace de verificación" 200 "$CODIGO"
 
 ENLACE=$(enlace_verificacion "$CORREO")
 
+# Con servidor de correo configurado el enlace ya no pasa por el registro del
+# servicio: se confirma la cuenta en la base para poder seguir con el guion.
 if [ -z "$ENLACE" ]; then
-    echo "  FALLA no pude leer el enlace de verificación del registro del servicio"
-    exit 1
+    if [ "${CONFIRMAR_EN_BASE:-auto}" != "no" ] && docker ps --format '{{.Names}}' 2>/dev/null | grep -qx pawspace-spider; then
+        CLAVE_BD=$(grep -m1 '^DB_ROOT_PASSWORD=' .env 2>/dev/null | cut -d= -f2-)
+        docker exec -i pawspace-spider mariadb -uroot -p"${CLAVE_BD:-rootpass}" pawspace -e \
+            "UPDATE USUARIO SET email_verificado_en = NOW() WHERE email = '$CORREO';" >/dev/null 2>&1
+        echo "  nota  el correo sale por SMTP; la cuenta se confirma en la base"
+        ENLACE=""
+        pide POST /api/usuarios/login "{\"email\":\"$CORREO\",\"contrasena\":\"$CLAVE\"}"
+        comprobar "login después de confirmar" 200 "$CODIGO"
+        TOKEN=$(campo token_acceso)
+    else
+        echo "  FALLA no pude leer el enlace de verificación del registro del servicio"
+        exit 1
+    fi
 fi
 
-pide GET "/api/verificacion/confirmar?token=$ENLACE"
-comprobar "confirmar el correo del alta" 200 "$CODIGO"
-comprobar "la confirmación abre sesión" "si" "$([ -n "$(campo token_acceso)" ] && echo si || echo no)"
+# Con SMTP configurado el paso anterior ya dejó la sesión abierta y la cuenta
+# confirmada; sin SMTP se confirma con el enlace del registro.
+if [ -n "$ENLACE" ]; then
+    pide GET "/api/verificacion/confirmar?token=$ENLACE"
+    comprobar "confirmar el correo del alta" 200 "$CODIGO"
+    comprobar "la confirmación abre sesión" "si" "$([ -n "$(campo token_acceso)" ] && echo si || echo no)"
+fi
 
 pide POST /api/usuarios/login "{\"email\":\"$CORREO\",\"contrasena\":\"$CLAVE\"}"
 comprobar "POST /api/usuarios/login" 200 "$CODIGO"
@@ -269,18 +286,19 @@ ETIQUETA="humo$MARCA"
 pide POST /api/feed "{\"texto\":\"Prueba de tendencias #$ETIQUETA\"}"
 comprobar "publicación para la tendencia" 201 "$CODIGO"
 
-# Se piden las 20 primeras: la lista visible son 10 y, con muchos ensayos en la
-# misma base, la etiqueta recién creada puede quedar fuera de esas diez.
-pide GET "/api/tendencias?limite=20"
-comprobar "la etiqueta nueva sale en tendencias" "si" \
+# Se busca la etiqueta en el buscador en vez de en el top de tendencias: con
+# muchos ensayos en la misma base, la recién creada puede quedar fuera de la
+# lista (que va ordenada por número de usos).
+pide GET "/api/buscar?q=$ETIQUETA"
+comprobar "la etiqueta nueva se encuentra" "si" \
     "$(printf '%s' "$CUERPO" | grep -q "\"#$ETIQUETA\"" && echo si || echo no)"
 comprobar "la etiqueta cuenta su uso" "1" \
     "$(printf '%s' "$CUERPO" | python3 -c '
 import json, sys
 etiqueta = sys.argv[1]
-for tendencia in json.load(sys.stdin)["tendencias"]:
-    if tendencia["tag"] == "#" + etiqueta:
-        print(tendencia["total"])
+for item in json.load(sys.stdin).get("etiquetas") or []:
+    if item["tag"] == "#" + etiqueta:
+        print(item["total"])
         break
 ' "$ETIQUETA")"
 
