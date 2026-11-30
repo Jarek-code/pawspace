@@ -8,15 +8,17 @@ frontend el formato que pinta y se cuelgan los medios de la OODB.
 from typing import Optional
 
 from fastapi import APIRouter, Body, Depends, Query, status
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 from sqlalchemy.orm import Session
 
 from src.config.database import get_db
+from src.controllers.comentario_controlador import Comentario_Controlador
 from src.controllers.publicacion_controlador import Controlador_Publicacion
 from src.middleware.chequea_medio import (
     dame_mascota_ahorita,
     pasen_contexto_opcional,
 )
+from src.models.scheme_comentario import comentario_crear
 from src.models.scheme_publicacion import (
     publicacion_compartir,
     publicacion_crear,
@@ -40,6 +42,20 @@ AVISO_MEDIOS = (
 class ComentarioNuevo(BaseModel):
     texto: str = Field(..., min_length=1, max_length=2000)
     comentario_padre_id: Optional[int] = Field(None, gt=0)
+
+    @field_validator("texto")
+
+    @classmethod
+
+    def texto_con_contenido(cls, valor: str) -> str:
+        """Un texto de sólo espacios no es un comentario."""
+
+        limpio = valor.strip()
+
+        if not limpio:
+            raise ValueError("Escribe un comentario antes de enviarlo.")
+
+        return limpio
 
 
 @router.get("")
@@ -118,16 +134,29 @@ def comentar(
 ) -> dict:
     """Comenta como la mascota activa."""
 
-    resultado = feed_servicio.crear_comentario(
+    # El alta, la moderación y el permiso los resuelve el controlador de
+    # comentarios; aquí sólo se le da la forma del contrato.
+    creado = Comentario_Controlador.crear_comentario(
+        publicacion_id=publi_id,
+        datos=comentario_crear(
+            texto=datos.texto,
+            comentario_padre_id=datos.comentario_padre_id,
+        ),
+        contexto=contexto,
         db=db,
-        publi_id=publi_id,
-        mascota_activa=contexto["mascota_id"],
-        texto=datos.texto,
-        padre_id=datos.comentario_padre_id,
     )
-    db.commit()
 
-    return resultado
+    return {
+        "comentario": {
+            "id": creado["id"],
+            "publicacion_id": creado["publicacion_id"],
+            "comentario_padre_id": creado["comentario_padre_id"],
+            "texto": creado["texto"],
+            "creadoEn": creado["creado_en"].isoformat() if creado["creado_en"] else None,
+        },
+        "comentarios": feed_servicio.contar_comentarios(db, publi_id),
+        "mensaje": creado["mensaje"],
+    }
 
 
 @router.post("/{publi_id}/me-gusta")

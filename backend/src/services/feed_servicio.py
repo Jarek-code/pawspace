@@ -25,11 +25,14 @@ from src.models.MASCOTA import Especie, Mascota, MascotaPerfil
 from src.models.ME_GUSTA import Me_gusta_publicacion
 from src.models.PUBLICACION import Publicacion, Publicacion_texto
 from src.models.SEGUIMIENTO import Bloqueo, Seguimiento
+from src.services.comentario_servicio import Comentario_Servicio
 from src.services.oodb import ClienteOodb, OodbError
 from src.services.publicacion_servicio import Publicacion_Servicio
 
 LIMITE_POR_DEFECTO = 15
 LIMITE_MAXIMO = 50
+# El hilo se pide completo para poder aplanarlo sin cortar respuestas.
+LIMITE_COMENTARIOS = 100
 
 ESTADOS_QUE_VEN = ("ACEPTADO",)
 
@@ -311,108 +314,69 @@ def detalle(db: Session, publi_id: int, mascota_activa: Optional[int]) -> dict:
 
     publicacion = _armar(db, [fila], mascota_activa)[0]
 
-    return {"publicacion": publicacion, "comentarios": comentarios(db, publi_id)}
-
-
-def comentarios(db: Session, publi_id: int) -> list[dict]:
-    filas = (
-        db.query(Comentario, Mascota, MascotaPerfil)
-        .join(Mascota, Comentario.mascota_id == Mascota.id)
-        .outerjoin(MascotaPerfil, MascotaPerfil.mascota_id == Mascota.id)
-        .filter(Comentario.publicacion_id == publi_id, Comentario.eliminado_en.is_(None))
-        .order_by(Comentario.creado_en.asc(), Comentario.id.asc())
-        .all()
-    )
-
-    return [
-        {
-            "id": comentario.id,
-            "mascota": {
-                "id": mascota.id,
-                "nombre": mascota.nombre,
-                "handle": _handle(mascota.nombre_usuario),
-                "avatar": perfil.foto_perfil_url if perfil else None,
-            },
-            "tiempo": hace(comentario.creado_en),
-            "creadoEn": (
-                comentario.creado_en.isoformat() if comentario.creado_en else None
-            ),
-            "comentario_padre_id": comentario.comentario_padre_id,
-            "texto": comentario.texto,
-        }
-        for comentario, mascota, perfil in filas
-    ]
-
-
-def crear_comentario(
-    db: Session, publi_id: int, mascota_activa: int, texto: str, padre_id: Optional[int] = None
-) -> dict:
-    """Comenta en nombre de la mascota activa; la publicación debe existir."""
-
-    limpio = (texto or "").strip()
-
-    if not limpio:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
-            detail="Escribe un comentario antes de enviarlo.",
-        )
-
-    if len(limpio) > 2000:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
-            detail="El comentario supera los 2000 caracteres.",
-        )
-
-    fila = (
-        _consulta_visible(db, mascota_activa)
-        .filter(Publicacion.id == publi_id)
-        .first()
-    )
-
-    if not fila:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="La publicación no existe o fue eliminada.",
-        )
-
-    if not _puede_ver(db, fila[0], mascota_activa):
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="No puedes comentar en una publicación de un perfil privado.",
-        )
-
-    if padre_id is not None:
-        padre = (
-            db.query(Comentario.id)
-            .filter(
-                Comentario.id == padre_id,
-                Comentario.publicacion_id == publi_id,
-                Comentario.eliminado_en.is_(None),
-            )
-            .first()
-        )
-
-        if not padre:
-            raise HTTPException(
-                status_code=status.HTTP_404_NOT_FOUND,
-                detail="El comentario al que respondes no existe.",
-            )
-
-    comentario = Comentario(
-        publicacion_id=publi_id,
-        mascota_id=mascota_activa,
-        comentario_padre_id=padre_id,
-        texto=limpio,
-    )
-    db.add(comentario)
-    db.flush()
-
-    creado = {
-        "id": comentario.id,
-        "publicacion_id": publi_id,
-        "comentario_padre_id": padre_id,
-        "texto": comentario.texto,
+    return {
+        "publicacion": publicacion,
+        "comentarios": comentarios(db, publi_id, {"mascota_id": mascota_activa}),
     }
+
+
+def _comentario_del_contrato(nodo: dict) -> dict:
+    """Traduce el nodo del servicio de comentarios a la tarjeta del contrato.
+
+    El servicio devuelve el hilo con autor, fijado y respuestas anidadas; el
+    frontend pinta una lista plana con `mascota`, `tiempo` y `texto`.
+    """
+
+    autor = nodo.get("autor") or {}
+    creado = nodo.get("creado_en")
+
+    return {
+        "id": nodo.get("id"),
+        "mascota": {
+            "id": autor.get("id"),
+            "nombre": autor.get("nombre"),
+            "handle": _handle(autor.get("nombre_usuario") or ""),
+            "avatar": autor.get("foto_perfil_url"),
+            "verificada": autor.get("verificada"),
+        },
+        "comentario_padre_id": nodo.get("comentario_padre_id"),
+        "fijado": bool(nodo.get("fijado")),
+        "editado": bool(nodo.get("editado")),
+        "eliminado": bool(nodo.get("eliminado")),
+        "tiempo": hace(creado) if isinstance(creado, datetime) else "ahora",
+        "creadoEn": creado.isoformat() if isinstance(creado, datetime) else None,
+        "texto": nodo.get("texto"),
+    }
+
+
+def comentarios(db: Session, publi_id: int, contexto: Optional[dict] = None) -> list[dict]:
+    """Comentarios de una publicación, con el motor que ya existe.
+
+    Se aplana el hilo (raíz y respuestas) porque la tarjeta del feed es una
+    lista; el orden deja el comentario fijado primero, como lo devuelve el
+    servicio.
+    """
+
+    respuesta = Comentario_Servicio.listar_comentarios_publicacion_db(
+        db=db,
+        publicacion_id=publi_id,
+        viewer_mascota_id=(contexto or {}).get("mascota_id"),
+        limite=LIMITE_COMENTARIOS,
+    )
+
+    planos = []
+
+    def recorrer(nodos):
+        for nodo in nodos:
+            planos.append(_comentario_del_contrato(nodo))
+            recorrer(nodo.get("respuestas") or [])
+
+    recorrer(respuesta.get("comentarios") or [])
+
+    return planos
+
+
+def contar_comentarios(db: Session, publi_id: int) -> int:
     total = (
         db.query(func.count())
         .select_from(Comentario)
@@ -423,7 +387,7 @@ def crear_comentario(
         .scalar()
     )
 
-    return {"comentario": creado, "comentarios": int(total or 0)}
+    return int(total or 0)
 
 
 def alternar_me_gusta(db: Session, publi_id: int, mascota_activa: int) -> dict:
