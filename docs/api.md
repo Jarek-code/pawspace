@@ -11,9 +11,9 @@ Base: `http://localhost:8000/api`. Documentación interactiva: `/docs`.
 | | Rutas |
 |---|---|
 | Del contrato | 84 |
-| Funcionando hoy | 23 (cuenta, mascotas, feed completo y ajustes salvo contraseña, descarga y baja) |
+| Funcionando hoy | 25 (cuenta, mascotas, feed y ajustes salvo descarga y apelar) |
 | Existentes con otra ruta o forma | 21 (24 con `/`, `/health` y `/Usuarios`) |
-| Por implementar | 61 |
+| Por implementar | 59 |
 
 Las 21 rutas actuales **no se tiran**: buena parte de cada ruta nueva es llamar a lo que ya existe
 (`Publicacion_Servicio`, `Mascota_Servicio`, `Sesion_Servicio`, `ClienteOodb`) y a los
@@ -219,13 +219,13 @@ Reutiliza `Sesion_Servicio` (`listar_actividades`, `cerrar_una`, `cerrada_todas`
 | PATCH | `/ajustes/cuenta` | `{nombre?, email?, telefono?, ubicacion?, bio?, usuario?, avatar?}` | `{cuenta}` | **hay** |
 | PATCH | `/ajustes/privacidad` | `{perfilPublico?, mostrarUbicacion?, mensajesDesconocidos?, compartirHistorias?}` | `{privacidad}` | **hay** |
 | PATCH | `/ajustes/seguridad` | `{ocultarComentariosOfensivos?, filtrarPalabrasClave?, ocultarCuentasSinFoto?, palabras?}` | `{filtros}` | **hay** |
-| POST | `/ajustes/contrasena` | `{actual, nueva}` | `{mensaje}`; cierra las demás sesiones | falta |
+| POST | `/ajustes/contrasena` | `{actual, nueva}` | `{mensaje}`; cierra las demás sesiones y la actual sigue dentro | **hay** |
 | POST | `/ajustes/descargar` | — | `{mensaje, estado: "EN_PREPARACION"}` | falta (colección `exportaciones`) |
 | POST | `/ajustes/reportes/{id}/apelar` | `{motivo}` | `{reporte}` | falta (`REPORTE_APELACION`) |
 | DELETE | `/ajustes/sesiones/{id}` | — | `{sesiones, cerradaActual}`; 409 si es la actual | **hay** |
 | DELETE | `/ajustes/sesiones` | — | `{sesiones}` (cierra todas menos la actual) | **hay** |
 | DELETE | `/ajustes/bloqueos/{handle}` | — | `{bloqueados}`; 404 si no hay bloqueo | **hay** |
-| DELETE | `/ajustes/cuenta?handle=` | — | `{mensaje}` | falta (baja lógica en cascada) |
+| DELETE | `/ajustes/cuenta?handle=` | — | `{mensaje, mascotasInactivas}`; baja lógica en cascada | **hay** |
 
 La privacidad y los filtros son **por mascota** y se guardan al instante: `perfilPublico` mueve
 `MASCOTA.es_privada` y el resto vive en `MASCOTA_PREFERENCIAS`. Las palabras se normalizan a
@@ -237,6 +237,12 @@ escribió, y la respuesta del feed trae `filtradas` para saber cuántas quedaron
 `ocultarComentariosOfensivos` se aplica al **escribir** (el comentario con esas palabras se rechaza),
 no al leer. Cerrar la sesión desde la que se pide devuelve 409: para eso está el
 botón de salir.
+
+**Contraseña y baja**: el cambio de contraseña cierra las demás sesiones y la actual sigue dentro
+(lo que invalida un token es su fila de `SESION`, no la fecha del token). La baja es lógica en
+cascada: `USUARIO.eliminada_en` + `activo = 0`, las mascotas de la cuenta quedan con
+`MASCOTA.eliminada_en`, las sesiones se cierran con `CUENTA_ELIMINADA` y `USUARIO_MASCOTA` se
+conserva; después el login responde 403. Se confirma escribiendo el handle.
 
 ```jsonc
 {"cuenta": {"nombre": "…", "email": "…", "telefono": "…", "ubicacion": "…", "bio": "…",
