@@ -27,6 +27,9 @@ CREATE TABLE USUARIO (
     actualizado_en DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
         ON UPDATE CURRENT_TIMESTAMP,
     activo BOOLEAN NOT NULL DEFAULT TRUE,
+    -- Nulo mientras la persona no confirme el enlace del correo. Se lee en cada
+    -- inicio de sesion, por eso vive en la fila caliente y no en el satelite.
+    email_verificado_en DATETIME NULL,
     plan ENUM(
         'GRATUITO',
         'PREMIUM'
@@ -50,6 +53,7 @@ CREATE TABLE USUARIO (
         UNIQUE (nombre_usuario),
 
     INDEX idx_usuario_activo (activo),
+    INDEX idx_usuario_verificado (email_verificado_en),
     INDEX idx_usuario_creado_en (creado_en),
     INDEX idx_usuario_rol (rol),
     INDEX idx_usuario_eliminada (eliminada_en)
@@ -212,6 +216,38 @@ CREATE TABLE SANCION (
     INDEX idx_sancion_vigente (usuario_id, hasta),
 
     INDEX idx_sancion_aplicada_por (aplicada_por_usuario_id)
+) ENGINE=InnoDB;
+
+
+-- CORREO_VERIFICACION
+
+-- Cada enlace que se manda por correo. Se guarda la huella del token, no el
+-- token: quien lea la tabla no puede confirmar una cuenta ajena. El anterior
+-- queda usado en cuanto se emite uno nuevo.
+CREATE TABLE CORREO_VERIFICACION (
+    id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    usuario_id BIGINT UNSIGNED NOT NULL,
+    correo VARCHAR(320) NOT NULL,
+    token_hash CHAR(64) NOT NULL,
+    creado_en DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    expira_en DATETIME NOT NULL,
+    usado_en DATETIME NULL,
+
+    CONSTRAINT pk_correo_verificacion
+        PRIMARY KEY (id),
+
+    CONSTRAINT uq_cv_token
+        UNIQUE (token_hash),
+
+    CONSTRAINT fk_cv_usuario
+        FOREIGN KEY (usuario_id)
+        REFERENCES USUARIO(id)
+        ON UPDATE CASCADE
+        ON DELETE CASCADE,
+
+    INDEX idx_cv_usuario (usuario_id, creado_en),
+
+    INDEX idx_cv_expira (expira_en)
 ) ENGINE=InnoDB;
 
 
@@ -1427,6 +1463,9 @@ CREATE TABLE AYUDA_CATEGORIA (
     descripcion VARCHAR(255) NULL,
     orden SMALLINT NOT NULL DEFAULT 0,
     activo BOOLEAN NOT NULL DEFAULT TRUE,
+    -- Nulo mientras la persona no confirme el enlace del correo. Se lee en cada
+    -- inicio de sesion, por eso vive en la fila caliente y no en el satelite.
+    email_verificado_en DATETIME NULL,
 
     CONSTRAINT pk_ayuda_categoria
         PRIMARY KEY (id),

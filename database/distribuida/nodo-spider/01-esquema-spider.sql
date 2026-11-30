@@ -14,6 +14,9 @@ CREATE TABLE USUARIO (
     actualizado_en DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
         ON UPDATE CURRENT_TIMESTAMP,
     activo BOOLEAN NOT NULL DEFAULT TRUE,
+    -- Nulo mientras la persona no confirme el enlace del correo. Se lee en cada,
+    -- inicio de sesion, por eso vive en la fila caliente y no en el satelite.,
+    email_verificado_en DATETIME NULL,
     plan ENUM(
         'GRATUITO',
         'PREMIUM'
@@ -93,6 +96,19 @@ CREATE TABLE SANCION (
     revocada_en DATETIME NULL,
     creado_en DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT pk_sancion
+        PRIMARY KEY (id)
+) ENGINE=SPIDER
+  COMMENT='wrapper "mysql", srv "dn_a"';
+
+CREATE TABLE CORREO_VERIFICACION (
+    id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    usuario_id BIGINT UNSIGNED NOT NULL,
+    correo VARCHAR(320) NOT NULL,
+    token_hash CHAR(64) NOT NULL,
+    creado_en DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    expira_en DATETIME NOT NULL,
+    usado_en DATETIME NULL,
+    CONSTRAINT pk_correo_verificacion
         PRIMARY KEY (id)
 ) ENGINE=SPIDER
   COMMENT='wrapper "mysql", srv "dn_a"';
@@ -476,6 +492,9 @@ CREATE TABLE AYUDA_CATEGORIA (
     descripcion VARCHAR(255) NULL,
     orden SMALLINT NOT NULL DEFAULT 0,
     activo BOOLEAN NOT NULL DEFAULT TRUE,
+    -- Nulo mientras la persona no confirme el enlace del correo. Se lee en cada,
+    -- inicio de sesion, por eso vive en la fila caliente y no en el satelite.,
+    email_verificado_en DATETIME NULL,
     CONSTRAINT pk_ayuda_categoria
         PRIMARY KEY (id)
 ) ENGINE=SPIDER
