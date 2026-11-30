@@ -21,7 +21,7 @@ from sqlalchemy.orm import Session
 
 from src.models.COMENTARIO import Comentario
 from src.models.HASHTAG import Hashtag, PublicacionHashtag
-from src.models.MASCOTA import Especie, Mascota, MascotaPerfil, MascotaPreferencias
+from src.models.MASCOTA import Especie, Mascota, MascotaPerfil, MascotaPreferencias, Raza
 from src.models.ME_GUSTA import Me_gusta_publicacion
 from src.models.PUBLICACION import Publicacion, Publicacion_texto
 from src.models.SEGUIMIENTO import Bloqueo, Seguimiento
@@ -546,7 +546,11 @@ def alternar_me_gusta(db: Session, publi_id: int, mascota_activa: int) -> dict:
 
 
 def sugerencias(db: Session, mascota_activa: int, limite: int = 10) -> dict:
-    """Mascotas públicas que no sigo, de las más seguidas a las menos."""
+    """Mascotas públicas que no sigo, de las más seguidas a las menos.
+
+    Cada una llega con la ficha que pinta la tarjeta de mascota: es la misma
+    que usan el buscador y explorar.
+    """
 
     limite = max(1, min(limite, 20))
     excluir = {mascota_activa, *_autores_que_sigo(db, mascota_activa), *_bloqueos(db, mascota_activa)}
@@ -557,31 +561,68 @@ def sugerencias(db: Session, mascota_activa: int, limite: int = 10) -> dict:
         .group_by(Seguimiento.seguido_id)
         .all()
     )
+    publicaciones = dict(
+        db.query(Publicacion.mascota_id, func.count())
+        .filter(Publicacion.eliminado_en.is_(None))
+        .group_by(Publicacion.mascota_id)
+        .all()
+    )
 
     filas = (
-        db.query(Mascota, MascotaPerfil, Especie.nombre)
+        db.query(Mascota, MascotaPerfil, Especie.nombre, Raza.nombre)
         .outerjoin(MascotaPerfil, MascotaPerfil.mascota_id == Mascota.id)
         .outerjoin(Especie, Especie.id == Mascota.especie_id)
+        .outerjoin(Raza, Raza.id == Mascota.raza_id)
         .filter(Mascota.eliminada_en.is_(None), Mascota.es_privada.is_(False))
         .all()
     )
 
     candidatas = [
-        {
-            "id": mascota.id,
-            "nombre": mascota.nombre,
-            "handle": _handle(mascota.nombre_usuario),
-            "especie": especie,
-            "avatar": perfil.foto_perfil_url if perfil else None,
-            "seguidores": seguidores.get(mascota.id, 0),
-        }
-        for mascota, perfil, especie in filas
+        ficha_resumida(
+            mascota,
+            perfil,
+            especie=especie,
+            raza=raza,
+            seguidores=seguidores.get(mascota.id, 0),
+            publicaciones=publicaciones.get(mascota.id, 0),
+        )
+        for mascota, perfil, especie, raza in filas
         if mascota.id not in excluir
     ]
 
     candidatas.sort(key=lambda item: (-item["seguidores"], item["nombre"].lower()))
 
     return {"sugerencias": candidatas[:limite]}
+
+
+def ficha_resumida(
+    mascota: Mascota,
+    perfil: Optional[MascotaPerfil],
+    *,
+    especie: Optional[str] = None,
+    raza: Optional[str] = None,
+    seguidores: int = 0,
+    publicaciones: int = 0,
+    siguiendo: bool = False,
+    pendiente: bool = False,
+    es_propia: bool = False,
+) -> dict:
+    """Lo justo de una mascota para pintar su tarjeta en explorar y buscar."""
+
+    return {
+        "id": mascota.id,
+        "nombre": mascota.nombre,
+        "handle": _handle(mascota.nombre_usuario),
+        "especie": especie,
+        "raza": raza,
+        "bio": perfil.biografia if perfil else None,
+        "avatar": perfil.foto_perfil_url if perfil else None,
+        "seguidores": int(seguidores or 0),
+        "publicaciones": int(publicaciones or 0),
+        "siguiendo": bool(siguiendo),
+        "pendiente": bool(pendiente),
+        "esPropia": bool(es_propia),
+    }
 
 
 def tendencias(db: Session, limite: int = 10, dias: int = 7) -> dict:

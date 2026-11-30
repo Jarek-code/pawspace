@@ -22,9 +22,38 @@ from src.services import feed_servicio
 
 SIN_TILDES = str.maketrans("áéíóúüñÁÉÍÓÚÜÑ", "aeiouunAEIOUUN")
 
+# El icono lo pinta la interfaz con su propio registro; la API sólo dice cuál.
+ICONOS = {
+    "perro": "dog",
+    "gato": "cat",
+    "ave": "bird",
+    "conejo": "rabbit",
+    "pez": "fish",
+    "tortuga": "turtle",
+}
+
+# El nombre visible de la categoría va en plural, como en el diseño.
+PLURALES = {
+    "perro": "Perros",
+    "gato": "Gatos",
+    "ave": "Aves",
+    "conejo": "Conejos",
+    "pez": "Peces",
+    "tortuga": "Tortugas",
+}
+
 
 def _normal(texto: str) -> str:
     return (texto or "").translate(SIN_TILDES).lower()
+
+
+def _cantidad(total: int) -> str:
+    """El contador de la tarjeta de categoría, como lo lee una persona."""
+
+    if total >= 1000:
+        return f"{total / 1000:.1f} mil"
+
+    return str(total)
 
 
 def explorar(db: Session, mascota_id: int) -> dict:
@@ -33,19 +62,27 @@ def explorar(db: Session, mascota_id: int) -> dict:
     tendencias = feed_servicio.tendencias(db, limite=8)["tendencias"]
     sugerencias = feed_servicio.sugerencias(db, mascota_id, limite=8)["sugerencias"]
 
-    categorias = [
-        {"slug": "todos", "nombre": "Todo"},
-    ]
+    categorias = []
 
     for nombre, total in (
         db.query(Especie.nombre, func.count(Mascota.id))
         .join(Mascota, Mascota.especie_id == Especie.id)
-        .filter(Mascota.eliminada_en.is_(None))
+        .filter(Mascota.eliminada_en.is_(None), Mascota.es_privada.is_(False))
         .group_by(Especie.nombre)
-        .order_by(func.count(Mascota.id).desc())
+        .order_by(func.count(Mascota.id).desc(), Especie.nombre.asc())
         .all()
     ):
-        categorias.append({"slug": _normal(nombre).replace(" ", "-"), "nombre": nombre, "total": int(total)})
+        clave = _normal(nombre)
+
+        categorias.append(
+            {
+                # `value` es lo que viaja en `?especie=` del buscador.
+                "value": nombre,
+                "label": PLURALES.get(clave, nombre),
+                "icon": ICONOS.get(clave, "paw-print"),
+                "count": _cantidad(int(total)),
+            }
+        )
 
     return {
         "tendencias": tendencias,
@@ -87,10 +124,28 @@ def buscar(
         .filter(Bloqueo.bloqueador_id == mascota_id)
         .all()
     }
+    relaciones = {
+        fila[0]: fila[1]
+        for fila in db.query(Seguimiento.seguido_id, Seguimiento.estado)
+        .filter(Seguimiento.seguidor_id == mascota_id)
+        .all()
+    }
+    seguidores = dict(
+        db.query(Seguimiento.seguido_id, func.count())
+        .filter(Seguimiento.estado == "ACEPTADO")
+        .group_by(Seguimiento.seguido_id)
+        .all()
+    )
+    publicaciones_por_mascota = dict(
+        db.query(Publicacion.mascota_id, func.count())
+        .filter(Publicacion.eliminado_en.is_(None))
+        .group_by(Publicacion.mascota_id)
+        .all()
+    )
 
     # MASCOTAS
     consulta_mascotas = (
-        db.query(Mascota, MascotaPerfil.foto_perfil_url, Especie.nombre, Raza.nombre)
+        db.query(Mascota, MascotaPerfil, Especie.nombre, Raza.nombre)
         .outerjoin(MascotaPerfil, MascotaPerfil.mascota_id == Mascota.id)
         .outerjoin(Especie, Especie.id == Mascota.especie_id)
         .outerjoin(Raza, Raza.id == Mascota.raza_id)
@@ -118,15 +173,17 @@ def buscar(
     ]
 
     mascotas = [
-        {
-            "id": mascota.id,
-            "nombre": mascota.nombre,
-            "handle": f"@{mascota.nombre_usuario}",
-            "especie": especie_nombre,
-            "raza": raza_nombre,
-            "avatar": avatar,
-        }
-        for mascota, avatar, especie_nombre, raza_nombre in filas_mascotas
+        feed_servicio.ficha_resumida(
+            mascota,
+            perfil,
+            especie=especie_nombre,
+            raza=raza_nombre,
+            seguidores=seguidores.get(mascota.id, 0),
+            publicaciones=publicaciones_por_mascota.get(mascota.id, 0),
+            siguiendo=relaciones.get(mascota.id) == "ACEPTADO",
+            pendiente=relaciones.get(mascota.id) == "PENDIENTE",
+        )
+        for mascota, perfil, especie_nombre, raza_nombre in filas_mascotas
     ]
 
     # PUBLICACIONES
