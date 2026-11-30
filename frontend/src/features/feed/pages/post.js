@@ -244,13 +244,26 @@ function createDetail({ detail, pet, router }) {
       adjunto.url = subida.url;
       vistaAdjunto.hidden = false;
       vistaAdjunto.replaceChildren(
-        h('img', { class: 'ps-comment-form__attachment-image', src: subida.url, alt: 'Imagen adjunta' }),
+        h('img', {
+          class: 'ps-comment-form__attachment-image',
+          src: subida.url,
+          alt: `Vista previa de ${elegida.name}`,
+        }),
+        h(
+          'span',
+          { class: 'ps-comment-form__attachment-info' },
+          h('span', { class: 'ps-comment-form__attachment-name', text: elegida.name }),
+          h('span', {
+            class: 'ps-comment-form__attachment-hint',
+            text: 'Se enviará con el comentario',
+          }),
+        ),
         h(
           'button',
           {
             class: 'ps-comment-form__attachment-remove',
             type: 'button',
-            attrs: { 'aria-label': 'Quitar la imagen' },
+            attrs: { 'aria-label': `Quitar ${elegida.name}` },
             text: 'Quitar',
             onClick: () => {
               adjunto.url = '';

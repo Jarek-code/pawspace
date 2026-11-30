@@ -1130,21 +1130,46 @@
   list-style: none;
 }
 
-/* Adjunto del comentario */
+/* Adjunto del comentario: va encima del campo, como parte del compositor */
 .ps-comment-form__attachment {
   display: flex;
   align-items: center;
-  gap: var(--ps-space-2);
+  gap: var(--ps-space-3);
   flex-basis: 100%;
-  order: 3;
+  order: -1;
+  padding: var(--ps-space-2);
+  border: 1px solid var(--ps-border);
+  border-radius: var(--ps-radius-md);
+  background: var(--ps-secondary-soft);
 }
 
 .ps-comment-form__attachment-image {
-  width: 64px;
-  height: 64px;
+  width: 48px;
+  height: 48px;
+  flex: none;
   object-fit: cover;
-  border-radius: var(--ps-radius-md);
+  border-radius: var(--ps-radius-sm);
   border: 1px solid var(--ps-border);
+}
+
+.ps-comment-form__attachment-info {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1;
+}
+
+.ps-comment-form__attachment-name {
+  overflow: hidden;
+  color: var(--ps-text);
+  font-size: var(--ps-text-body-sm);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ps-comment-form__attachment-hint {
+  color: var(--ps-text-muted);
+  font-size: var(--ps-text-caption);
 }
 
 .ps-comment-form__attachment-remove {
