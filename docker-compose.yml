@@ -131,6 +131,13 @@ services:
       LOGS_RETENCION_DIAS: ${LOGS_RETENCION_DIAS:-180}
       # Si MongoDB no responde, los eventos se guardan aquí y se reenvían al volver.
       LOGS_COLA: /app/datos/logs-pendientes.jsonl
+      # Adjuntos: dentro de la red de compose la OODB se llama por el nombre del
+      # servicio, no por 127.0.0.1 (que dentro del contenedor es él mismo).
+      OODB_URL: http://oodb:8787
+      OODB_TOKEN: ${OODB_TOKEN:-}
+      OODB_TIEMPO_MAX: ${OODB_TIEMPO_MAX:-2.0}
+      # Dirección con la que se anuncian los archivos al navegador.
+      PUBLIC_URL: ${PUBLIC_URL:-http://localhost:8000}
     ports:
       - "8000:8000"
     depends_on:
@@ -138,6 +145,8 @@ services:
         condition: service_healthy
       mongo:
         condition: service_healthy
+      oodb:
+        condition: service_started
     volumes:
       - ./backend/src:/app/src
       - ./backend/tests:/app/tests
