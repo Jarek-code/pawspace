@@ -41,10 +41,16 @@ procedimientos que ya genera la distribución (`sp_publicacion_crear`, `sp_me_gu
 |---|---|---|---|---|
 | POST | `/usuarios/login` | `{email, contrasena}` | `{token_acceso, token_tipo, access_token, token_type, sesion_id, rol, es_admin}` | **hay** |
 | POST | `/usuarios/registro` | `{nombre, email, contrasena}` | 201 `{mensaje}` | **hay** |
-| GET | `/usuarios/yo` | — | `{id, nombre, email, rol, es_admin}` | falta |
+| GET | `/usuarios/yo` | — | `{id, nombre, email, handle, avatar, rol, es_admin}` | falta |
 
 `es_admin` decide qué shell muestra el frontend (`app/guards.js`), pero la autoridad es el backend:
 `dame_rol("ADMIN", "MODERADOR", "SOPORTE", "EDITOR")` ya existe en `middleware/autorizacion.py`.
+
+El **handle de la persona** (`USUARIO.nombre_usuario`) y su **avatar** (`USUARIO_PERFIL.foto_perfil_url`,
+en el satélite) ya existen en el esquema; el alta deriva un handle del correo cuando la persona no
+elige uno, y se cambia con `PATCH /ajustes/cuenta`. El handle comparte espacio con
+`MASCOTA.nombre_usuario`: la unicidad entre las dos tablas la comprueba el backend, porque un `UNIQUE`
+no cruza tablas.
 
 ## 2. Mascotas y perfiles
 
@@ -205,7 +211,7 @@ Reutiliza `Sesion_Servicio` (`listar_actividades`, `cerrar_una`, `cerrada_todas`
 | Método | Ruta | Cuerpo | Respuesta | Estado |
 |---|---|---|---|---|
 | GET | `/ajustes` | — | `{cuenta, sesiones, privacidad, filtros, reportes, bloqueados}` | falta |
-| PATCH | `/ajustes/cuenta` | `{nombre?, email?, telefono?, ubicacion?, bio?}` | `{cuenta}` | falta |
+| PATCH | `/ajustes/cuenta` | `{nombre?, email?, telefono?, ubicacion?, bio?, usuario?, avatar?}` | `{cuenta}` | falta |
 | PATCH | `/ajustes/privacidad` | `{perfilPublico?, mostrarUbicacion?, mensajesDesconocidos?, compartirHistorias?}` | `{privacidad}` | falta |
 | PATCH | `/ajustes/seguridad` | `{ocultarComentariosOfensivos?, filtrarPalabrasClave?, ocultarCuentasSinFoto?}` | `{filtros}` | falta |
 | POST | `/ajustes/contrasena` | `{actual, nueva}` | `{mensaje}`; cierra las demás sesiones | falta |
@@ -307,6 +313,8 @@ Procedimientos disponibles en el nodo Spider: `sp_usuario_crear`, `sp_mascota_cr
 |---|---|
 | `Tabla::Mensaje` y `Tabla::TicketSoporte` en la OODB (Rust) | sin adjuntos en mensajes ni capturas en soporte |
 | Colección `exportaciones` en MongoDB | `POST /ajustes/descargar` solo puede responder “en preparación” |
+| Endpoints de `SANCION` e `INVITACION_TUTOR` | las tablas existen desde `05-mariadb-cuentas.sql`, pero suspender y compartir tutela siguen sin ruta |
+| Verificación de correo | sin tabla y sin pantalla en el frontend: el correo solo se valida por formato |
 | Corte de lectura de `/ayuda` a PostgreSQL | el centro de ayuda no tiene contenido servible |
 | Generación de `NOTIFICACION` al seguir, reaccionar, comentar y mensajear | la campana queda vacía |
 | Eventos de negocio en Mongo para publicar, comentar, reaccionar y reportar | el SIEM solo ve `peticion.leer/escribir` |

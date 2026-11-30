@@ -1,6 +1,8 @@
 -- PAWSPACE - MIGRACION 05 - CUENTAS, SANCIONES E INVITACIONES
 --
--- Se aplica sobre el nodo maestro (dn_a), despues de 02-mariadb-admin.sql.
+-- Se aplica sobre el nodo maestro (dn_a), despues de 02-mariadb-admin.sql. El 03 y
+-- el 04 los ocupa la rama de seguridad (centro de ayuda y distribucion de las
+-- tablas nuevas), asi que esta toma el siguiente numero libre.
 --
 --     docker exec -i pawspace-dn-a mariadb -uroot -p"$DB_ROOT_PASSWORD" \
 --         < database/migraciones/05-mariadb-cuentas.sql
