@@ -1,123 +1,375 @@
 # API
 
-Base: `http://localhost:8000`. La documentación interactiva la genera FastAPI en `/docs`.
+Contrato que consume el frontend de `origin/ui-ux`. El frontend está terminado y solo habla con
+`frontend/src/services/*.js`; esas llamadas son el contrato, y este documento dice, ruta por ruta,
+**con qué código del backend se resuelve**.
 
-## Rutas
+Base: `http://localhost:8000/api`. Documentación interactiva: `/docs`.
+
+## Estado
+
+| | Rutas |
+|---|---|
+| Del contrato | 80 |
+| Funcionando hoy | 2 (`/usuarios/login`, `/usuarios/registro`) |
+| Existentes con otra ruta o forma | 21 (24 con `/`, `/health` y `/Usuarios`) |
+| Por implementar | 78 |
+
+Las 21 rutas actuales **no se tiran**: buena parte de cada ruta nueva es llamar a lo que ya existe
+(`Publicacion_Servicio`, `Mascota_Servicio`, `Sesion_Servicio`, `ClienteOodb`) y a los
+procedimientos que ya genera la distribución (`sp_publicacion_crear`, `sp_me_gusta_publicacion`,
+`sp_historia_vista`, `sp_mensaje_lectura`, `sp_notificacion`, `sp_mascota_crear`). Ver §11.
+
+## Convenciones
+
+| Tema | Decisión | Por qué |
+|---|---|---|
+| Prefijo | Todo cuelga de `/api` | nginx y el proxy de Vite solo reenvían `/api` |
+| Auth | `Authorization: Bearer <token>`; el token lleva `sub` (cuenta) y `sid` (sesión) | ya lo emite `Auten_Token.crea_token` |
+| Actores | La cuenta administra; **la mascota actúa**. Las rutas que publican, comentan o mensajean usan la mascota activa de `SESION.mascota_id` | es la regla del producto |
+| Mascota activa | Se elige con `POST /mascotas/{id}/seleccionar` y queda en `SESION`; no se reemite token | ya funciona así en `MascotaSeleccion` |
+| Errores | `{"detail": "texto"}` con 400/401/403/404/409/422 | `http.js` ya lee `detail` y traduce 401/403/404/5xx |
+| Identificadores | Enteros del esquema, serializados tal cual | los componentes solo los interpolan en URLs |
+| Fechas | ISO 8601 en `creadoEn` **y** `tiempo` ya formateado (“2 h”, “hace 2 días”) | los componentes pintan `tiempo` directamente; cambiarlo obliga a tocar veinte pantallas |
+| Paginación de feed e historias | cursor opaco: `next_cursor` + `has_more` | `Publicacion_Servicio.codificar_cursor` ya lo hace |
+| Paginación de panel y listados | `pagina`, `paginaSize`, `total`, `conteos` | forma que ya esperan las páginas de `features/admin/*` |
+| Medios | `media: [{tipo: "IMAGEN"\|"VIDEO", url, alt, posicion, duracion}] \| null`, con `url` servida por `/api/adjuntos/archivo/...` | los archivos viven en la OODB, anclados por `(tabla, id)` |
+
+## 1. Cuenta y sesión
+
+| Método | Ruta | Cuerpo | Respuesta | Estado |
+|---|---|---|---|---|
+| POST | `/usuarios/login` | `{email, contrasena}` | `{token_acceso, token_tipo, access_token, token_type, sesion_id, rol, es_admin}` | **hay** |
+| POST | `/usuarios/registro` | `{nombre, email, contrasena}` | `{mensaje}` | **hay** |
+| GET | `/usuarios/yo` | — | `{id, nombre, email, rol, es_admin}` | falta |
+
+`es_admin` decide qué shell muestra el frontend (`app/guards.js`), pero la autoridad es el backend:
+`dame_rol("ADMIN", "MODERADOR", "SOPORTE", "EDITOR")` ya existe en `middleware/autorizacion.py`.
+
+## 2. Mascotas y perfiles
+
+Reutiliza `Mascota_Servicio`, `MascotaSeleccion`, los modelos `Mascota`, `MascotaPerfil`,
+`UsuarioMascota`, `MascotaPreferencias` y el procedimiento `sp_mascota_crear`.
+
+| Método | Ruta | Cuerpo | Respuesta | Estado |
+|---|---|---|---|---|
+| GET | `/mascotas` | — | `{mascotas:[{id, nombre, handle, especie, raza, sexo, fechaNacimiento, avatar, privacidad}]}` | falta |
+| POST | `/mascotas` | `{nombre, nombre_usuario, especie_id, raza_id?, sexo?, fecha_nacimiento?, biografia?, privacidad?}` | `{mascota}` | **hay** como `POST /mascota/Crear-Mascota` |
+| POST | `/mascotas/{id}/seleccionar` | — | `{mascota_activa:{id, nombre, handle}}` | **hay** |
+| GET | `/perfiles/mios` | — | `Perfil` propio + `sugerencias` | falta |
+| PATCH | `/perfiles/mios` | `{nombre?, usuario?, bio?, especie?, raza?, sexo?, fechaNacimiento?, privacidad?, portada?}` | `Perfil` | falta |
+| GET | `/perfiles/{handle}` | — | `Perfil` + `similares` | falta (reusa `verificar_acceso_muro`) |
+| POST | `/perfiles/{handle}/seguir` | — | `{handle, siguiendo, pendiente}` | falta (`SEGUIMIENTO.estado`) |
+| POST | `/perfiles/{handle}/reportar` | `{categoria, detalle}` | `{reportado: true, id}` | falta (`REPORTE`) |
+| POST | `/perfiles/{handle}/bloquear` | — | `{bloqueado}` | falta (`BLOQUEO`) |
+
+```jsonc
+// Perfil
+{
+  "id": 10, "nombre": "Luna", "handle": "@luna",
+  "especie": "Gato", "raza": "Siamés", "sexo": "H", "fechaNacimiento": "2022-05-12",
+  "bio": "…", "avatar": "…", "portada": null,
+  "ubicacion": "Madrid, España",        // null si mostrar_ubicacion = 0
+  "privacidad": "publico",               // publico | privado
+  "tutor": {"nombre": "Ana Ruiz", "handle": "@ana"},
+  "stats": {"publicaciones": 48, "seguidores": 1200, "siguiendo": 348},
+  "esPropia": false, "siguiendo": true, "pendiente": false,
+  "bloqueado": false, "contenidoBloqueado": false,
+  "publicaciones": [Publicacion], "similares": [PerfilResumen]
+}
+```
+
+## 3. Feed, publicaciones y comentarios
+
+Reutiliza `Publicacion_Servicio` (`crear_publicacion_db`, `obtener_muro_mascota`,
+`verificar_acceso_muro`, `codificar_cursor`), los procedimientos `sp_publicacion_crear`,
+`sp_me_gusta_publicacion` y `sp_me_gusta_comentario`, y cuelga los medios con `ClienteOodb.anclar`
++ `ClienteOodb.adjuntar`.
+
+| Método | Ruta | Cuerpo | Respuesta | Estado |
+|---|---|---|---|---|
+| GET | `/feed?cursor&limite` | — | `{publicaciones:[Publicacion], next_cursor, has_more}` | falta (reusa servicio) |
+| POST | `/feed` | `{texto, media?, mascota?}` | `{publicacion}` | falta (reusa servicio) |
+| PATCH | `/feed/{id}` | `{texto}` | `{publicacion}` | **hay** como `PATCH /publicaciones/{id}/editar` |
+| DELETE | `/feed/{id}` | — | `{id, eliminada: true}` | **hay** como `DELETE /publicaciones/{id}/borrar` |
+| GET | `/feed/{id}` | — | `{publicacion, comentarios:[Comentario]}` | falta |
+| POST | `/feed/{id}/comentarios` | `{texto, mascota?}` | `{comentario, comentarios}` | falta |
+| POST | `/feed/{id}/me-gusta` | — | `{meGusta, likes}` | falta (`sp_me_gusta_publicacion`) |
+| POST | `/feed/{id}/republicar` | `{mascota?}` | `{publicacion, origen}` | **hay** como `POST /publicaciones/{id}/compartir` |
+| GET | `/sugerencias` | — | `{sugerencias:[PerfilResumen]}` | falta |
+| GET | `/tendencias` | — | `{tendencias:[{tag, count}]}` | falta (`HASHTAG`) |
+
+```jsonc
+// Publicacion
+{
+  "id": 35,
+  "mascota": {"id": 10, "nombre": "Luna", "handle": "@luna", "avatar": null},
+  "tiempo": "2 h", "creadoEn": "2026-11-30T01:28:57",
+  "texto": "Hoy encontré el rayo de sol perfecto para una siesta.",
+  "media": [{"tipo": "IMAGEN", "url": "/api/adjuntos/archivo/…", "alt": "Foto de Luna", "posicion": 1}],
+  "likes": 24, "comentarios": 3, "meGusta": false, "guardado": false, "editada": false,
+  "republicacion": null   // en una republicación: {"id": 12, "texto": "…", "mascota": {…}}
+}
+```
+
+`media` pasa a ser una lista. Hoy `post-card.js` pinta `media.caption`, que queda vacío hasta que el
+componente pinte `url` (ver §12).
+
+## 4. Historias
+
+Reutiliza el modelo `HISTORIA`, los procedimientos `sp_historia_vista` y `sp_me_gusta_historia`, y
+`HISTORIA_DESTACADA` para el archivo de más de 24 h.
+
+| Método | Ruta | Cuerpo | Respuesta | Estado |
+|---|---|---|---|---|
+| GET | `/historias` | — | `{historias:[{mascota, estado}]}`, estado `propia\|no-vista\|vista` | falta |
+| POST | `/historias` | `{media, mascota?}` | `{historia}` | falta (+ OODB) |
+| GET | `/historias/{handle}` | — | `{inicio, grupos:[{handle, nombre, propia, stories:[Historia]}]}` | falta |
+| GET | `/historias/archivo` | — | `{activas:[Historia], archivadas:[Historia]}` | falta (`HISTORIA_DESTACADA`) |
+| POST | `/historias/{id}/vista` | — | `{id, vistas}` | falta (`sp_historia_vista`) |
+| POST | `/historias/{id}/me-gusta` | — | `{id, meGusta, likes}` | falta (`sp_me_gusta_historia`) |
+| DELETE | `/historias/{id}` | — | `{eliminada: true, id}` | falta (borrado lógico + `ClienteOodb.borrar`) |
+
+```jsonc
+// Historia
+{"id": 7, "media": {"tipo": "IMAGEN", "url": "…", "alt": "Luna al sol"},
+ "vistas": 34, "likes": 12, "meGusta": false, "propia": true,
+ "creadoEn": "…", "venceEn": 23}
+```
+
+## 5. Explorar y búsqueda
+
+| Método | Ruta | Cuerpo | Respuesta | Estado |
+|---|---|---|---|---|
+| GET | `/explorar` | — | `{tendencias, categorias, sugerencias, busquedasRecientes}` | falta |
+| GET | `/buscar?q&especie&raza&orden` | — | `{consulta, totales:{todo, mascotas, publicaciones, etiquetas}, mascotas, publicaciones, etiquetas}` | falta |
+
+`FULLTEXT` no cruza el envoltorio de Spider, así que la búsqueda se resuelve en el backend (`LIKE`
+sobre `MASCOTA` y `PUBLICACION_TEXTO`, y `HASHTAG`) o contra `dn_a` con el usuario de solo lectura,
+como ya se decidió para el centro de ayuda.
+
+## 6. Notificaciones
+
+Reutiliza `NOTIFICACION` (fragmentada por `destinatario_id`) y el procedimiento `sp_notificacion`.
+
+| Método | Ruta | Cuerpo | Respuesta | Estado |
+|---|---|---|---|---|
+| GET | `/notificaciones` | — | `{notificaciones:[Notificacion], sinLeer, sugerencias}` | falta |
+| POST | `/notificaciones/{id}/leer` | — | `{id, leida, sinLeer}` | falta |
+| POST | `/notificaciones/leer-todas` | — | `{sinLeer: 0}` | falta |
+
+```jsonc
+// Notificacion
+{"id": 3, "tipo": "ME_GUSTA", "texto": "A Milo le gustó tu publicación",
+ "mascota": {"nombre": "Milo", "handle": "@milo", "avatar": null},
+ "publicacionId": 35, "tiempo": "5 min", "leida": false}
+```
+
+## 7. Mensajería
+
+Reutiliza `CONVERSACION`, `CONVERSACION_PARTICIPANTE`, `MENSAJE`, `MENSAJE_LECTURA` (procedimiento
+`sp_mensaje_lectura`) y, para los adjuntos, `ClienteOodb` con `Tabla::Mensaje` (§12).
+
+| Método | Ruta | Cuerpo | Respuesta | Estado |
+|---|---|---|---|---|
+| GET | `/mensajes` | — | `{conversaciones, solicitudes, totales:{conversaciones, sinLeer, solicitudes}, sugerencias}` | falta |
+| GET | `/mensajes/{handle}` | — | `{conversacion, mensajes:[Mensaje]}`; 409 si la solicitud sigue pendiente | falta |
+| POST | `/mensajes/{handle}` | `{texto, adjunto?, clave_cliente?}` | `{mensaje, conversacion}` | falta |
+| POST | `/mensajes/solicitudes/{handle}/aceptar` | — | `{handle, conversacion}` | falta |
+| POST | `/mensajes/solicitudes/{handle}/ignorar` | — | `{handle, ignorada: true}` | falta |
+| POST | `/mensajes/{handle}/silenciar` | — | `{handle, silenciada}` | falta |
+| POST | `/mensajes/{handle}/bloquear` | — | `{handle, bloqueada}` | falta (`BLOQUEO`) |
+| POST | `/mensajes/{handle}/reportar` | `{categoria, detalle}` | `{handle, reportado: true}` | falta (`REPORTE`) |
+
+```jsonc
+// Conversacion
+{"id": 9, "mascota": {"nombre": "Milo", "handle": "@milo", "especie": "Gato", "avatar": null},
+ "enLinea": true, "ultimoMensaje": "…", "tiempo": "10:42", "noLeidos": 2,
+ "silenciada": false, "bloqueada": false,
+ "archivos": [{"id": "a1", "tipo": "image", "nombre": "Foto", "fecha": "Hace 2 días"}]}
+// Mensaje
+{"id": 41, "propia": true, "texto": "…", "hora": "10:42", "fecha": "Hoy",
+ "estado": "enviado", "adjunto": null}
+```
+
+Abrir el hilo marca leído: inserta en `MENSAJE_LECTURA` y mueve el puntero `leido_hasta` del
+participante.
+
+## 8. Ajustes, privacidad y seguridad
+
+Reutiliza `Sesion_Servicio` (`listar_actividades`, `cerrar_una`, `cerrada_todas`) y las tablas
+`USUARIO`, `USUARIO_PERFIL`, `USUARIO_PREFERENCIAS`, `MASCOTA_PREFERENCIAS`, `BLOQUEO`, `REPORTE`,
+`REPORTE_APELACION`.
+
+| Método | Ruta | Cuerpo | Respuesta | Estado |
+|---|---|---|---|---|
+| GET | `/ajustes` | — | `{cuenta, sesiones, privacidad, filtros, reportes, bloqueados}` | falta |
+| PATCH | `/ajustes/cuenta` | `{nombre?, email?, telefono?, ubicacion?, bio?}` | `{cuenta}` | falta |
+| PATCH | `/ajustes/privacidad` | `{perfilPublico?, mostrarUbicacion?, mensajesDesconocidos?, compartirHistorias?}` | `{privacidad}` | falta |
+| PATCH | `/ajustes/seguridad` | `{ocultarComentariosOfensivos?, filtrarPalabrasClave?, ocultarCuentasSinFoto?}` | `{filtros}` | falta |
+| POST | `/ajustes/contrasena` | `{actual, nueva}` | `{mensaje}`; cierra las demás sesiones | falta |
+| POST | `/ajustes/descargar` | — | `{mensaje, estado: "EN_PREPARACION"}` | falta (colección `exportaciones`) |
+| POST | `/ajustes/reportes/{id}/apelar` | `{motivo}` | `{reporte}` | falta (`REPORTE_APELACION`) |
+| DELETE | `/ajustes/sesiones/{id}` | — | `{sesiones, cerradaActual}` | **hay** como `DELETE /sesiones/{id}/una` |
+| DELETE | `/ajustes/sesiones` | — | `{sesiones}` | **hay** como `DELETE /sesiones` |
+| DELETE | `/ajustes/bloqueos/{handle}` | — | `{bloqueados}` | falta (`BLOQUEO`) |
+| DELETE | `/ajustes/cuenta?handle=` | — | `{mensaje}` | falta (baja lógica en cascada) |
+
+```jsonc
+{"cuenta": {"nombre": "…", "email": "…", "telefono": "…", "ubicacion": "…", "bio": "…",
+            "handle": "@sofia", "miembroDesde": "marzo 2025", "avatar": null},
+ "sesiones": [{"id": "ses_…", "dispositivo": "MacBook Pro", "ubicacion": "Madrid",
+               "tiempo": "ahora", "actual": true}],
+ "privacidad": {"perfilPublico": true, "mostrarUbicacion": false,
+                "mensajesDesconocidos": false, "compartirHistorias": true},
+ "filtros": {"ocultarComentariosOfensivos": true, "filtrarPalabrasClave": true,
+             "ocultarCuentasSinFoto": false},
+ "reportes": [{"id": "1", "titulo": "…", "objetivo": "…", "categoria": "ACOSO",
+               "estado": "EN_REVISION", "fecha": "…", "detalle": "…", "cronologia": []}],
+ "bloqueados": [{"id": 3, "nombre": "Toby", "handle": "@toby", "avatar": null}]}
+```
+
+## 9. Centro de ayuda y soporte
+
+Los artículos viven en **PostgreSQL** (`database/postgres/01-esquema.sql`); en MariaDB queda solo
+`ACEPTACION_DOCUMENTO`. Las solicitudes son `TICKET_SOPORTE` + `TICKET_MENSAJE` en MariaDB, con la
+captura anclada en la OODB (`Tabla::TicketSoporte`).
+
+| Método | Ruta | Cuerpo | Respuesta | Estado |
+|---|---|---|---|---|
+| GET | `/ayuda?q&categoria` | — | `{categorias, populares, preguntas, resultados?, total}` | falta (lee PostgreSQL) |
+| GET | `/ayuda/{slug}` | — | `{articulo, relacionados, feedback}` | falta |
+| POST | `/ayuda/{slug}/feedback` | `{valor: "SI"\|"NO"}` | `{feedback, yaEnviado}` | falta (`ayuda_articulo_util`) |
+| GET | `/soporte` | — | `{temas, tickets:[Ticket], plazoHoras: 48}` | falta |
+| POST | `/soporte` | `{tema, correo, asunto, descripcion, privacidad, adjunto?}` | `{ticket}` con `numero` (`#1042`) | falta |
+| POST | `/soporte/{id}/reabrir` | — | `{ticket, tickets}` (30 días desde `cerrada_en`) | falta |
+
+## 10. Panel de administración
+
+Todas exigen rol con `dame_rol(...)`: reportes `ADMIN|MODERADOR`, soporte `ADMIN|SOPORTE`, ayuda
+`ADMIN|EDITOR`, usuarios `ADMIN`.
+
+| Método | Ruta | Respuesta | Estado |
+|---|---|---|---|
+| GET | `/admin/resumen` | `{cuenta, resumen:{total, nuevasHoy, vencen24h}, metricas, actividad, sistema}` | falta |
+| GET | `/admin/reportes?estado&categoria&tipo&fecha&q&page` | `{reportes, total, pagina, paginaSize, abiertos, conteos}` | falta |
+| GET | `/admin/reportes/{id}` | reporte + `denunciante`, `denunciado`, `relacionados`, `metadatos`, `cronologia` | falta |
+| POST | `/admin/reportes/{id}/en-revision` | reporte | falta |
+| POST | `/admin/reportes/{id}/resolver` | `{nota}` | falta |
+| POST | `/admin/reportes/{id}/rechazar` | `{motivo}` | falta |
+| POST | `/admin/reportes/{id}/moderar` | `{accion, motivo}`, acción `ocultar\|eliminar\|suspender` | falta |
+| GET | `/admin/apelaciones?estado&q&page` | `{apelaciones, total, pagina, paginaSize, conteos}` | falta |
+| GET | `/admin/apelaciones/{id}` | apelación + reporte de origen + `cronologia` | falta |
+| POST | `/admin/apelaciones/{id}/aceptar` | `{resolucion}` | falta |
+| POST | `/admin/apelaciones/{id}/rechazar` | `{resolucion}` | falta |
+| GET | `/admin/soporte?estado&tema&q&page` | `{tickets, total, pagina, paginaSize, conteos, temas}` | falta |
+| GET | `/admin/soporte/{id}` | `{ticket, mensajes}` | falta |
+| POST | `/admin/soporte/{id}/responder` | `{mensaje}` | falta |
+| POST | `/admin/soporte/{id}/estado` | `{estado}` | falta |
+| GET | `/admin/usuarios?filtro&q&page` | `{usuarios, total, pagina, paginaSize, conteos}` | falta |
+| GET | `/admin/usuarios/{id}` | `{usuario, mascotas, actividad, reportes, sanciones}` | falta |
+| POST | `/admin/usuarios/{id}/suspender` | `{motivo}` | falta |
+| POST | `/admin/usuarios/{id}/reactivar` | `{usuario}` | falta |
+| GET | `/admin/ayuda?q&categoria&estado&page` | `{articulos, total, pagina, paginaSize}` | falta |
+| GET | `/admin/ayuda/{id}` | artículo + `categoriaNombre` | falta |
+| POST | `/admin/ayuda` | `{articulo}` (crear o actualizar) | falta |
+| POST | `/admin/ayuda/{id}/estado` | `{estado}`, `BORRADOR\|PUBLICADO\|RETIRADO` | falta |
+| GET | `/admin/ayuda/categorias` | `{categorias}` | falta |
+| POST | `/admin/ayuda/categorias` | `{categoria}` | falta |
+| POST | `/admin/ayuda/categorias/{id}/alternar` | `{categoria}` | falta |
+| POST | `/admin/ayuda/categorias/{id}/mover` | `{direction}`, `up\|down` | falta |
+
+Las columnas de atribución ya existen: `REPORTE.resuelto_por_usuario_id`,
+`REPORTE_APELACION.resuelto_por_usuario_id` y `AYUDA_ARTICULO.autor_usuario_id`
+(`database/migraciones/02-mariadb-admin.sql`).
+
+## 11. Piezas del backend que se reutilizan
+
+| Archivo | Qué aporta | Rutas que la usan |
+|---|---|---|
+| `services/publicacion_servicio.py` | alta con `sp_publicacion_crear`, muro con cursor, permisos por visibilidad, borrado lógico | §3 completo |
+| `services/mascota_servicio.py` | alta con `sp_mascota_crear`, vínculo tutor–mascota, selección de mascota activa | §2 |
+| `services/sesion_servicio.py` | listar, cerrar una, cerrar todas, con eventos en Mongo | §8 |
+| `services/check_this.py` | alta de cuenta con `sp_usuario_crear`, verificación de contraseña, emisión del token | §1 |
+| `services/oodb.py` | subir, anclar, colgar, borrar en la OODB | medios de §3, §4, §7 y §9 |
+| `middleware/chequea_medio.py` | `dame_usuario_ahorita`, `dame_mascota_ahorita`, `pasen_contexto_opcional` | todas |
+| `middleware/autorizacion.py` | `dame_rol(...)` | §10 |
+| `logs/pawspace_logs` | `evento(...)`, `iniciar_sesion`, `cerrar_sesion` | auditoría de todas |
+
+Procedimientos disponibles en el nodo Spider: `sp_usuario_crear`, `sp_mascota_crear`,
+`sp_publicacion_crear`, `sp_me_gusta_publicacion`, `sp_me_gusta_comentario`,
+`sp_me_gusta_historia`, `sp_historia_vista`, `sp_mensaje_lectura`, `sp_notificacion`.
+
+## 12. Lo que el contrato todavía no puede cumplir
+
+| Falta | Efecto |
+|---|---|
+| `Tabla::Mensaje` y `Tabla::TicketSoporte` en la OODB (Rust) | sin adjuntos en mensajes ni capturas en soporte |
+| Colección `exportaciones` en MongoDB | `POST /ajustes/descargar` solo puede responder “en preparación” |
+| Corte de lectura de `/ayuda` a PostgreSQL | el centro de ayuda no tiene contenido servible |
+| Generación de `NOTIFICACION` al seguir, reaccionar, comentar y mensajear | la campana queda vacía |
+| Eventos de negocio en Mongo para publicar, comentar, reaccionar y reportar | el SIEM solo ve `peticion.leer/escribir` |
+| `post-card.js` pintando `media[].url` | las fotos se ven como texto hasta ese cambio |
+
+## 13. Rutas existentes fuera del contrato
+
+Se conservan mientras migran las nuevas; estas son las que ya están probadas contra la base
+distribuida.
 
 | Método | Ruta | Qué hace |
 |---|---|---|
-| GET | `/` | Mensaje de bienvenida |
+| GET | `/` | Bienvenida |
 | GET | `/health` | Estado del servicio |
 | GET | `/Usuarios` | Lista de cuentas, sin credenciales |
-| POST | `/api/usuarios/registro` | Crea una cuenta |
-| POST | `/api/usuarios/login` | Comprueba credenciales y abre sesión |
 | GET | `/api/usuarios/{id}/actividad` | Cuenta de MariaDB con su actividad de MongoDB |
 | PATCH | `/api/usuarios/{id}/estado` | Activa o desactiva la cuenta en las dos fuentes |
-| GET | `/adjuntos/salud` | Estado de la base de objetos |
-| GET | `/adjuntos/archivo/{nombre}` | Entrega un archivo guardado |
-| POST | `/adjuntos/{tabla}/{id}` | Ancla un contenido a su fila |
-| POST | `/adjuntos/{tabla}/{id}/archivos` | Cuelga un adjunto por URL |
-| POST | `/adjuntos/{tabla}/{id}/subir` | Sube un archivo y lo cuelga |
-| GET | `/adjuntos/{tabla}/{id}` | Lista los adjuntos de una fila |
-| DELETE | `/adjuntos/{tabla}/{id}` | Borra el contenido y sus adjuntos |
+| POST | `/api/usuarios/token` | Login con formulario, solo para Swagger |
+| POST | `/api/mascota/Crear-Mascota` | Crea una mascota vinculada a la cuenta |
+| POST | `/api/mascota/{id}/seleccionar` | Fija la mascota activa en `SESION` |
+| POST | `/api/publicaciones/Crear` | Crea una publicación de texto |
+| PATCH | `/api/publicaciones/{id}/editar` | Edita el texto |
+| DELETE | `/api/publicaciones/{id}/borrar` | Borrado lógico |
+| POST | `/api/publicaciones/{id}/compartir` | Republica |
+| GET | `/api/publicaciones/mascota/{id}/muro` | Muro paginado por cursor |
+| GET | `/api/sesiones` | Sesiones abiertas de la cuenta |
+| DELETE | `/api/sesiones/{id}/una` | Cierra una sesión |
+| DELETE | `/api/sesiones` | Cierra todas menos la actual |
+| POST | `/api/sesiones/Cerrar_Sesion` | Cierra la sesión del token |
+| GET | `/api/adjuntos/salud` | Estado de la OODB |
+| GET | `/api/adjuntos/archivo/{nombre}` | Entrega un archivo guardado |
+| POST | `/api/adjuntos/{tabla}/{id}` | Ancla un contenido a su fila |
+| POST | `/api/adjuntos/{tabla}/{id}/archivos` | Cuelga un adjunto por URL |
+| POST | `/api/adjuntos/{tabla}/{id}/subir` | Sube un archivo y lo cuelga |
+| GET | `/api/adjuntos/{tabla}/{id}` | Lista los adjuntos de una fila |
+| DELETE | `/api/adjuntos/{tabla}/{id}` | Borra el contenido y sus adjuntos |
 
-## Registro
+## 14. Verificación
 
 ```bash
-curl -X POST http://localhost:8000/api/usuarios/registro \
+# 1. la aplicación arranca y expone las rutas
+curl -s http://localhost:8000/openapi.json | python3 -c \
+  "import json,sys; print(len(json.load(sys.stdin)['paths']))"
+
+# 2. el token viaja con los dos nombres y la mascota activa queda en SESION
+curl -s -X POST http://localhost:8000/api/usuarios/login \
+  -H 'Content-Type: application/json' -d '{"email":"…","contrasena":"…"}'
+
+# 3. los adjuntos se alcanzan por /api, que es lo único que reenvía el frontend
+curl -s http://localhost:8000/api/adjuntos/salud
+```
+
+Prueba de extremo a extremo con lo que ya funciona:
+
+```bash
+TOKEN=$(curl -s -X POST http://localhost:8000/api/usuarios/login \
   -H 'Content-Type: application/json' \
-  -d '{"nombre":"Sofia Ramirez","email":"sofia.ramirez@example.com","contrasena":"Pawspace2026"}'
+  -d '{"email":"prueba.contrato@example.com","contrasena":"secreto12345"}' \
+  | python3 -c 'import json,sys; print(json.load(sys.stdin)["token_acceso"])')
+
+curl -s -X POST http://localhost:8000/api/mascota/Crear-Mascota -H "Authorization: Bearer $TOKEN" \
+  -H 'Content-Type: application/json' -d '{"nombre":"Luna","nombre_usuario":"luna","especie_id":2}'
+
+curl -s -X POST http://localhost:8000/api/mascota/10/seleccionar -H "Authorization: Bearer $TOKEN"
+curl -s -X POST http://localhost:8000/api/publicaciones/Crear -H "Authorization: Bearer $TOKEN" \
+  -H 'Content-Type: application/json' -d '{"texto":"Primera publicación"}'
 ```
-
-```json
-{"mensaje": "Usuario creado con exito"}
-```
-
-La escritura pasa por un procedimiento que llena la tabla de cuentas y la de credenciales. El correo
-es único y la contraseña se guarda cifrada.
-
-<details>
-<summary>Errores del registro</summary>
-
-| Situación | Código | Respuesta |
-|---|---|---|
-| Datos incompletos o mal formados | 422 | Lista de campos con el problema |
-| Correo repetido | 400 | Mensaje con el detalle de la base |
-</details>
-
-## Inicio de sesión
-
-```bash
-curl -X POST http://localhost:8000/api/usuarios/login \
-  -H 'Content-Type: application/json' \
-  -d '{"email":"sofia.ramirez@example.com","contrasena":"Pawspace2026"}'
-```
-
-```json
-{
-  "token_acceso": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
-  "token_tipo": "bearer",
-  "sesion_id": "ses_001a1bf0ec0c3841c5fb991d6"
-}
-```
-
-| Situación | Código | Detalle |
-|---|---|---|
-| Credenciales correctas | 200 | Token y sesión |
-| Correo desconocido o contraseña incorrecta | 401 | `Correo o contrasena incorrecta` |
-| Cuenta desactivada | 403 | `Esta cuenta ha sido desactivada.` |
-
-La lectura sale de MariaDB. El acceso correcto abre un documento en `sesiones` y escribe un evento en
-`eventos`; el intento rechazado solo escribe el evento, con el motivo y un hash del identificador.
-
-## Actividad de una cuenta
-
-```bash
-curl http://localhost:8000/api/usuarios/5/actividad
-```
-
-```json
-{
-  "usuario": {"id": 5, "nombre": "Sofia Ramirez", "email": "sofia.ramirez@example.com", "activo": true},
-  "actividad": {"sesiones": 4, "accesos_correctos": 4, "intentos_fallidos": 3},
-  "fuentes": {"relacional": "ok", "logs": "ok"},
-  "degradado": false,
-  "aviso": null
-}
-```
-
-El bloque `usuario` viene de MariaDB y el bloque `actividad` de MongoDB. Cuando la segunda fuente no
-responde, `actividad` llega en `null`, `degradado` en `true` y el campo `aviso` explica qué falta. No
-se devuelven ceros.
-
-## Cambio de estado
-
-```bash
-curl -X PATCH http://localhost:8000/api/usuarios/5/estado \
-  -H 'Content-Type: application/json' \
-  -d '{"activo": false}'
-```
-
-```json
-{
-  "usuario": {"id": 5, "activo": false, "actualizado_en": "2026-11-09T06:47:20"},
-  "fuentes": {"relacional": "ok", "logs": "ok"},
-  "parcial": false,
-  "evento_id": "evt_001a1bf0f024af35597e65e13",
-  "aviso": null
-}
-```
-
-El cambio se guarda en MariaDB y se registra un evento en MongoDB. Si la segunda fuente no responde,
-la respuesta llega con `parcial` en `true` y el aviso correspondiente, porque el cambio local ya
-quedó guardado.
-
-## Errores
-
-Los errores propios usan `{"detail": "..."}`. Los de validación devuelven `{"detail": [...]}` con la
-lista de campos.
-
-## Pendiente
-
-Ninguna ruta exige el token todavía. El módulo de verificación existe en `backend/src/middleware` y
-no está conectado a las rutas. Tampoco hay cierre de sesión ni recuperación de contraseña.
