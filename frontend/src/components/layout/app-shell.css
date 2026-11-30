@@ -216,6 +216,13 @@
   color: var(--ps-color-cream-50);
 }
 
+.ps-sidebar__pets-empty {
+  padding: 0 var(--ps-space-2);
+  color: var(--ps-color-forest-200);
+  font-size: var(--ps-text-caption);
+  line-height: var(--ps-leading-caption);
+}
+
 .ps-sidebar__account {
   display: flex;
   align-items: center;
@@ -522,6 +529,7 @@
   .ps-sidebar__section-label,
   .ps-sidebar__pet-info,
   .ps-sidebar__account-info,
+  .ps-sidebar__pets-empty,
   .ps-sidebar__pets-link {
     display: none;
   }

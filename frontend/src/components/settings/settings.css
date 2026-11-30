@@ -1024,3 +1024,14 @@
   outline: 2px solid var(--ps-focus);
   outline-offset: 2px;
 }
+
+/* Invitaciones de tutoría */
+.ps-settings-invite {
+  align-items: center;
+}
+
+.ps-settings-invite__actions {
+  display: flex;
+  flex: 0 0 auto;
+  gap: var(--ps-space-2);
+}

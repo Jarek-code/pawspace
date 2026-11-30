@@ -15,6 +15,11 @@ import { loadStoryArchive } from '@/services/stories.js';
 import { accountFromEmail } from '@/features/feed/feed-view.js';
 import { createProfileLoading } from '@/features/profile/profile-view.js';
 import { shareProfile } from '@/features/profile/share.js';
+import {
+  openInviteTutor,
+  openLeaveTutor,
+  openRemoveTutor,
+} from '@/features/profile/tutor-dialogs.js';
 
 /**
  * D16 / M09 — Perfil propio.
@@ -114,14 +119,21 @@ export function createPage({ router } = {}) {
       ),
     );
 
+    const pet = { id: profile.id, nombre: profile.nombre };
+    const reload = () => loadOwnProfile().then(render);
+
     rail.replaceChildren(
       ...createProfileRail({
         profile,
         own: !readOnly,
+        currentEmail: currentSession().email,
         suggestions: readOnly ? [] : profile.sugerencias || [],
         onChangePet: () => router.navigate('/elegir-mascota'),
         onEdit: () => router.navigate('/perfil/editar'),
         onOpenProfile: (item) => router.navigate(`/mascota/${item.handle.replace(/^@/, '')}`),
+        onInviteTutor: readOnly ? null : () => openInviteTutor({ pet, onDone: reload }),
+        onRemoveTutor: readOnly ? null : (tutor) => openRemoveTutor({ pet, tutor, onDone: reload }),
+        onLeaveTutor: readOnly ? null : () => openLeaveTutor({ pet, onDone: reload }),
       }),
     );
   }

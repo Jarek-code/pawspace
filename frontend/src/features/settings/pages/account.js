@@ -5,7 +5,9 @@ import { createIcon } from '@/components/primitives/icon.js';
 import { showToast } from '@/components/primitives/toast.js';
 import { createSettingsSection } from '@/components/settings/settings-section.js';
 import { h } from '@/lib/dom.js';
+import { currentSession } from '@/services/auth.js';
 import { closeAllSessions, closeSession, updateAccount } from '@/services/settings.js';
+import { acceptTutorInvite, listPendingInvites, rejectTutorInvite } from '@/services/tutors.js';
 import { mountSettingsPage } from '@/features/settings/settings-page.js';
 import { createSettingsRail } from '@/components/settings/settings-rail.js';
 import { openConfirm, openDeleteAccount } from '@/features/settings/dialogs.js';
@@ -33,8 +35,9 @@ export function createPage({ router } = {}) {
   });
 }
 
-function createAccountContent({ data, refresh, onDeleted, onLoggedOut }) {
+function createAccountContent({ data, refresh, router, onDeleted, onLoggedOut }) {
   const { cuenta, sesiones } = data;
+  const invitaciones = listPendingInvites(currentSession().email);
   const avatar = createAvatar({
     name: cuenta.nombre,
     src: cuenta.avatar,
@@ -336,13 +339,80 @@ function createAccountContent({ data, refresh, onDeleted, onLoggedOut }) {
     ),
   });
 
+  const invitationsSection = invitaciones.length
+    ? createSettingsSection({
+        title: 'Invitaciones de tutoría',
+        description: 'Acepta para compartir el cuidado de una mascota.',
+        children: h(
+          'ul',
+          { class: 'ps-settings-sessions ps-settings-sessions--mobile' },
+          invitaciones.map((invite) => tutorInviteRow(invite, refresh, router)),
+        ),
+      })
+    : null;
+
   return h(
     'div',
     { class: 'ps-settings-page' },
     personal,
+    invitationsSection,
     h('div', { class: 'ps-settings-mobile-only' }, sessionsSection),
     legal,
     danger,
+  );
+}
+
+function tutorInviteRow(invite, refresh, router) {
+  const reject = createButton({
+    label: 'Rechazar',
+    variant: 'ghost',
+    size: 'sm',
+    onClick: async () => {
+      try {
+        rejectTutorInvite(invite.id);
+        showToast('Invitación rechazada.');
+        await refresh();
+      } catch (error) {
+        showToast(error?.message || 'No pudimos rechazar la invitación.', {
+          variant: 'error',
+        });
+      }
+    },
+  });
+
+  const accept = createButton({
+    label: 'Aceptar',
+    size: 'sm',
+    onClick: async () => {
+      accept.setLoading(true);
+
+      try {
+        acceptTutorInvite(invite.id);
+        showToast(`Ahora eres tutor de ${invite.mascotaNombre}.`);
+        await refresh();
+        router.navigate('/elegir-mascota');
+      } catch (error) {
+        showToast(error?.message || 'No pudimos aceptar la invitación.', {
+          variant: 'error',
+        });
+        accept.setLoading(false);
+      }
+    },
+  });
+
+  return h(
+    'li',
+    { class: 'ps-settings-session ps-settings-invite' },
+    h(
+      'span',
+      { class: 'ps-settings-session__text' },
+      h('span', { class: 'ps-settings-session__device', text: invite.mascotaNombre }),
+      h('span', {
+        class: 'ps-settings-session__meta',
+        text: `${invite.invitadorNombre} te invitó a cuidarla.`,
+      }),
+    ),
+    h('div', { class: 'ps-settings-invite__actions' }, reject.element, accept.element),
   );
 }
 

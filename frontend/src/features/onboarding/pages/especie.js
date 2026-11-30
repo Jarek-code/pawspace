@@ -3,14 +3,18 @@ import { createButton } from '@/components/primitives/button.js';
 import { createAuthCard } from '@/components/layout/auth-card.js';
 import { createSelectableCard } from '@/components/primitives/selectable-card.js';
 import { h } from '@/lib/dom.js';
-import { saveDraft, getDraft } from '@/features/onboarding/draft.js';
+import { clearDraft, saveDraft, getDraft } from '@/features/onboarding/draft.js';
 import { SPECIES } from '@/features/onboarding/species.js';
 import { createOnboardingLayout } from '@/features/onboarding/layout.js';
 
 /**
  * D06 / M03 (paso 1) — Elegir especie.
  */
-export function createPage({ router } = {}) {
+export function createPage({ router, query } = {}) {
+  if (query?.get('nueva') === '1') {
+    clearDraft();
+  }
+
   const draft = getDraft();
   let selected = draft.especie || '';
 

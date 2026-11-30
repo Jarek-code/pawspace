@@ -3,6 +3,7 @@ import { createButton } from '@/components/primitives/button.js';
 import { createIcon } from '@/components/primitives/icon.js';
 import { h } from '@/lib/dom.js';
 import { formatAge, formatCount } from '@/lib/format.js';
+import { normalizeTutors, tutorSummary } from '@/lib/tutors.js';
 import { createFollowButton } from './follow-button.js';
 
 /**
@@ -24,6 +25,7 @@ export function createProfileHeader({
 } = {}) {
   const own = variant === 'own' || profile.esPropia;
   const meta = [profile.especie, profile.raza, formatAge(profile.fechaNacimiento)].filter(Boolean);
+  const tutors = normalizeTutors(profile);
 
   const actions = [];
 
@@ -140,7 +142,9 @@ export function createProfileHeader({
       h('div', { class: 'ps-profile__actions' }, ...actions),
     ),
     profile.bio ? h('p', { class: 'ps-profile__bio', text: profile.bio }) : null,
-    profile.tutor ? h('p', { class: 'ps-profile__tutor', text: tutorLine(profile, own) }) : null,
+    tutors.length
+      ? h('p', { class: 'ps-profile__tutor', text: `Tutores: ${tutorSummary(tutors)}` })
+      : null,
     h(
       'ul',
       { class: 'ps-profile__stats' },
@@ -149,16 +153,6 @@ export function createProfileHeader({
       stat('Siguiendo', formatCount(profile.stats?.siguiendo)),
     ),
   );
-}
-
-function tutorLine(profile, own) {
-  const name = profile.tutor.nombre;
-
-  if (own) {
-    return `Cuenta de ${name}`;
-  }
-
-  return `Tutor: ${name} · ${profile.tutor.handle}`;
 }
 
 function stat(label, value) {

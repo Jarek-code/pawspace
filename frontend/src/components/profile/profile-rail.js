@@ -2,6 +2,9 @@ import { createAvatar } from '@/components/primitives/avatar.js';
 import { createButton } from '@/components/primitives/button.js';
 import { h } from '@/lib/dom.js';
 import { formatAge, formatCount } from '@/lib/format.js';
+import { shortPersonName } from '@/lib/people.js';
+import { normalizeTutors, tutorSummary } from '@/lib/tutors.js';
+import { MAX_TUTORS } from '@/services/tutors.js';
 
 /**
  * CMP-59 / CMP-62 — ProfileStats e InfoList.
@@ -13,14 +16,29 @@ export function createProfileRail({
   own = false,
   suggestions = [],
   similares = [],
+  currentEmail = '',
   onChangePet = null,
   onEdit = null,
   onOpenProfile = null,
+  onInviteTutor = null,
+  onRemoveTutor = null,
+  onLeaveTutor = null,
 } = {}) {
   const cards = [];
 
   if (own) {
     cards.push(activePetCard(profile, onChangePet));
+
+    const tutors = tutorsCard(profile, currentEmail, {
+      onInvite: onInviteTutor,
+      onRemove: onRemoveTutor,
+      onLeave: onLeaveTutor,
+    });
+
+    if (tutors) {
+      cards.push(tutors);
+    }
+
     cards.push(completionCard(profile, onEdit));
 
     if (suggestions.length) {
@@ -58,6 +76,77 @@ function activePetCard(profile, onChangePet) {
       ),
       h('button', { class: 'ps-rail__link', type: 'button', onClick: onChangePet }, 'Cambiar'),
     ),
+  );
+}
+
+function tutorsCard(profile, currentEmail, { onInvite, onRemove, onLeave } = {}) {
+  const tutors = normalizeTutors(profile);
+
+  if (tutors.length === 0) {
+    return null;
+  }
+
+  const target = String(currentEmail || '').toLowerCase();
+  const principal = tutors[0];
+  const isPrincipal = principal.email === target;
+  const isTutor = tutors.some((tutor) => tutor.email === target);
+
+  const rows = tutors.map((tutor, index) =>
+    h(
+      'li',
+      { class: 'ps-tutors__item' },
+      createAvatar({ name: tutor.nombre, size: 'sm' }),
+      h(
+        'span',
+        { class: 'ps-tutors__info' },
+        h('span', { class: 'ps-tutors__name', text: shortPersonName(tutor.nombre) }),
+        h('span', { class: 'ps-tutors__email', text: tutor.email }),
+      ),
+      index === 0
+        ? h('span', { class: 'ps-badge ps-badge--neutral ps-tutors__role', text: 'Principal' })
+        : null,
+      isPrincipal && tutor.email !== target
+        ? h(
+            'button',
+            {
+              class: 'ps-tutors__remove',
+              type: 'button',
+              attrs: { 'aria-label': `Quitar a ${tutor.nombre}` },
+              onClick: () => onRemove?.(tutor),
+            },
+            'Quitar',
+          )
+        : null,
+    ),
+  );
+
+  return h(
+    'section',
+    { class: 'ps-rail__card ps-tutors', attrs: { 'aria-label': 'Tutores de la mascota' } },
+    h('h2', { class: 'ps-rail__title', text: 'Tutores' }),
+    h('p', {
+      class: 'ps-tutors__count',
+      text: `${tutors.length} de ${MAX_TUTORS} tutores`,
+    }),
+    h('ul', { class: 'ps-tutors__list' }, rows),
+    isPrincipal
+      ? createButton({
+          label: 'Invitar tutor',
+          variant: 'secondary',
+          size: 'sm',
+          fullWidth: true,
+          onClick: onInvite,
+        }).element
+      : null,
+    !isPrincipal && isTutor
+      ? createButton({
+          label: 'Salir de la tutoría',
+          variant: 'ghost',
+          size: 'sm',
+          fullWidth: true,
+          onClick: onLeave,
+        }).element
+      : null,
   );
 }
 
@@ -107,7 +196,7 @@ function infoCard(profile) {
     ['Raza', profile.raza],
     ['Sexo', profile.sexo],
     ['Edad', formatAge(profile.fechaNacimiento)],
-    ['Tutor', profile.tutor?.nombre],
+    ['Tutores', tutorSummary(profile)],
     ['Privacidad', profile.privacidad === 'privado' ? 'Privado' : 'Público'],
   ].filter(([, value]) => value);
 

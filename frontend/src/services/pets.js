@@ -1,8 +1,10 @@
 import { currentSession } from '@/services/auth.js';
+import { nameFromEmail } from '@/lib/people.js';
 import { getActivePet, setActivePet as persistActivePet } from '@/lib/storage.js';
 
 const PETS_KEY = 'pawspace.pets';
 const SEED_OWNER = 'sofia.ramirez@example.com';
+const SEED_TUTOR_AT = '2025-03-01T10:00:00.000Z';
 
 const seedPets = [
   {
@@ -18,6 +20,7 @@ const seedPets = [
     privacidad: 'publico',
     avatar: null,
     portada: null,
+    tutores: [{ email: SEED_OWNER, nombre: 'Sofía Ramírez', creadoEn: SEED_TUTOR_AT }],
   },
   {
     id: 'pet_tobias',
@@ -32,6 +35,7 @@ const seedPets = [
     privacidad: 'publico',
     avatar: null,
     portada: null,
+    tutores: [{ email: SEED_OWNER, nombre: 'Sofía Ramírez', creadoEn: SEED_TUTOR_AT }],
   },
 ];
 
@@ -73,6 +77,44 @@ function migrateHandles(pets) {
   return { pets: migrated, changed };
 }
 
+function legacyTutor(pet) {
+  const email = String(pet.propietario || '')
+    .trim()
+    .toLowerCase();
+
+  if (!email) {
+    return null;
+  }
+
+  return {
+    email,
+    nombre: nameFromEmail(email),
+    creadoEn: pet.creadoEn || SEED_TUTOR_AT,
+  };
+}
+
+function migrateTutors(pets) {
+  let changed = false;
+  const migrated = pets.map((pet) => {
+    if (Array.isArray(pet.tutores) && pet.tutores.length > 0) {
+      return pet;
+    }
+
+    const tutor = legacyTutor(pet);
+
+    changed = true;
+    return { ...pet, tutores: tutor ? [tutor] : [] };
+  });
+
+  return { pets: migrated, changed };
+}
+
+function normalizePets(pets) {
+  const handles = migrateHandles(pets);
+  const tutors = migrateTutors(handles.pets);
+  return { pets: tutors.pets, changed: handles.changed || tutors.changed };
+}
+
 function ensureSeed() {
   const current = readAll();
 
@@ -81,7 +123,7 @@ function ensureSeed() {
     return seedPets;
   }
 
-  const { pets, changed } = migrateHandles(current);
+  const { pets, changed } = normalizePets(current);
 
   if (changed) {
     writeAll(pets);
@@ -100,12 +142,138 @@ function handleFrom(name) {
     .slice(0, 30);
 }
 
+function isTutor(pet, email) {
+  const target = String(email || '')
+    .trim()
+    .toLowerCase();
+
+  if (!target) {
+    return false;
+  }
+
+  if (
+    String(pet.propietario || '')
+      .trim()
+      .toLowerCase() === target
+  ) {
+    return true;
+  }
+
+  return (pet.tutores || []).some(
+    (tutor) =>
+      String(tutor.email || '')
+        .trim()
+        .toLowerCase() === target,
+  );
+}
+
 export function listPets(email = currentSession().email) {
   if (!email) {
     return [];
   }
 
-  return ensureSeed().filter((pet) => pet.propietario === email);
+  return ensureSeed().filter((pet) => isTutor(pet, email));
+}
+
+export function getPetById(id) {
+  return ensureSeed().find((pet) => pet.id === id) || null;
+}
+
+export function listTutors(pet) {
+  if (!pet) {
+    return [];
+  }
+
+  return [...(pet.tutores || [])].sort((a, b) => {
+    const left = Date.parse(a.creadoEn || '');
+    const right = Date.parse(b.creadoEn || '');
+    return (Number.isNaN(left) ? 0 : left) - (Number.isNaN(right) ? 0 : right);
+  });
+}
+
+export function principalTutorOf(pet) {
+  return listTutors(pet)[0] || null;
+}
+
+export function isPrincipalTutor(pet, email) {
+  const principal = principalTutorOf(pet);
+  return Boolean(
+    principal && email && principal.email.toLowerCase() === String(email).trim().toLowerCase(),
+  );
+}
+
+export function addTutorToPet(id, tutor) {
+  const pets = ensureSeed();
+  const index = pets.findIndex((pet) => pet.id === id);
+
+  if (index === -1) {
+    throw new Error('Esa mascota ya no existe.');
+  }
+
+  const email = String(tutor.email || '')
+    .trim()
+    .toLowerCase();
+
+  if (!email) {
+    throw new Error('Escribe el correo de la persona.');
+  }
+
+  const current = pets[index];
+  const existing = (current.tutores || []).some((item) => item.email.toLowerCase() === email);
+
+  if (existing) {
+    throw new Error('Esa persona ya es tutora de la mascota.');
+  }
+
+  if ((current.tutores || []).length >= 5) {
+    throw new Error('Una mascota puede tener como máximo 5 tutores.');
+  }
+
+  const next = {
+    ...current,
+    tutores: [
+      ...(current.tutores || []),
+      {
+        email,
+        nombre: String(tutor.nombre || '').trim() || nameFromEmail(email),
+        creadoEn: tutor.creadoEn || new Date().toISOString(),
+      },
+    ],
+  };
+
+  pets[index] = next;
+  writeAll(pets);
+  return next;
+}
+
+export function removeTutorFromPet(id, email) {
+  const pets = ensureSeed();
+  const index = pets.findIndex((pet) => pet.id === id);
+
+  if (index === -1) {
+    throw new Error('Esa mascota ya no existe.');
+  }
+
+  const target = String(email || '')
+    .trim()
+    .toLowerCase();
+  const current = pets[index];
+  const tutors = current.tutores || [];
+
+  if (tutors.length <= 1) {
+    throw new Error('La mascota necesita al menos un tutor.');
+  }
+
+  const nextTutors = tutors.filter((tutor) => tutor.email.toLowerCase() !== target);
+
+  if (nextTutors.length === tutors.length) {
+    throw new Error('Esa persona no es tutora de la mascota.');
+  }
+
+  const next = { ...current, tutores: nextTutors };
+  pets[index] = next;
+  writeAll(pets);
+  return next;
 }
 
 export function createPet(email, data) {
@@ -119,9 +287,17 @@ export function createPet(email, data) {
     suffix += 1;
   }
 
+  const tutorName = currentSession().nombre || data.tutorNombre || nameFromEmail(email);
   const pet = {
     id: `pet_${Date.now()}`,
     propietario: email,
+    tutores: [
+      {
+        email: String(email).trim().toLowerCase(),
+        nombre: tutorName,
+        creadoEn: new Date().toISOString(),
+      },
+    ],
     nombre: data.nombre.trim(),
     usuario,
     especie: data.especie || '',

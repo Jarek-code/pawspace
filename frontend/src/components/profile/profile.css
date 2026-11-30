@@ -616,3 +616,86 @@
   font-size: var(--ps-text-body-sm);
   line-height: var(--ps-leading-body-sm);
 }
+
+/* Tutores */
+.ps-tutors__count {
+  margin: 0 0 var(--ps-space-2);
+  color: var(--ps-text-muted);
+  font-size: var(--ps-text-caption);
+}
+
+.ps-tutors__list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ps-space-2);
+  margin: 0 0 var(--ps-space-3);
+  padding: 0;
+  list-style: none;
+}
+
+.ps-tutors__item {
+  display: flex;
+  align-items: center;
+  gap: var(--ps-space-2);
+  min-width: 0;
+}
+
+.ps-tutors__info {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1;
+}
+
+.ps-tutors__name {
+  color: var(--ps-text);
+  font-size: var(--ps-text-body-sm);
+  font-weight: var(--ps-weight-semibold);
+}
+
+.ps-tutors__email {
+  overflow: hidden;
+  color: var(--ps-text-muted);
+  font-size: var(--ps-text-caption);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ps-tutors__role {
+  flex: 0 0 auto;
+}
+
+.ps-tutors__remove {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ps-danger);
+  font-size: var(--ps-text-body-sm);
+  font-weight: var(--ps-weight-semibold);
+  cursor: pointer;
+}
+
+.ps-tutors__remove:focus-visible {
+  outline: 2px solid var(--ps-focus);
+  outline-offset: 2px;
+  border-radius: var(--ps-radius-sm);
+}
+
+/* Diálogo de invitación */
+.ps-tutor-dialog {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ps-space-4);
+}
+
+.ps-tutor-dialog__note {
+  margin: 0;
+  color: var(--ps-text-muted);
+  font-size: var(--ps-text-body-sm);
+}
+
+.ps-tutor-dialog__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--ps-space-2);
+}

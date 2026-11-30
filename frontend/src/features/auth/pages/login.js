@@ -4,6 +4,7 @@ import { createBrandPanel } from '@/components/layout/brand-panel.js';
 import { createAlert } from '@/components/primitives/alert.js';
 import { createButton } from '@/components/primitives/button.js';
 import { createCheckbox, createField, createPasswordField } from '@/components/primitives/field.js';
+import { resolveLoginDestination } from '@/app/landing.js';
 import { messages, validateLogin } from '@/features/auth/validation.js';
 import { ApiError } from '@/lib/errors.js';
 import { h } from '@/lib/dom.js';
@@ -158,8 +159,8 @@ export function createPage({ router, query } = {}) {
     setBusy(true);
 
     try {
-      const session = await login({ email, password, remember: remember.getValue() });
-      const destination = next || (session.es_admin ? '/admin' : '/inicio');
+      await login({ email, password, remember: remember.getValue() });
+      const destination = resolveLoginDestination({ next });
       await router.navigate(destination, { replace: true });
     } catch (error) {
       if (error instanceof ApiError && error.status === 403) {

@@ -181,6 +181,10 @@ function ownProfile() {
     avatar: pet?.avatar || null,
     portada: pet?.portada || base?.portada || null,
     tutor: base?.tutor || null,
+    tutores:
+      Array.isArray(pet?.tutores) && pet.tutores.length
+        ? pet.tutores
+        : base?.tutores || (base?.tutor ? [{ ...base.tutor, creadoEn: '' }] : []),
     stats: base?.stats || { publicaciones: 0, seguidores: 0, siguiendo: 0 },
     publicaciones: base?.publicaciones || [],
     esPropia: true,
@@ -725,6 +729,7 @@ function login({ body }) {
     token_tipo: 'bearer',
     sesion_id: `ses_demo_${user.id}`,
     email: user.email,
+    nombre: user.nombre,
     es_admin: Boolean(user.es_admin),
   };
 }

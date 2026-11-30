@@ -53,6 +53,7 @@ export function createPage({ router, query } = {}) {
               token_tipo: data.token_tipo,
               sesion_id: data.sesion_id,
               email: data.email,
+              nombre: data.nombre,
               es_admin: false,
             },
             true,

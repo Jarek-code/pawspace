@@ -319,16 +319,11 @@ function renderNavItem(item, activePath, notificationCount) {
 }
 
 function renderSidebarPets(pet) {
-  if (!pet) {
-    return null;
-  }
-
-  const change = h(
-    'button',
+  const add = h(
+    'a',
     {
       class: 'ps-sidebar__pets-link',
-      type: 'button',
-      attrs: { 'aria-disabled': 'true', title: 'Próximamente' },
+      href: '/onboarding/especie?nueva=1',
     },
     '+ Agregar mascota',
   );
@@ -337,18 +332,20 @@ function renderSidebarPets(pet) {
     'div',
     { class: 'ps-sidebar__pets' },
     h('span', { class: 'ps-sidebar__section-label', text: 'Tus mascotas' }),
-    h(
-      'div',
-      { class: 'ps-sidebar__pet' },
-      createAvatar({ name: pet.nombre, src: pet.avatar, size: 'sm' }),
-      h(
-        'div',
-        { class: 'ps-sidebar__pet-info' },
-        h('span', { class: 'ps-sidebar__pet-name', text: pet.nombre }),
-        h('span', { class: 'ps-sidebar__pet-handle', text: pet.handle }),
-      ),
-    ),
-    change,
+    pet
+      ? h(
+          'div',
+          { class: 'ps-sidebar__pet' },
+          createAvatar({ name: pet.nombre, src: pet.avatar, size: 'sm' }),
+          h(
+            'div',
+            { class: 'ps-sidebar__pet-info' },
+            h('span', { class: 'ps-sidebar__pet-name', text: pet.nombre }),
+            h('span', { class: 'ps-sidebar__pet-handle', text: pet.handle }),
+          ),
+        )
+      : h('p', { class: 'ps-sidebar__pets-empty', text: 'Aún no tienes mascotas.' }),
+    add,
   );
 }
 

@@ -12,6 +12,7 @@ const KEYS = {
   tokenType: 'pawspace.token_tipo',
   sessionId: 'pawspace.sesion',
   email: 'pawspace.email',
+  nombre: 'pawspace.nombre',
   admin: 'pawspace.es_admin',
   theme: 'pawspace.theme',
   activePet: 'pawspace.activePet',
@@ -53,7 +54,7 @@ function clearStorage(storage) {
 }
 
 export function setSession(
-  { token_acceso, token_tipo, sesion_id, email, es_admin },
+  { token_acceso, token_tipo, sesion_id, email, nombre, es_admin },
   remember = false,
 ) {
   const previousAdmin =
@@ -68,6 +69,7 @@ export function setSession(
   safeSet(destination, KEYS.tokenType, token_tipo || 'bearer');
   safeSet(destination, KEYS.sessionId, sesion_id || '');
   safeSet(destination, KEYS.email, email || '');
+  safeSet(destination, KEYS.nombre, nombre || '');
   safeSet(destination, KEYS.admin, adminValue);
   safeRemove(destination, KEYS.pendingVerification);
 }
@@ -81,6 +83,7 @@ export function getSession() {
     tokenType: readFrom(storage, KEYS.tokenType) || 'bearer',
     sessionId: readFrom(storage, KEYS.sessionId),
     email: readFrom(storage, KEYS.email),
+    nombre: readFrom(storage, KEYS.nombre) || '',
     esAdmin: readFrom(storage, KEYS.admin) === '1',
   };
 }
@@ -132,21 +135,119 @@ export function setTheme(theme) {
   safeSet(localStorage, KEYS.theme, theme === 'dark' ? 'dark' : 'light');
 }
 
-export function getActivePet() {
-  const value = safeGet(localStorage, KEYS.activePet) || safeGet(sessionStorage, KEYS.activePet);
+function activePetKey(email) {
+  const normalized = String(email || '')
+    .trim()
+    .toLowerCase();
+
+  return normalized ? `${KEYS.activePet}:${normalized}` : KEYS.activePet;
+}
+
+function petBelongsTo(pet, email) {
+  const target = String(email || '')
+    .trim()
+    .toLowerCase();
+  const owner = String(pet?.propietario || '')
+    .trim()
+    .toLowerCase();
+
+  if (!target) {
+    return false;
+  }
+
+  if (owner === target) {
+    return true;
+  }
+
+  if (
+    Array.isArray(pet?.tutores) &&
+    pet.tutores.some(
+      (tutor) =>
+        String(tutor?.email || '')
+          .trim()
+          .toLowerCase() === target,
+    )
+  ) {
+    return true;
+  }
+
+  return owner === '' && !Array.isArray(pet?.tutores);
+}
+
+function readActivePet(storage, key, email) {
+  const value = safeGet(storage, key);
 
   if (!value) {
     return null;
   }
 
   try {
-    return JSON.parse(value);
+    const pet = JSON.parse(value);
+
+    if (!petBelongsTo(pet, email)) {
+      safeRemove(storage, key);
+      return null;
+    }
+
+    return pet;
   } catch {
     return null;
   }
 }
 
-export function setActivePet(pet) {
-  const value = pet ? JSON.stringify(pet) : '';
-  safeSet(localStorage, KEYS.activePet, value);
+/**
+ * La mascota activa se guarda por correo para que dos cuentas no compartan
+ * sesión de mascota. La clave global anterior se migra la primera vez que se
+ * lee y pertenece al correo de la sesión actual.
+ */
+export function getActivePet(email = getSession().email) {
+  const normalized = String(email || '')
+    .trim()
+    .toLowerCase();
+
+  if (!normalized) {
+    return null;
+  }
+
+  const key = activePetKey(normalized);
+  const current =
+    readActivePet(localStorage, key, normalized) || readActivePet(sessionStorage, key, normalized);
+
+  if (current) {
+    return current;
+  }
+
+  const legacy =
+    readActivePet(localStorage, KEYS.activePet, normalized) ||
+    readActivePet(sessionStorage, KEYS.activePet, normalized);
+
+  if (!legacy) {
+    return null;
+  }
+
+  safeSet(localStorage, key, JSON.stringify(legacy));
+  safeRemove(localStorage, KEYS.activePet);
+  safeRemove(sessionStorage, KEYS.activePet);
+
+  return legacy;
+}
+
+export function setActivePet(pet, email = pet?.propietario || getSession().email) {
+  const normalized = String(email || '')
+    .trim()
+    .toLowerCase();
+
+  if (!normalized) {
+    return;
+  }
+
+  const key = activePetKey(normalized);
+
+  if (pet) {
+    safeSet(localStorage, key, JSON.stringify(pet));
+    return;
+  }
+
+  safeRemove(localStorage, key);
+  safeRemove(sessionStorage, key);
 }
