@@ -300,6 +300,24 @@
   line-height: var(--ps-leading-caption);
 }
 
+/* Los enlaces del pie heredan el color del texto: el subrayado es lo que dice
+   que se pueden pulsar, sin cambiar el tono del bloque. */
+.ps-brand-panel__legal-link {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  border-radius: var(--ps-radius-2, 4px);
+}
+
+.ps-brand-panel__legal-link:hover {
+  text-decoration-thickness: 2px;
+}
+
+.ps-brand-panel__legal-link:focus-visible {
+  outline: 2px solid var(--ps-color-focus-ring, currentColor);
+  outline-offset: 2px;
+}
+
 @media (max-width: 1279px) and (min-width: 1025px) {
   .ps-brand-panel__hero {
     flex-direction: column;

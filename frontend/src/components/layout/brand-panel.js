@@ -13,12 +13,16 @@ const DEFAULT_BENEFITS = [
  * CMP-45 — BrandPanel.
  * Mascota + mensaje emocional + tres beneficios + pie legal. La ilustración
  * nunca se deforma: object-fit contain.
+ *
+ * El pie legal lleva enlaces reales a los documentos: en todas las pantallas de
+ * acceso eran texto plano y no se podía abrir ni los términos ni la privacidad.
+ * `legal` sigue aceptando una cadena si alguna pantalla quiere otro pie.
  */
 export function createBrandPanel({
   headline = 'Un espacio hecho para tu mascota.',
   benefits = DEFAULT_BENEFITS,
   illustrationAlt = 'Mascota astronauta de PawSpace',
-  legal = '© 2026 PawSpace · Términos de uso · Aviso de privacidad',
+  legal = null,
 } = {}) {
   const illustration = pickIllustration();
 
@@ -65,6 +69,31 @@ export function createBrandPanel({
         h('ul', { class: 'ps-brand-panel__benefits' }, benefitItems),
       ),
     ),
-    h('p', { class: 'ps-brand-panel__legal', text: legal }),
+    h(
+      'p',
+      { class: 'ps-brand-panel__legal' },
+      legal
+        ? legal
+        : [
+            '© 2026 PawSpace · ',
+            h(
+              'a',
+              {
+                class: 'ps-brand-panel__legal-link',
+                href: '/legal/terminos',
+              },
+              'Términos de uso',
+            ),
+            ' · ',
+            h(
+              'a',
+              {
+                class: 'ps-brand-panel__legal-link',
+                href: '/legal/privacidad',
+              },
+              'Aviso de privacidad',
+            ),
+          ],
+    ),
   );
 }

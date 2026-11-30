@@ -1,0 +1,155 @@
+"""Documentos legales desde PostgreSQL.
+
+El contenido vive en `documento_legal_version` como Markdown (una versión
+`VIGENTE` por documento, con la huella del texto que se aceptó). La pantalla
+legal del frontend pinta una estructura de temas, subtemas y apartados, así que
+aquí se convierte: cada `##` del Markdown es un tema y sus bloques, apartados.
+"""
+
+from __future__ import annotations
+
+import re
+from typing import Optional
+
+from fastapi import HTTPException, status
+
+from src.services.ayuda_servicio import _filas
+
+CABECERA = re.compile(r"^##\s+(.*)$")
+
+
+def _slug(texto: str) -> str:
+    limpio = re.sub(r"[^a-z0-9]+", "-", (texto or "").lower().translate(
+        str.maketrans("áéíóúüñÁÉÍÓÚÜÑ", "aeiouunAEIOUUN")
+    ))
+
+    return limpio.strip("-")[:60] or "seccion"
+
+
+def _apartado(titulo: str, lineas: list[str]) -> dict:
+    parrafos: list[str] = []
+    lista: list[str] = []
+
+    for linea in lineas:
+        limpia = linea.strip()
+
+        if not limpia:
+            continue
+
+        if limpia.startswith(("- ", "* ")):
+            lista.append(limpia[2:].strip())
+            continue
+
+        if lista:
+            # Los párrafos que vienen después de una lista abren otro apartado.
+            lista = []
+
+        parrafos.append(limpia)
+
+    return {
+        "slug": _slug(titulo),
+        "titulo": titulo,
+        "parrafos": parrafos,
+        "lista": lista,
+    }
+
+
+def _temas(contenido: str) -> list[dict]:
+    temas: list[dict] = []
+    actual: Optional[dict] = None
+    lineas: list[str] = []
+
+    def cerrar():
+        if actual is None:
+            return
+
+        apartados: list[dict] = []
+        bloque: list[str] = []
+        titulo_bloque = ""
+
+        for linea in lineas:
+            if linea.startswith("### "):
+                if bloque:
+                    apartados.append(_apartado(titulo_bloque or actual["titulo"], bloque))
+                titulo_bloque = linea[4:].strip()
+                bloque = []
+            else:
+                bloque.append(linea)
+
+        if bloque or not apartados:
+            apartados.append(_apartado(titulo_bloque or actual["titulo"], bloque))
+
+        temas.append(
+            {
+                "slug": actual["slug"],
+                "titulo": actual["titulo"],
+                "intro": apartados[0]["parrafos"][0] if apartados and apartados[0]["parrafos"] else "",
+                "subtemas": [
+                    {
+                        "slug": f"{actual['slug']}-detalle",
+                        "titulo": actual["titulo"],
+                        "lead": "",
+                        "apartados": apartados,
+                    }
+                ],
+            }
+        )
+
+    for linea in contenido.split("\n"):
+        encontrado = CABECERA.match(linea)
+
+        if encontrado:
+            cerrar()
+            titulo = encontrado.group(1).strip()
+            actual = {"slug": _slug(titulo), "titulo": titulo}
+            lineas = []
+            continue
+
+        if actual is not None:
+            lineas.append(linea)
+
+    cerrar()
+
+    return temas
+
+
+def documento(slug: str) -> dict:
+    """El documento vigente con la forma que pinta la pantalla legal."""
+
+    filas = _filas(
+        """
+        SELECT d.slug, d.titulo, v.contenido, v.version, v.vigente_desde, v.hash
+          FROM documento_legal d
+          JOIN documento_legal_version v ON v.documento_id = d.id
+         WHERE d.slug = :slug AND v.estado = 'VIGENTE'
+         ORDER BY v.version DESC
+         LIMIT 1
+        """,
+        slug=slug,
+    )
+
+    if not filas:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Documento legal no encontrado.",
+        )
+
+    fila = filas[0]
+    temas = _temas(fila["contenido"] or "")
+
+    return {
+        "documento": {
+            "slug": fila["slug"],
+            "titulo": fila["titulo"],
+            "descripcion": (
+                temas[0]["intro"][:200] if temas and temas[0]["intro"] else ""
+            ),
+            "version": fila["version"],
+            "vigenteDesde": (
+                fila["vigente_desde"].isoformat() if fila["vigente_desde"] else None
+            ),
+            "huella": (fila["hash"] or "")[:16],
+        },
+        "temas": temas,
+        "contenido": fila["contenido"],
+    }

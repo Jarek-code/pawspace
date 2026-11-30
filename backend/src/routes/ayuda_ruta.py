@@ -248,3 +248,12 @@ def reabrir(
     db.commit()
 
     return {"ticket": {"id": str(ticket_id), "estado": "ABIERTA"}}
+
+
+@router.get("/legal/{slug}")
+def ver_documento_legal(slug: str) -> dict:
+    """Términos, privacidad y normas: la versión vigente desde PostgreSQL."""
+
+    from src.services import legal_servicio
+
+    return legal_servicio.documento(slug)
