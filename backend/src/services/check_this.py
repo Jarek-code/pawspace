@@ -29,7 +29,7 @@ class Check_This:
         #Llama al procedure que envia los datos a la base de datos. Escribe la cuenta,
         #sus credenciales y el perfil del tutor: lo que no llega en el registro va vacio.
         resultado = db.execute(
-            text("CALL sp_usuario_crear(:nombre, :email, :hash, :telefono, :ciudad, :pais, :biografia, @nuevo_id)"),
+            text("CALL sp_usuario_crear(:nombre, :email, :hash, :telefono, :ciudad, :pais, :biografia, :foto, @nuevo_id)"),
             {
             "nombre": usuario.nombre, 
             "email": usuario.email, 
@@ -37,7 +37,9 @@ class Check_This:
             "telefono": usuario.telefono, 
             "ciudad": usuario.ciudad, 
             "pais": usuario.pais, 
-            "biografia": usuario.biografia
+            "biografia": usuario.biografia,
+            # El avatar se sube después del registro, desde Ajustes.
+            "foto": usuario.foto_perfil_url
             },
         )
         #Cierra el proceso
@@ -49,7 +51,7 @@ class Check_This:
 
         if not nuevo_id:
             raise RuntimeError("No se devolvio un id")
-        
+
         return nuevo_id
 class Cuenta:
 

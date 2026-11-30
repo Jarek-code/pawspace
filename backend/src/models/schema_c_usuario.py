@@ -19,6 +19,8 @@ class UsuarioCrear(BaseModel):
 
     biografia: Optional[str] = Field(None, max_length=500)
 
+    foto_perfil_url: Optional[str] = Field(None, max_length=2048)
+
 #La variable Field(...) indica que el campo es obligatorio y strip_whitespace=True
 #elimina espacios accidentales al inicio o al final
 
