@@ -15,6 +15,7 @@ from src.routes.seguimiento_ruta import router as seguimiento_ruta
 from src.routes.ajustes_ruta import router as ajustes_ruta
 from src.routes.perfiles_ruta import router as perfiles_ruta
 from src.routes.verificacion_ruta import router as verificacion_ruta
+from src.routes.historias_ruta import router as historias_ruta
 from src.routes.comentario_ruta import router as comentario_ruta
 from pawspace_logs import ClienteLogs
 from pawspace_logs.middleware import MiddlewareLogs
@@ -89,6 +90,9 @@ app.include_router(perfiles_ruta)
 
 # Rutas del contrato (docs/api.md): /api/verificacion
 app.include_router(verificacion_ruta)
+
+# Rutas del contrato (docs/api.md): /api/historias
+app.include_router(historias_ruta)
 
 app.include_router(adjunto)
 
