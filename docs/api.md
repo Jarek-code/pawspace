@@ -40,7 +40,7 @@ procedimientos que ya genera la distribución (`sp_publicacion_crear`, `sp_me_gu
 | Método | Ruta | Cuerpo | Respuesta | Estado |
 |---|---|---|---|---|
 | POST | `/usuarios/login` | `{email, contrasena}` | `{token_acceso, token_tipo, access_token, token_type, sesion_id, rol, es_admin}` | **hay** |
-| POST | `/usuarios/registro` | `{nombre, email, contrasena}` | `{mensaje}` | **hay** |
+| POST | `/usuarios/registro` | `{nombre, email, contrasena}` | 201 `{mensaje}` | **hay** |
 | GET | `/usuarios/yo` | — | `{id, nombre, email, rol, es_admin}` | falta |
 
 `es_admin` decide qué shell muestra el frontend (`app/guards.js`), pero la autoridad es el backend:
@@ -345,6 +345,15 @@ distribuida.
 | DELETE | `/api/adjuntos/{tabla}/{id}` | Borra el contenido y sus adjuntos |
 
 ## 14. Verificación
+
+La prueba de humo recorre todas las rutas del contrato que ya están conectadas y comprueba
+códigos y forma de la respuesta (hoy 66 comprobaciones):
+
+```bash
+./devops/scripts/probar-api.sh
+```
+
+A mano, ruta por ruta:
 
 ```bash
 # 1. la aplicación arranca y expone las rutas
