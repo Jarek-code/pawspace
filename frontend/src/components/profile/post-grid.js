@@ -9,7 +9,12 @@ export function createPostGrid({ posts = [], onOpen = null } = {}) {
   const grid = h('div', { class: 'ps-post-grid' });
 
   for (const post of posts) {
-    const caption = post.media?.caption || post.texto || 'Publicación';
+    // La API entrega `media` como lista de adjuntos (el mock, como objeto): la
+    // rejilla pintaba un marcador de imagen porque buscaba `media.url` en una
+    // lista.
+    const adjunto = Array.isArray(post.media) ? post.media[0] : post.media;
+    const url = adjunto?.url || '';
+    const caption = adjunto?.caption || adjunto?.alt || post.texto || 'Publicación';
     const tile = h(
       'button',
       {
@@ -18,10 +23,10 @@ export function createPostGrid({ posts = [], onOpen = null } = {}) {
         attrs: { 'aria-label': `Abrir publicación: ${caption}` },
         onClick: () => onOpen?.(post),
       },
-      post.media?.url
+      url
         ? h('img', {
             class: 'ps-post-tile__image',
-            src: post.media.url,
+            src: url,
             alt: caption,
             width: 320,
             height: 320,
