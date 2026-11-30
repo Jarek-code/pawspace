@@ -41,8 +41,8 @@ export async function createPost({ texto, media = null, mascota }) {
   });
 }
 
-export async function addComment(id, { texto, mascota }) {
-  return post(`/feed/${encodeURIComponent(id)}/comentarios`, { texto, mascota });
+export async function addComment(id, { texto, mascota, media = [] }) {
+  return post(`/feed/${encodeURIComponent(id)}/comentarios`, { texto, mascota, media });
 }
 
 export async function toggleLike(id) {

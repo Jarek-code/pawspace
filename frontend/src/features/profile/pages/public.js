@@ -84,7 +84,7 @@ export function createPage({ router, params } = {}) {
       onFollow: () => toggleFollow(profile.handle),
       onFollowError: (error) =>
         showToast(error?.message || 'No pudimos actualizar el seguimiento.', { variant: 'error' }),
-      onMessage: () => showToast('La mensajería todavía no está disponible en esta demostración.'),
+      onMessage: () => router.navigate(`/mensajes/${String(handle).replace(/^@/, '')}`),
       onMore: () => openMenu(profile, reload),
       onUnblock: async () => {
         try {

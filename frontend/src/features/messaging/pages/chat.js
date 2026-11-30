@@ -12,6 +12,7 @@ import { createChatThread } from '@/components/messaging/chat-thread.js';
 import { createMessageComposer } from '@/components/messaging/message-composer.js';
 import { h } from '@/lib/dom.js';
 import { currentSession, logout } from '@/services/auth.js';
+import { loadProfile } from '@/services/profiles.js';
 import { getCurrentPet, listPets } from '@/services/pets.js';
 import {
   loadConversation,
@@ -95,7 +96,32 @@ export function createPage({ router, params } = {}) {
       data = payload;
       render();
     })
-    .catch((error) => {
+    .catch(async (error) => {
+      // Todavía no hay conversación con esa mascota: se abre el hilo vacío y el
+      // primer mensaje la crea.
+      if (error?.status === 404) {
+        const perfil = await loadProfile(handle).catch(() => null);
+
+        if (perfil) {
+          data = {
+            conversacion: {
+              mascota: {
+                nombre: perfil.nombre,
+                handle: perfil.handle,
+                avatar: perfil.avatar,
+                raza: perfil.raza,
+              },
+              silenciada: false,
+              bloqueada: false,
+            },
+            mensajes: [],
+            nueva: true,
+          };
+          render();
+          return;
+        }
+      }
+
       rail.replaceChildren();
       content.replaceChildren(
         createEmptyState({

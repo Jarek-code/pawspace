@@ -1078,3 +1078,33 @@
   font-size: var(--ps-text-body-sm);
   list-style: none;
 }
+
+/* Adjunto del comentario */
+.ps-comment-form__attachment {
+  display: flex;
+  align-items: center;
+  gap: var(--ps-space-2);
+  flex-basis: 100%;
+  order: 3;
+}
+
+.ps-comment-form__attachment-image {
+  width: 64px;
+  height: 64px;
+  object-fit: cover;
+  border-radius: var(--ps-radius-md);
+  border: 1px solid var(--ps-border);
+}
+
+.ps-comment-form__attachment-remove {
+  color: var(--ps-primary);
+  font-size: var(--ps-text-caption);
+  font-weight: var(--ps-weight-semibold);
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+.ps-comment-form__attachment-remove:hover {
+  text-decoration: underline;
+}

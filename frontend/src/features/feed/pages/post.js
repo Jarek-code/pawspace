@@ -9,6 +9,7 @@ import { createIcon } from '@/components/primitives/icon.js';
 import { createSkeleton } from '@/components/primitives/skeleton.js';
 import { h } from '@/lib/dom.js';
 import { currentSession, logout } from '@/services/auth.js';
+import { subirImagen } from '@/services/attachments.js';
 import { addComment, loadFeed, loadPost, toggleLike } from '@/services/feed.js';
 import { getCurrentPet, listPets } from '@/services/pets.js';
 import {
@@ -149,13 +150,85 @@ function createDetail({ detail, pet, router }) {
     onShare: () => openShareDialog({ post: publicacion, pet }),
   });
 
-  const form = h('form', { class: 'ps-comment-form' }, input, send.element);
+  // Adjuntar una imagen al comentario: se comprime y se sube como en el resto
+  // de la aplicación; del archivo sólo se guarda la URL.
+  const adjunto = { url: '', tipo: 'IMAGEN' };
+  const file = h('input', {
+    class: 'ps-comment-form__file',
+    type: 'file',
+    accept: 'image/png,image/jpeg,image/webp',
+    attrs: { 'aria-label': 'Adjuntar una imagen al comentario' },
+  });
+  file.hidden = true;
+
+  const vistaAdjunto = h('span', { class: 'ps-comment-form__attachment', hidden: true });
+
+  const adjuntar = createButton({
+    label: 'Adjuntar',
+    variant: 'ghost',
+    size: 'sm',
+    iconLeft: createIcon('paperclip', { size: 18 }),
+    onClick: () => file.click(),
+  });
+
+  file.addEventListener('change', async () => {
+    const elegida = file.files?.[0];
+
+    if (!elegida) {
+      return;
+    }
+
+    adjuntar.setLoading(true);
+
+    try {
+      const subida = await subirImagen(elegida, { maxLado: 1440, maxBytes: 1024 * 1024 });
+      adjunto.url = subida.url;
+      vistaAdjunto.hidden = false;
+      vistaAdjunto.replaceChildren(
+        h('img', { class: 'ps-comment-form__attachment-image', src: subida.url, alt: 'Imagen adjunta' }),
+        h(
+          'button',
+          {
+            class: 'ps-comment-form__attachment-remove',
+            type: 'button',
+            attrs: { 'aria-label': 'Quitar la imagen' },
+            text: 'Quitar',
+            onClick: () => {
+              adjunto.url = '';
+              vistaAdjunto.hidden = true;
+              vistaAdjunto.replaceChildren();
+              send.setDisabled(input.value.trim().length === 0);
+            },
+          },
+        ),
+      );
+      send.setDisabled(false);
+    } catch (problem) {
+      error.hidden = false;
+      error.textContent = problem?.message || 'No pudimos subir la imagen.';
+    } finally {
+      adjuntar.setLoading(false);
+      file.value = '';
+    }
+  });
+
+  const form = h(
+    'form',
+    { class: 'ps-comment-form' },
+    adjuntar.element,
+    input,
+    send.element,
+    vistaAdjunto,
+    // El campo va en el formulario, oculto: un input suelto no abre el diálogo
+    // del sistema en todos los navegadores.
+    file,
+  );
 
   form.addEventListener('submit', async (event) => {
     event.preventDefault();
     const texto = input.value.trim();
 
-    if (!texto || send.element.disabled) {
+    if ((!texto && !adjunto.url) || send.element.disabled) {
       return;
     }
 
@@ -168,6 +241,7 @@ function createDetail({ detail, pet, router }) {
       const result = await addComment(publicacion.id, {
         texto,
         mascota: { nombre: pet.nombre, handle: pet.handle },
+        media: adjunto.url ? [{ url: adjunto.url, tipo: adjunto.tipo }] : [],
       });
 
       if (!comentarios.length) {
