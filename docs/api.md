@@ -11,9 +11,9 @@ Base: `http://localhost:8000/api`. Documentación interactiva: `/docs`.
 | | Rutas |
 |---|---|
 | Del contrato | 84 |
-| Funcionando hoy | 83 (quedan explorar, buscar y el panel de ayuda) |
+| Funcionando hoy | 85 (queda el panel de ayuda y la captura de soporte) |
 | Existentes con otra ruta o forma | 21 (24 con `/`, `/health` y `/Usuarios`) |
-| Por implementar | 9 |
+| Por implementar | 7 |
 
 Las 21 rutas actuales **no se tiran**: buena parte de cada ruta nueva es llamar a lo que ya existe
 (`Publicacion_Servicio`, `Mascota_Servicio`, `Sesion_Servicio`, `ClienteOodb`) y a los
@@ -163,12 +163,12 @@ aparece en el archivo. Borrar es lógico y sólo lo puede hacer la mascota que l
 
 | Método | Ruta | Cuerpo | Respuesta | Estado |
 |---|---|---|---|---|
-| GET | `/explorar` | — | `{tendencias, categorias, sugerencias, busquedasRecientes}` | falta |
-| GET | `/buscar?q&especie&raza&orden` | — | `{consulta, totales:{todo, mascotas, publicaciones, etiquetas}, mascotas, publicaciones, etiquetas}` | falta |
+| GET | `/explorar` | — | `{tendencias, categorias, sugerencias, busquedasRecientes}` | **hay** |
+| GET | `/buscar?q&especie&raza&orden` | — | `{consulta, totales, mascotas, publicaciones, etiquetas}` | **hay** |
 
-`FULLTEXT` no cruza el envoltorio de Spider, así que la búsqueda se resuelve en el backend (`LIKE`
-sobre `MASCOTA` y `PUBLICACION_TEXTO`, y `HASHTAG`) o contra `dn_a` con el usuario de solo lectura,
-como ya se decidió para el centro de ayuda.
+`FULLTEXT` no cruza el envoltorio de Spider, así que la búsqueda se resuelve en el backend con `LIKE`
+sobre `MASCOTA` y `PUBLICACION_TEXTO` y sobre `HASHTAG`, comparando **sin tildes ni mayúsculas**
+(`cafe` encuentra `café`). El centro de ayuda sí usa `tsvector`, porque vive en PostgreSQL.
 
 ## 6. Notificaciones
 
