@@ -457,6 +457,54 @@ comprobar "la historia borrada sale del visor" 404 "$CODIGO"
 
 echo "### 14. cierre"
 
+echo "### 15. mensajería"
+pide GET /api/mensajes
+comprobar "GET /api/mensajes" 200 "$CODIGO"
+
+pide POST "/api/mensajes/${USUARIO}b" '{"texto":"Hola desde el humo"}'
+comprobar "POST /api/mensajes/{handle}" 201 "$CODIGO"
+comprobar "el mensaje vuelve como propio" "True" "$(campo mensaje.propia)"
+
+pide POST "/api/mensajes/no.existe" '{"texto":"x"}'
+comprobar "escribir a una mascota inexistente" 404 "$CODIGO"
+
+pide POST "/api/mensajes/$USUARIO" '{"texto":"x"}'
+comprobar "escribirte a ti misma" 400 "$CODIGO"
+
+pide POST "/api/mensajes/${USUARIO}b" '{}'
+comprobar "mensaje vacío" 422 "$CODIGO"
+
+pide GET "/api/mensajes/${USUARIO}b"
+comprobar "GET /api/mensajes/{handle}" 200 "$CODIGO"
+comprobar "el hilo trae el mensaje" "1" "$(calcular 'len(d["mensajes"])')"
+
+pide GET /api/mensajes
+comprobar "la bandeja trae la conversación" "1" "$(calcular 'len(d["conversaciones"])')"
+
+pide POST "/api/mensajes/${USUARIO}b/silenciar"
+comprobar "silenciar la conversación" "True" "$(campo silenciada)"
+
+pide POST "/api/mensajes/${USUARIO}b/silenciar"
+comprobar "el segundo clic la des-silencia" "False" "$(campo silenciada)"
+
+pide GET "/api/mensajes/${USUARIO}b"
+comprobar "el hilo trae el estado de la conversación" "si" "$([ -n "$(campo conversacion.estado)" ] && echo si || echo no)"
+
+pide POST "/api/mensajes/solicitudes/$USUARIO/aceptar"
+comprobar "aceptar una solicitud que no existe" 404 "$CODIGO"
+
+# El mensaje a la segunda mascota abrió una solicitud: se acepta desde la bandeja.
+pide POST "/api/mensajes/solicitudes/${USUARIO}b/aceptar"
+comprobar "la otra parte acepta la solicitud" 200 "$CODIGO"
+
+pide POST "/api/mensajes/solicitudes/${USUARIO}b/aceptar"
+comprobar "aceptar dos veces la misma solicitud" 404 "$CODIGO"
+
+pide GET "/api/mensajes/eventos"
+comprobar "el canal de avisos exige token" 401 "$CODIGO"
+
+echo "### 16. cierre"
+
 echo "### 6. borrado"
 pide DELETE "/api/feed/$PUBLICACION"
 comprobar "DELETE /api/feed/{id}" 200 "$CODIGO"
