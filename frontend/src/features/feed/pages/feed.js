@@ -2,6 +2,7 @@ import { createAppShell } from '@/components/layout/app-shell.js';
 import { createRail } from '@/components/feed/rail.js';
 import { createButton } from '@/components/primitives/button.js';
 import { createEmptyState } from '@/components/primitives/empty-state.js';
+import { showToast } from '@/components/primitives/toast.js';
 import { h } from '@/lib/dom.js';
 import { currentSession, logout } from '@/services/auth.js';
 import { loadFeed } from '@/services/feed.js';
@@ -94,8 +95,18 @@ export function createPage({ router } = {}) {
 
       renderFeed(data);
     })
-    .catch(() => {
+    .catch((error) => {
       rail.replaceChildren();
+
+      // Sin mascota activa la API responde 403: el feed no está roto, falta
+      // elegir con qué mascota entrar. Llevarla a elegir es más útil que un
+      // «revisa tu conexión».
+      if (error?.status === 403) {
+        showToast('Elige una mascota para ver tu feed.');
+        router.navigate('/elegir-mascota', { replace: true });
+        return;
+      }
+
       content.replaceChildren(
         createEmptyState({
           icon: 'alert',
