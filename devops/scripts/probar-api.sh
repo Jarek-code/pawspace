@@ -264,7 +264,10 @@ comprobar "GET /api/sugerencias" 200 "$CODIGO"
 
 pide GET /api/tendencias
 comprobar "GET /api/tendencias" 200 "$CODIGO"
-comprobar "las etiquetas salen de las publicaciones" "#otra" "$(campo tendencias.0.tag)"
+# La etiqueta que creó esta pasada tiene que salir entre las tendencias; no se
+# exige que sea la primera, porque la base es compartida.
+comprobar "las etiquetas salen de las publicaciones" "si" \
+    "$(printf '%s' "$CUERPO" | grep -q '"tag": "#otra"' && echo si || echo no)"
 comprobar "la etiqueta cuenta su uso" "1" "$(campo tendencias.0.total)"
 
 echo "### 5. adjuntos y OODB"
