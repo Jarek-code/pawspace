@@ -830,20 +830,6 @@ def _relacionados_reporte(db: Session, fila) -> list[dict]:
     ]
 
 
-def _cronologia_reporte(creado, resuelto, resolucion) -> list[dict]:
-    pasos = [{"fecha": creado.isoformat() if creado else None, "texto": "Se recibió el reporte."}]
-
-    if resuelto:
-        pasos.append(
-            {
-                "fecha": resuelto.isoformat(),
-                "texto": resolucion or "Se resolvió el reporte.",
-            }
-        )
-
-    return pasos
-
-
 def _cambiar_estado(
     db: Session,
     reporte_id: int,
@@ -1210,7 +1196,8 @@ def resolver_apelacion(
 
 # SOPORTE Y CUENTAS DEL PANEL
 
-ESTADOS_TICKET = ("ABIERTA", "EN_REVISION", "CERRADA")
+# Los mismos que ofrece el desplegable del panel y que admite la columna.
+ESTADOS_TICKET = ("ABIERTA", "EN_REVISION", "ESPERANDO_USUARIO", "RESUELTA", "CERRADA")
 
 
 def listar_tickets(

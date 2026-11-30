@@ -457,15 +457,6 @@ def registrar_feedback(articulo_slug: str, mascota_id: int, valor: str) -> dict:
 
 # PANEL EDITORIAL
 
-def _paginar(total: int, pagina: int, por_pagina: int, clave: str, filas: list) -> dict:
-    return {
-        clave: filas,
-        "total": total,
-        "pagina": pagina,
-        "paginaSize": por_pagina,
-    }
-
-
 def listar_articulos(
     q: Optional[str] = None,
     categoria: Optional[str] = None,
