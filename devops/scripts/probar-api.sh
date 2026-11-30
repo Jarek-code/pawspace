@@ -328,7 +328,51 @@ comprobar "borrar dos veces la misma publicación" 404 "$CODIGO"
 pide DELETE "/api/feed/$REPUBLICACION"
 comprobar "la republicación se borra aparte" 200 "$CODIGO"
 
-echo "### 8. contraseña y baja de la cuenta"
+echo "### 9. perfiles"
+pide GET /api/perfiles/mios
+comprobar "GET /api/perfiles/mios" 200 "$CODIGO"
+comprobar "la ficha trae el handle" "@$USUARIO" "$(campo handle)"
+comprobar "la ficha trae al tutor" "si" "$([ -n "$(campo tutor.nombre)" ] && echo si || echo no)"
+comprobar "la rejilla del perfil trae lo publicado" "si" "$(existe_en publicaciones "$PROPIO_FILTRADO")"
+
+pide GET "/api/perfiles/${USUARIO}b"
+comprobar "GET /api/perfiles/{handle}" 200 "$CODIGO"
+comprobar "la ficha ajena no es propia" "False" "$(campo esPropia)"
+
+pide GET /api/perfiles/no.existe
+comprobar "perfil inexistente" 404 "$CODIGO"
+
+pide PATCH /api/perfiles/mios "{\"bio\":\"Bio del perfil.\",\"portada\":\"$API/api/adjuntos/archivo/portada.jpg\"}"
+comprobar "PATCH /api/perfiles/mios" 200 "$CODIGO"
+comprobar "la biografía se guarda" "Bio del perfil." "$(campo bio)"
+comprobar "la portada se guarda" "$API/api/adjuntos/archivo/portada.jpg" "$(campo portada)"
+
+pide PATCH /api/perfiles/mios '{"fechaNacimiento":"2099-01-01"}'
+comprobar "fecha de nacimiento futura" 422 "$CODIGO"
+
+pide PATCH /api/perfiles/mios "{\"usuario\":\"humo.$MARCA\"}"
+comprobar "handle que ya usa una cuenta" 409 "$CODIGO"
+
+pide POST "/api/perfiles/${USUARIO}b/seguir"
+comprobar "seguir desde el perfil" 200 "$CODIGO"
+comprobar "queda siguiendo" "True" "$(campo siguiendo)"
+
+pide POST "/api/perfiles/${USUARIO}b/seguir"
+comprobar "el segundo clic deja de seguir" "False" "$(campo siguiendo)"
+
+pide POST "/api/perfiles/$USUARIO/seguir"
+comprobar "seguir a la propia mascota" 400 "$CODIGO"
+
+pide POST "/api/perfiles/${USUARIO}b/reportar" '{"categoria":"SPAM","detalle":"Reporte de humo"}'
+comprobar "reportar un perfil" 201 "$CODIGO"
+
+pide POST "/api/perfiles/${USUARIO}b/reportar" '{"categoria":"SPAM","detalle":"Otra vez"}'
+comprobar "el reporte repetido avisa" 409 "$CODIGO"
+
+pide POST "/api/perfiles/${USUARIO}b/reportar" '{"categoria":"INVENTADA"}'
+comprobar "categoría de reporte inexistente" 422 "$CODIGO"
+
+echo "### 10. contraseña y baja de la cuenta"
 pide POST /api/ajustes/contrasena '{"actual":"otra-cosa","nueva":"otraclave123"}'
 comprobar "cambiar con la contraseña actual mal" 422 "$CODIGO"
 
