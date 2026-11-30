@@ -300,6 +300,9 @@ def _originales(db: Session, ids: list[int]) -> dict[int, dict]:
                 "nombre": fila[2].nombre,
                 "handle": _handle(fila[2].nombre_usuario),
             },
+            # La foto del original la rellena `con_medios`, que es quien habla
+            # con la OODB.
+            "media": None,
         }
         for fila in filas
     }
@@ -905,6 +908,31 @@ async def con_medios(oodb: ClienteOodb, publicaciones: list[dict]) -> bool:
                 }
                 for adjunto in adjuntos
             ]
+
+    # La publicación citada en una republicación también enseña su foto.
+    citadas = {
+        publicacion["republicacion"]["id"]: publicacion["republicacion"]
+        for publicacion in publicaciones
+        if publicacion.get("republicacion") and publicacion["republicacion"].get("id")
+    }
+
+    if citadas:
+        resultados = await asyncio.gather(
+            *(oodb.contenido("PUBLICACION", original_id) for original_id in citadas),
+            return_exceptions=True,
+        )
+
+        for original_id, resultado in zip(citadas, resultados):
+            if isinstance(resultado, Exception):
+                continue
+
+            adjuntos = resultado.get("adjuntos") or []
+
+            if adjuntos:
+                citadas[original_id]["media"] = {
+                    "tipo": adjuntos[0].get("tipo"),
+                    "url": adjuntos[0].get("url"),
+                }
 
     return degradado
 

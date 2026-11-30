@@ -1,4 +1,5 @@
 import { clear, h } from '@/lib/dom.js';
+import { marcarEntrada } from '@/lib/navegacion.js';
 
 /**
  * Router con History API. Las rutas se declaran en main.js y cada página se
@@ -86,10 +87,14 @@ export function createRouter({ routes, outlet, guards = {}, onAfterRender, onBef
       return;
     }
 
+    // Cada entrada del historial lleva su índice: es lo que permite que el
+    // botón de volver sepa si hay una pantalla anterior en la aplicación.
     if (replace) {
-      window.history.replaceState({}, '', to);
+      window.history.replaceState(window.history.state || {}, '', to);
+      marcarEntrada({ reemplazar: true });
     } else {
       window.history.pushState({}, '', to);
+      marcarEntrada();
     }
 
     return render();

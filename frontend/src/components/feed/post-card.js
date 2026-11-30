@@ -122,14 +122,25 @@ export function createPostCard({
         originalDe.texto
           ? h('p', { class: 'ps-post-card__text', text: originalDe.texto })
           : null,
-        originalDe.media?.caption
-          ? h(
-              'span',
-              { class: 'ps-post-card__quote-media' },
-              createIcon('image', { size: 18 }),
-              h('span', { text: originalDe.media.caption }),
-            )
-          : null,
+        // La foto del original: la API la manda en `media` como objeto suelto
+        // y el mock como `{caption}`.
+        originalDe.media?.url
+          ? h('img', {
+              class: 'ps-post-card__quote-image',
+              src: originalDe.media.url,
+              alt: originalDe.media.alt || `Publicación de ${originalDe.mascota?.nombre || ''}`,
+              width: 640,
+              height: 480,
+              loading: 'lazy',
+            })
+          : originalDe.media?.caption
+            ? h(
+                'span',
+                { class: 'ps-post-card__quote-media' },
+                createIcon('image', { size: 18 }),
+                h('span', { text: originalDe.media.caption }),
+              )
+            : null,
       )
     : null;
 

@@ -6,6 +6,7 @@ import { createButton } from '@/components/primitives/button.js';
 import { createIcon } from '@/components/primitives/icon.js';
 import { createModal } from '@/components/primitives/modal.js';
 import { h } from '@/lib/dom.js';
+import { volver } from '@/lib/navegacion.js';
 
 const NAV_ITEMS = [
   { label: 'Inicio', icon: 'home', path: '/inicio' },
@@ -30,6 +31,7 @@ const BOTTOM_ITEMS = [
  * Las columnas colapsan en orden de importancia: riel → sidebar → bottom nav.
  */
 export function createAppShell({
+  router = null,
   activePath = '/inicio',
   title = '',
   mobileTitle = '',
@@ -90,13 +92,16 @@ export function createAppShell({
     renderSidebarAccount(pet, account, onLogout),
   );
 
+  // Volver: primero la pantalla de la que se viene (historial) y, si se entró
+  // por un enlace directo, la ruta de respaldo de la propia pantalla.
   const backButton = backTo
     ? h(
-        'a',
+        'button',
         {
           class: 'ps-topbar__back',
-          href: backTo,
+          type: 'button',
           attrs: { 'aria-label': 'Volver' },
+          onClick: () => volver(router, backTo),
         },
         createIcon('arrow-left', { size: 22 }),
       )

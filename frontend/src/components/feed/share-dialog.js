@@ -93,11 +93,30 @@ export function openShareDialog({ post, pet = null, onReposted = null } = {}) {
     attrs: { role: 'alert', hidden: true },
   });
 
+  // Texto propio de la republicación (opcional).
+  const repostTexto = h('textarea', {
+    class: 'ps-share-dialog__repost-text',
+    rows: 3,
+    maxlength: 500,
+    placeholder: 'Añade algo tuyo (opcional)',
+    attrs: { 'aria-label': 'Tu comentario al republicar' },
+  });
+  repostTexto.hidden = true;
+
   const repostButton = createOption({
     icon: 'repeat-2',
     title: 'Republicar',
     description: 'Compártela con tus seguidores.',
     onClick: async () => {
+      // Primer toque: se pide el texto. Segundo: se publica.
+      if (repostTexto.hidden) {
+        repostTexto.hidden = false;
+        repostTexto.focus();
+        repostButton.querySelector('.ps-share-dialog__option-title').textContent =
+          'Publicar la republicación';
+        return;
+      }
+
       repostButton.disabled = true;
       repostButton.setAttribute('aria-busy', 'true');
       const spinner = createSpinner({ size: 'sm' });
@@ -106,6 +125,7 @@ export function openShareDialog({ post, pet = null, onReposted = null } = {}) {
       try {
         await repostPost(post.id, {
           mascota: pet ? { nombre: pet.nombre, handle: pet.handle } : undefined,
+          texto: repostTexto.value.trim(),
         });
         modal.close();
         showToast('Republicaste la publicación.');
@@ -142,7 +162,7 @@ export function openShareDialog({ post, pet = null, onReposted = null } = {}) {
     },
   });
 
-  optionsView.append(repostButton, messageButton, copyButton, status);
+  optionsView.append(repostButton, repostTexto, messageButton, copyButton, status);
 
   function showStatus(message) {
     status.textContent = message;

@@ -53,8 +53,9 @@ export async function toggleLike(id) {
   return post(`/feed/${encodeURIComponent(id)}/me-gusta`);
 }
 
-export async function repostPost(id, { mascota }) {
-  return post(`/feed/${encodeURIComponent(id)}/republicar`, { mascota });
+export async function repostPost(id, { mascota, texto = '' } = {}) {
+  // `texto` es el comentario propio de la republicación; puede ir vacío.
+  return post(`/feed/${encodeURIComponent(id)}/republicar`, { mascota, texto });
 }
 
 /** Las publicaciones que la cuenta guardó, de la más reciente a la más vieja. */

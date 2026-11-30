@@ -1226,3 +1226,14 @@
   outline: 2px solid var(--ps-focus);
   outline-offset: 2px;
 }
+
+/* Foto de la publicación citada en una republicación */
+.ps-post-card__quote-image {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 420px;
+  margin-top: var(--ps-space-2);
+  border-radius: var(--ps-radius-md);
+  object-fit: cover;
+}
