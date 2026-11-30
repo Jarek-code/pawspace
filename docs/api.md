@@ -11,9 +11,9 @@ Base: `http://localhost:8000/api`. Documentación interactiva: `/docs`.
 | | Rutas |
 |---|---|
 | Del contrato | 84 |
-| Funcionando hoy | 31 (cuenta, mascotas, perfiles, feed y ajustes salvo descarga y apelar) |
+| Funcionando hoy | 34 (cuenta, verificación, mascotas, perfiles, feed y ajustes salvo descarga y apelar) |
 | Existentes con otra ruta o forma | 21 (24 con `/`, `/health` y `/Usuarios`) |
-| Por implementar | 53 |
+| Por implementar | 50 |
 
 Las 21 rutas actuales **no se tiran**: buena parte de cada ruta nueva es llamar a lo que ya existe
 (`Publicacion_Servicio`, `Mascota_Servicio`, `Sesion_Servicio`, `ClienteOodb`) y a los
@@ -271,13 +271,17 @@ el token de verdad lo emite la confirmación.
 
 | Método | Ruta | Cuerpo | Respuesta | Estado |
 |---|---|---|---|---|
-| POST | `/verificacion/reenviar` | `{email}` (sin auth) | `{mensaje, reenviado_en}`; 422 si el correo no tiene forma válida | falta |
-| POST | `/verificacion/cambiar-correo` | `{email_actual, email_nuevo}` (sin auth) | `{mensaje, email}`; 400 sin verificación pendiente | falta |
-| GET | `/verificacion/confirmar?token=` | — (sin auth) | `{nombre, email, verificado, token_acceso, token_tipo, sesion_id}`; 400 token inválido, 410 vencido | falta |
+| POST | `/verificacion/reenviar` | `{email}` (sin auth) | `{mensaje, reenviado_en}`; 429 si se pide dos veces en dos minutos | **hay** |
+| POST | `/verificacion/cambiar-correo` | `{email_actual, email_nuevo}` (sin auth) | `{mensaje, email}`; 400 sin verificación pendiente, 409 correo ocupado, 422 mismo correo | **hay** |
+| GET | `/verificacion/confirmar?token=` | — (sin auth) | `{nombre, email, verificado, token_acceso, token_tipo, sesion_id}`; 400 inválido o ya usado, 410 vencido | **hay** |
 | GET | `/legal/{documento}` | — (sin auth) | documento con `documento{slug,titulo,descripcion}` y `temas[]` anidados | falta (PostgreSQL, `seguridad/u4`) |
 
-Falta la tabla `CORREO_VERIFICACION` (usuario, token_hash, creado_en, expira_en, usado_en) y el envío
-de correo, que depende del servidor del dominio.
+Ya funciona con `CORREO_VERIFICACION` (huella del token, 24 h de vida, un solo enlace vivo por cuenta) y
+`USUARIO.email_verificado_en`. **Mientras no haya servidor de correo**, el enlace se escribe en el
+registro del servicio (`docker logs pawspace-backend`) para poder cerrar el flujo a mano; el día que
+exista el emisor se sustituye esa línea por el envío real. El alta **no** manda el enlace: lo pide la
+pantalla `/verificar-correo`, que es lo que hace el frontend al terminar el registro, y el login de una
+cuenta sin confirmar responde 403 con el motivo `sin_verificar` en el registro de auditoría.
 
 ## 9. Centro de ayuda y soporte
 
