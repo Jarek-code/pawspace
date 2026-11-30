@@ -913,18 +913,28 @@
 
 .ps-message__attachment {
   display: flex;
-  align-items: center;
-  gap: var(--ps-space-2);
-  padding: var(--ps-space-2);
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--ps-space-1);
+  max-width: 100%;
   border-radius: var(--ps-radius-md);
-  background: var(--ps-secondary-soft);
   color: var(--ps-text);
 }
 
+/* Sólo el archivo sin vista previa (icono + nombre) lleva fondo y relleno. */
+.ps-message__attachment:not(:has(.ps-message__attachment-image)) {
+  padding: var(--ps-space-2);
+  background: var(--ps-secondary-soft);
+}
+
 .ps-message__attachment-image {
-  width: 56px;
-  height: 56px;
-  border-radius: var(--ps-radius-sm);
+  display: block;
+  /* La foto del mensaje se ve, no se adivina: hasta 280 px de ancho y con su
+     proporción real. */
+  width: auto;
+  max-width: min(280px, 100%);
+  max-height: 320px;
+  border-radius: var(--ps-radius-md);
   object-fit: cover;
 }
 

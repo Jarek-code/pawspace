@@ -323,7 +323,10 @@ function createDetail({ detail, pet, router }) {
       }
 
       comentarios.push(result.comentario);
-      list.append(createCommentItem({ comment: result.comentario }));
+      // Se repinta la lista entera: el comentario recién creado también lleva su
+      // botón de borrar (antes se añadía sin él y sólo se podía borrar tras
+      // recargar).
+      renderComments(comentarios);
       count.textContent = String(result.comentarios);
       publicacion.comentarios = result.comentarios;
       postCard.comment.setCount(result.comentarios);
