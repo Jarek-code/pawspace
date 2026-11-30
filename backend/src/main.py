@@ -7,6 +7,7 @@ from src.routes.usuario_ruta import router as usuario_ruta
 from src.routes.mascota_ruta import router as mascota_ruta
 from src.routes.mascotas_ruta import router as mascotas_ruta
 from src.routes.publicacion_ruta import router as publicacion_ruta
+from src.routes.feed_ruta import router as feed_ruta
 from src.routes.sesion_ruta import router as sesion_ruta
 from src.routes.adjuntos import router as adjunto
 from pawspace_logs import ClienteLogs
@@ -65,6 +66,9 @@ app.include_router(mascota_ruta)
 app.include_router(mascotas_ruta)
 
 app.include_router(publicacion_ruta)
+
+# Rutas del contrato (docs/api.md): /api/feed
+app.include_router(feed_ruta)
 
 app.include_router(adjunto)
 
