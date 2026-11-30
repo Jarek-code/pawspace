@@ -15,6 +15,7 @@ import { currentSession, logout } from '@/services/auth.js';
 import { getCurrentPet, listPets } from '@/services/pets.js';
 import {
   loadConversation,
+  onMensajeNuevo,
   reportConversation,
   sendMessage,
   toggleBlock,
@@ -72,6 +73,19 @@ export function createPage({ router, params } = {}) {
   const rail = shell.querySelector('.ps-rail');
   const topbarTitle = shell.querySelector('.ps-topbar__title');
   const topbarSubtitle = shell.querySelector('.ps-topbar__subtitle');
+
+  onMensajeNuevo(() => {
+    if (!document.contains(shell)) {
+      return;
+    }
+
+    loadConversation(handle)
+      .then((payload) => {
+        conversacion = payload;
+        render();
+      })
+      .catch(() => {});
+  });
 
   loadConversation(handle)
     .then((payload) => {

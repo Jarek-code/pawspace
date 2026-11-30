@@ -18,7 +18,12 @@ import {
 import { h } from '@/lib/dom.js';
 import { currentSession, logout } from '@/services/auth.js';
 import { getCurrentPet, listPets } from '@/services/pets.js';
-import { acceptRequest, ignoreRequest, loadInbox } from '@/services/messages.js';
+import {
+  acceptRequest,
+  ignoreRequest,
+  loadInbox,
+  onMensajeNuevo,
+} from '@/services/messages.js';
 import { normalizePet, accountFromEmail } from '@/features/feed/feed-view.js';
 
 /**
@@ -58,12 +63,24 @@ export function createPage({ router, query } = {}) {
   const rail = shell.querySelector('.ps-rail');
   const subtitle = shell.querySelector('.ps-topbar__subtitle');
 
-  loadInbox()
-    .then((payload) => {
+  function cargar() {
+    return loadInbox().then((payload) => {
       data = payload;
       setShellNotificationCount(shell, 3);
       render();
-    })
+    });
+  }
+
+  // Sin recargar: cuando entra un mensaje se vuelve a leer la bandeja.
+  onMensajeNuevo(() => {
+    if (!document.contains(shell)) {
+      return;
+    }
+
+    cargar().catch(() => {});
+  });
+
+  cargar()
     .catch(() => {
       rail.replaceChildren();
       content.replaceChildren(

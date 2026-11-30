@@ -1,3 +1,5 @@
+import { config } from '@/app/config.js';
+import { getToken } from '@/lib/storage.js';
 import { get, post } from '@/services/http.js';
 
 /**
@@ -40,4 +42,75 @@ export async function toggleBlock(handle) {
 
 export async function reportConversation(handle, { categoria = 'OTRO', detalle = '' } = {}) {
   return post(`/mensajes/${cleanHandle(handle)}/reportar`, { categoria, detalle });
+}
+
+
+/**
+ * Avisos en vivo de la mensajería.
+ *
+ * Abre un único `EventSource` por sesión contra `/api/mensajes/eventos` y avisa
+ * a quien se suscriba cuando llega un mensaje o cambia una conversación. La
+ * pantalla no recarga: repite la lectura que ya hace.
+ *
+ * `EventSource` no puede mandar cabeceras, así que el token viaja en la consulta;
+ * es el único endpoint que lo acepta así.
+ */
+let fuente = null;
+const oyentes = new Set();
+
+function avisar(evento) {
+  let datos = null;
+
+  try {
+    datos = JSON.parse(evento.data || 'null');
+  } catch {
+    datos = null;
+  }
+
+  for (const oyente of oyentes) {
+    try {
+      oyente(datos);
+    } catch {
+      // Un oyente roto no puede tumbar el flujo de los demás.
+    }
+  }
+}
+
+function abrirFuente() {
+  if (fuente || typeof EventSource === 'undefined' || config.useMocks) {
+    return;
+  }
+
+  const token = getToken();
+
+  if (!token) {
+    return;
+  }
+
+  const url = `${config.apiBase}/mensajes/eventos?token=${encodeURIComponent(token)}`;
+  fuente = new EventSource(url);
+
+  fuente.addEventListener('mensaje.nuevo', avisar);
+  fuente.addEventListener('conversacion.actualizada', avisar);
+  fuente.addEventListener('error', () => {
+    if (fuente && fuente.readyState === EventSource.CLOSED) {
+      fuente.close();
+      fuente = null;
+    }
+  });
+}
+
+/** Se suscribe a los avisos. Devuelve la función para darse de baja. */
+export function onMensajeNuevo(oyente) {
+  oyentes.add(oyente);
+  abrirFuente();
+
+  return () => {
+    oyentes.delete(oyente);
+
+    if (oyentes.size === 0 && fuente) {
+      fuente.close();
+      fuente = null;
+    }
+  };
 }
