@@ -10,10 +10,12 @@ from pydantic import BaseModel, Field
 from src.config.config import settings
 from ..services.oodb import ClienteOodb, OodbError
 
-router = APIRouter(prefix="/adjuntos", tags=["adjuntos"])
+# El prefijo lleva /api porque el frontend solo reenvia al backend lo que entra
+# por /api/ (nginx y el proxy de Vite): sin el, los adjuntos quedan inalcanzables.
+router = APIRouter(prefix="/api/adjuntos", tags=["adjuntos"])
 
 # Ruta pública con la que el frontend pide los archivos al backend.
-RUTA_PUBLICA = "/adjuntos/archivo"
+RUTA_PUBLICA = "/api/adjuntos/archivo"
 
 
 def cliente_oodb() -> ClienteOodb:
