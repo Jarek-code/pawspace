@@ -11,9 +11,9 @@ Base: `http://localhost:8000/api`. Documentación interactiva: `/docs`.
 | | Rutas |
 |---|---|
 | Del contrato | 84 |
-| Funcionando hoy | 66 (queda ayuda y soporte) |
+| Funcionando hoy | 74 (queda ayuda y soporte del usuario) |
 | Existentes con otra ruta o forma | 21 (24 con `/`, `/health` y `/Usuarios`) |
-| Por implementar | 18 |
+| Por implementar | 10 |
 
 Las 21 rutas actuales **no se tiran**: buena parte de cada ruta nueva es llamar a lo que ya existe
 (`Publicacion_Servicio`, `Mascota_Servicio`, `Sesion_Servicio`, `ClienteOodb`) y a los
@@ -249,7 +249,7 @@ Reutiliza `Sesion_Servicio` (`listar_actividades`, `cerrar_una`, `cerrada_todas`
 | PATCH | `/ajustes/privacidad` | `{perfilPublico?, mostrarUbicacion?, mensajesDesconocidos?, compartirHistorias?}` | `{privacidad}` | **hay** |
 | PATCH | `/ajustes/seguridad` | `{ocultarComentariosOfensivos?, filtrarPalabrasClave?, ocultarCuentasSinFoto?, palabras?}` | `{filtros}` | **hay** |
 | POST | `/ajustes/contrasena` | `{actual, nueva}` | `{mensaje}`; cierra las demás sesiones y la actual sigue dentro | **hay** |
-| POST | `/ajustes/descargar` | — | `{mensaje, estado: "EN_PREPARACION"}` | falta (colección `exportaciones`) |
+| POST | `/ajustes/descargar` | — | `{mensaje, estado}`; anota la exportación en Mongo | **hay** |
 | POST | `/ajustes/reportes/{id}/apelar` | `{motivo}` | `{reporte}` | falta (`REPORTE_APELACION`) |
 | DELETE | `/ajustes/sesiones/{id}` | — | `{sesiones, cerradaActual}`; 409 si es la actual | **hay** |
 | DELETE | `/ajustes/sesiones` | — | `{sesiones}` (cierra todas menos la actual) | **hay** |
@@ -339,12 +339,12 @@ Todas exigen rol con `dame_rol(...)`: reportes `ADMIN|MODERADOR`, soporte `ADMIN
 | GET | `/admin/apelaciones/{id}` | apelación + reporte de origen | **hay** |
 | POST | `/admin/apelaciones/{id}/aceptar` | `{resolucion}`; el reporte vuelve a `EN_REVISION` | **hay** |
 | POST | `/admin/apelaciones/{id}/rechazar` | `{resolucion}` | **hay** |
-| GET | `/admin/soporte?estado&tema&q&page` | `{tickets, total, pagina, paginaSize, conteos, temas}` | falta |
-| GET | `/admin/soporte/{id}` | `{ticket, mensajes}` | falta |
-| POST | `/admin/soporte/{id}/responder` | `{mensaje}` | falta |
-| POST | `/admin/soporte/{id}/estado` | `{estado}` | falta |
-| GET | `/admin/usuarios?filtro&q&page` | `{usuarios, total, pagina, paginaSize, conteos}` | falta |
-| GET | `/admin/usuarios/{id}` | `{usuario, mascotas, actividad, reportes, sanciones}` | falta |
+| GET | `/admin/soporte?estado&tema&q&page` | `{tickets, total, pagina, paginaSize, conteos, temas}` | **hay** |
+| GET | `/admin/soporte/{id}` | `{ticket, mensajes}` | **hay** |
+| POST | `/admin/soporte/{id}/responder` | `{mensaje}`; pasa a `EN_REVISION` | **hay** |
+| POST | `/admin/soporte/{id}/estado` | `{estado}`; `CERRADA` anota la fecha | **hay** |
+| GET | `/admin/usuarios?filtro&q&page` | `{usuarios, total, pagina, paginaSize, conteos}` | **hay** |
+| GET | `/admin/usuarios/{id}` | `{usuario, mascotas, sanciones}` | **hay** |
 | POST | `/admin/usuarios/{id}/suspender` | `{motivo}` | **hay** (escribe en `SANCION`) |
 | POST | `/admin/usuarios/{id}/reactivar` | `{usuario}` | **hay** (revoca la sanción) |
 | GET | `/admin/ayuda?q&categoria&estado&page` | `{articulos, total, pagina, paginaSize}` | falta |
