@@ -3,10 +3,11 @@
 
 USE pawspace;
 
--- USUARIO: sin contrasena_hash, telefono, ubicacion_ciudad, ubicacion_pais, biografia (viven en el satelite vertical)
+-- USUARIO: sin contrasena_hash, telefono, ubicacion_ciudad, ubicacion_pais, biografia, foto_perfil_url (viven en el satelite vertical)
 CREATE TABLE USUARIO (
     id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
     nombre VARCHAR(255) NOT NULL,
+    nombre_usuario VARCHAR(50) NULL,
     email VARCHAR(320) NOT NULL,
     contrasena_actualizada_en DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     creado_en DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -74,6 +75,46 @@ CREATE TABLE USUARIO_MASCOTA (
     creado_en DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT pk_usuario_mascota
         PRIMARY KEY (usuario_id, mascota_id)
+) ENGINE=SPIDER
+  COMMENT='wrapper "mysql", srv "dn_a"';
+
+CREATE TABLE SANCION (
+    id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    usuario_id BIGINT UNSIGNED NOT NULL,
+    tipo ENUM(
+        'SUSPENSION',
+        'ADVERTENCIA',
+        'LIMITACION'
+    ) NOT NULL DEFAULT 'SUSPENSION',
+    motivo VARCHAR(500) NOT NULL,
+    aplicada_por_usuario_id BIGINT UNSIGNED NULL,
+    desde DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    hasta DATETIME NULL,
+    revocada_en DATETIME NULL,
+    creado_en DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT pk_sancion
+        PRIMARY KEY (id)
+) ENGINE=SPIDER
+  COMMENT='wrapper "mysql", srv "dn_a"';
+
+CREATE TABLE INVITACION_TUTOR (
+    id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    mascota_id BIGINT UNSIGNED NOT NULL,
+    invitador_usuario_id BIGINT UNSIGNED NOT NULL,
+    correo VARCHAR(320) NOT NULL,
+    token_hash CHAR(64) NOT NULL,
+    estado ENUM(
+        'PENDIENTE',
+        'ACEPTADA',
+        'RECHAZADA',
+        'CANCELADA',
+        'EXPIRADA'
+    ) NOT NULL DEFAULT 'PENDIENTE',
+    creado_en DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    expira_en DATETIME NOT NULL,
+    respondido_en DATETIME NULL,
+    CONSTRAINT pk_invitacion_tutor
+        PRIMARY KEY (id)
 ) ENGINE=SPIDER
   COMMENT='wrapper "mysql", srv "dn_a"';
 

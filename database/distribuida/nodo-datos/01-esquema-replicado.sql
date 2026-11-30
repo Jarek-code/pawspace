@@ -3,7 +3,7 @@
 
 --     USUARIO      -> USUARIO_CREDENCIALES  (contrasena_hash)
 --       sensibilidad: el hash no debe viajar en cada listado de usuarios
---     USUARIO      -> USUARIO_PERFIL        (telefono, ubicacion_ciudad, ubicacion_pais, biografia)
+--     USUARIO      -> USUARIO_PERFIL        (telefono, ubicacion_ciudad, ubicacion_pais, biografia, foto_perfil_url)
 --       datos personales del tutor: no viajan en cada listado de cuentas
 --     MASCOTA      -> MASCOTA_PERFIL        (biografia, foto_perfil_url, foto_portada_url, sitio_web, ubicacion_ciudad, ubicacion_pais, latitud, longitud)
 --       columnas frias, de tamano variable, que no se filtran ni se ordenan
@@ -19,10 +19,11 @@ CREATE DATABASE pawspace
 
 USE pawspace;
 
--- USUARIO: sin contrasena_hash, telefono, ubicacion_ciudad, ubicacion_pais, biografia (viven en el satelite vertical)
+-- USUARIO: sin contrasena_hash, telefono, ubicacion_ciudad, ubicacion_pais, biografia, foto_perfil_url (viven en el satelite vertical)
 CREATE TABLE USUARIO (
     id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
     nombre VARCHAR(255) NOT NULL,
+    nombre_usuario VARCHAR(50) NULL,
     email VARCHAR(320) NOT NULL,
     contrasena_actualizada_en DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     creado_en DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -45,6 +46,8 @@ CREATE TABLE USUARIO (
         PRIMARY KEY (id),
     CONSTRAINT uq_usuario_email
         UNIQUE (email),
+    CONSTRAINT uq_usuario_nombre_usuario
+        UNIQUE (nombre_usuario),
     INDEX idx_usuario_activo (activo),
     INDEX idx_usuario_creado_en (creado_en),
     INDEX idx_usuario_rol (rol),
@@ -131,6 +134,72 @@ CREATE TABLE USUARIO_MASCOTA (
         ON UPDATE CASCADE
         ON DELETE CASCADE,
     INDEX idx_um_mascota_usuario (mascota_id, usuario_id)
+) ENGINE=InnoDB;;
+
+CREATE TABLE SANCION (
+    id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    usuario_id BIGINT UNSIGNED NOT NULL,
+    tipo ENUM(
+        'SUSPENSION',
+        'ADVERTENCIA',
+        'LIMITACION'
+    ) NOT NULL DEFAULT 'SUSPENSION',
+    motivo VARCHAR(500) NOT NULL,
+    aplicada_por_usuario_id BIGINT UNSIGNED NULL,
+    desde DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    hasta DATETIME NULL,
+    revocada_en DATETIME NULL,
+    creado_en DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT pk_sancion
+        PRIMARY KEY (id),
+    CONSTRAINT fk_sancion_usuario
+        FOREIGN KEY (usuario_id)
+        REFERENCES USUARIO(id)
+        ON UPDATE CASCADE
+        ON DELETE CASCADE,
+    CONSTRAINT fk_sancion_aplicada_por
+        FOREIGN KEY (aplicada_por_usuario_id)
+        REFERENCES USUARIO(id)
+        ON UPDATE CASCADE
+        ON DELETE SET NULL,
+    INDEX idx_sancion_usuario (usuario_id, creado_en),
+    INDEX idx_sancion_vigente (usuario_id, hasta),
+    INDEX idx_sancion_aplicada_por (aplicada_por_usuario_id)
+) ENGINE=InnoDB;;
+
+CREATE TABLE INVITACION_TUTOR (
+    id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    mascota_id BIGINT UNSIGNED NOT NULL,
+    invitador_usuario_id BIGINT UNSIGNED NOT NULL,
+    correo VARCHAR(320) NOT NULL,
+    token_hash CHAR(64) NOT NULL,
+    estado ENUM(
+        'PENDIENTE',
+        'ACEPTADA',
+        'RECHAZADA',
+        'CANCELADA',
+        'EXPIRADA'
+    ) NOT NULL DEFAULT 'PENDIENTE',
+    creado_en DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    expira_en DATETIME NOT NULL,
+    respondido_en DATETIME NULL,
+    CONSTRAINT pk_invitacion_tutor
+        PRIMARY KEY (id),
+    CONSTRAINT uq_invitacion_token
+        UNIQUE (token_hash),
+    CONSTRAINT fk_it_mascota
+        FOREIGN KEY (mascota_id)
+        REFERENCES MASCOTA(id)
+        ON UPDATE CASCADE
+        ON DELETE CASCADE,
+    CONSTRAINT fk_it_invitador
+        FOREIGN KEY (invitador_usuario_id)
+        REFERENCES USUARIO(id)
+        ON UPDATE CASCADE
+        ON DELETE CASCADE,
+    INDEX idx_it_correo_estado (correo, estado),
+    INDEX idx_it_mascota_estado (mascota_id, estado),
+    INDEX idx_it_expira (expira_en)
 ) ENGINE=InnoDB;;
 
 CREATE TABLE SEGUIMIENTO (
@@ -898,7 +967,7 @@ CREATE TABLE USUARIO_CREDENCIALES (
         ON DELETE CASCADE
 ) ENGINE=InnoDB;
 
--- Satelite vertical: USUARIO_PERFIL  <-  USUARIO(telefono, ubicacion_ciudad, ubicacion_pais, biografia)
+-- Satelite vertical: USUARIO_PERFIL  <-  USUARIO(telefono, ubicacion_ciudad, ubicacion_pais, biografia, foto_perfil_url)
 
 CREATE TABLE USUARIO_PERFIL (
     usuario_id BIGINT UNSIGNED NOT NULL,
@@ -906,6 +975,7 @@ CREATE TABLE USUARIO_PERFIL (
     ubicacion_ciudad VARCHAR(100) NULL,
     ubicacion_pais VARCHAR(100) NULL,
     biografia VARCHAR(500) NULL,
+    foto_perfil_url VARCHAR(2048) NULL,
     CONSTRAINT pk_usuario_perfil
         PRIMARY KEY (usuario_id),
     CONSTRAINT fk_usuario_perfil_usuario

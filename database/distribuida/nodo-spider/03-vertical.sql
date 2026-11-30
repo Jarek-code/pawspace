@@ -13,7 +13,7 @@ CREATE TABLE USUARIO_CREDENCIALES (
 ) ENGINE=SPIDER
   COMMENT='wrapper "mysql", srv "dn_a"';
 
--- USUARIO_PERFIL  <-  USUARIO(telefono, ubicacion_ciudad, ubicacion_pais, biografia)
+-- USUARIO_PERFIL  <-  USUARIO(telefono, ubicacion_ciudad, ubicacion_pais, biografia, foto_perfil_url)
 
 CREATE TABLE USUARIO_PERFIL (
     usuario_id BIGINT UNSIGNED NOT NULL,
@@ -21,6 +21,7 @@ CREATE TABLE USUARIO_PERFIL (
     ubicacion_ciudad VARCHAR(100) NULL,
     ubicacion_pais VARCHAR(100) NULL,
     biografia VARCHAR(500) NULL,
+    foto_perfil_url VARCHAR(2048) NULL,
     CONSTRAINT pk_usuario_perfil
         PRIMARY KEY (usuario_id)
 ) ENGINE=SPIDER
@@ -56,12 +57,13 @@ CREATE TABLE PUBLICACION_TEXTO (
 -- Vistas de conveniencia: se lee como antes de fragmentar
 
 CREATE OR REPLACE VIEW vUSUARIO AS
-SELECT p.id, p.nombre, p.email, p.contrasena_actualizada_en, p.creado_en, p.actualizado_en, p.activo, p.plan, p.rol, p.eliminada_en,
+SELECT p.id, p.nombre, p.nombre_usuario, p.email, p.contrasena_actualizada_en, p.creado_en, p.actualizado_en, p.activo, p.plan, p.rol, p.eliminada_en,
          s0.contrasena_hash,
          s1.telefono,
          s1.ubicacion_ciudad,
          s1.ubicacion_pais,
-         s1.biografia
+         s1.biografia,
+         s1.foto_perfil_url
   FROM USUARIO p
   LEFT JOIN USUARIO_CREDENCIALES s0 ON s0.usuario_id = p.id
   LEFT JOIN USUARIO_PERFIL s1 ON s1.usuario_id = p.id;

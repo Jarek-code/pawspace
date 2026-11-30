@@ -39,7 +39,7 @@ CORTES = [
     ("USUARIO", "USUARIO_CREDENCIALES", ["contrasena_hash"],
      "sensibilidad: el hash no debe viajar en cada listado de usuarios"),
     ("USUARIO", "USUARIO_PERFIL",
-     ["telefono", "ubicacion_ciudad", "ubicacion_pais", "biografia"],
+     ["telefono", "ubicacion_ciudad", "ubicacion_pais", "biografia", "foto_perfil_url"],
      "datos personales del tutor: no viajan en cada listado de cuentas"),
     ("MASCOTA", "MASCOTA_PERFIL",
      ["biografia", "foto_perfil_url", "foto_portada_url", "sitio_web",

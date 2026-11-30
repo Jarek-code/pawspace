@@ -102,7 +102,7 @@ DELIMITER ;
 DELIMITER //
 
 -- USUARIO + USUARIO_CREDENCIALES   (contrasena_hash)
--- USUARIO + USUARIO_PERFIL   (telefono, ubicacion_ciudad, ubicacion_pais, biografia)
+-- USUARIO + USUARIO_PERFIL   (telefono, ubicacion_ciudad, ubicacion_pais, biografia, foto_perfil_url)
 -- sensibilidad: el hash no debe viajar en cada listado de usuarios
 -- datos personales del tutor: no viajan en cada listado de cuentas
 CREATE PROCEDURE sp_usuario_crear
@@ -114,6 +114,7 @@ CREATE PROCEDURE sp_usuario_crear
     IN p_ubicacion_ciudad VARCHAR(100),
     IN p_ubicacion_pais VARCHAR(100),
     IN p_biografia VARCHAR(500),
+    IN p_foto_perfil_url VARCHAR(2048),
     OUT p_id BIGINT UNSIGNED
 )
 BEGIN
@@ -124,8 +125,8 @@ BEGIN
     SET p_id = LAST_INSERT_ID();
     INSERT INTO USUARIO_CREDENCIALES (usuario_id, contrasena_hash)
     VALUES (p_id, p_contrasena_hash);
-    INSERT INTO USUARIO_PERFIL (usuario_id, telefono, ubicacion_ciudad, ubicacion_pais, biografia)
-    VALUES (p_id, p_telefono, p_ubicacion_ciudad, p_ubicacion_pais, p_biografia);
+    INSERT INTO USUARIO_PERFIL (usuario_id, telefono, ubicacion_ciudad, ubicacion_pais, biografia, foto_perfil_url)
+    VALUES (p_id, p_telefono, p_ubicacion_ciudad, p_ubicacion_pais, p_biografia, p_foto_perfil_url);
 END;
 //
 

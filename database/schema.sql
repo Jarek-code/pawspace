@@ -14,11 +14,13 @@ USE pawspace;
 CREATE TABLE USUARIO (
     id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
     nombre VARCHAR(255) NOT NULL,
+    nombre_usuario VARCHAR(50) NULL,
     email VARCHAR(320) NOT NULL,
     telefono VARCHAR(32) NULL,
     ubicacion_ciudad VARCHAR(100) NULL,
     ubicacion_pais VARCHAR(100) NULL,
     biografia VARCHAR(500) NULL,
+    foto_perfil_url VARCHAR(2048) NULL,
     contrasena_hash VARCHAR(255) NOT NULL,
     contrasena_actualizada_en DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     creado_en DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -43,6 +45,9 @@ CREATE TABLE USUARIO (
 
     CONSTRAINT uq_usuario_email
         UNIQUE (email),
+
+    CONSTRAINT uq_usuario_nombre_usuario
+        UNIQUE (nombre_usuario),
 
     INDEX idx_usuario_activo (activo),
     INDEX idx_usuario_creado_en (creado_en),
@@ -164,6 +169,98 @@ CREATE TABLE USUARIO_MASCOTA (
         ON DELETE CASCADE,
 
     INDEX idx_um_mascota_usuario (mascota_id, usuario_id)
+) ENGINE=InnoDB;
+
+
+-- SANCION
+
+-- Historial de las decisiones que afectan a una cuenta. `USUARIO.activo` dice
+-- como esta hoy; esta tabla dice por que, desde cuando, hasta cuando y quien lo
+-- aplico. Revocar no borra la fila: la marca.
+CREATE TABLE SANCION (
+    id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    usuario_id BIGINT UNSIGNED NOT NULL,
+    tipo ENUM(
+        'SUSPENSION',
+        'ADVERTENCIA',
+        'LIMITACION'
+    ) NOT NULL DEFAULT 'SUSPENSION',
+    motivo VARCHAR(500) NOT NULL,
+    aplicada_por_usuario_id BIGINT UNSIGNED NULL,
+    desde DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    hasta DATETIME NULL,
+    revocada_en DATETIME NULL,
+    creado_en DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT pk_sancion
+        PRIMARY KEY (id),
+
+    CONSTRAINT fk_sancion_usuario
+        FOREIGN KEY (usuario_id)
+        REFERENCES USUARIO(id)
+        ON UPDATE CASCADE
+        ON DELETE CASCADE,
+
+    CONSTRAINT fk_sancion_aplicada_por
+        FOREIGN KEY (aplicada_por_usuario_id)
+        REFERENCES USUARIO(id)
+        ON UPDATE CASCADE
+        ON DELETE SET NULL,
+
+    INDEX idx_sancion_usuario (usuario_id, creado_en),
+
+    INDEX idx_sancion_vigente (usuario_id, hasta),
+
+    INDEX idx_sancion_aplicada_por (aplicada_por_usuario_id)
+) ENGINE=InnoDB;
+
+
+-- INVITACION_TUTOR
+
+-- Compartir la tutela de una mascota. `token_hash` guarda la huella del token,
+-- no el token: el enlace viaja por correo. El vinculo real es USUARIO_MASCOTA; esta
+-- tabla solo guarda la invitacion y su respuesta. El principal de la mascota se
+-- resuelve por USUARIO_MASCOTA.creado_en, el primero que la registro.
+CREATE TABLE INVITACION_TUTOR (
+    id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    mascota_id BIGINT UNSIGNED NOT NULL,
+    invitador_usuario_id BIGINT UNSIGNED NOT NULL,
+    correo VARCHAR(320) NOT NULL,
+    token_hash CHAR(64) NOT NULL,
+    estado ENUM(
+        'PENDIENTE',
+        'ACEPTADA',
+        'RECHAZADA',
+        'CANCELADA',
+        'EXPIRADA'
+    ) NOT NULL DEFAULT 'PENDIENTE',
+    creado_en DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    expira_en DATETIME NOT NULL,
+    respondido_en DATETIME NULL,
+
+    CONSTRAINT pk_invitacion_tutor
+        PRIMARY KEY (id),
+
+    CONSTRAINT uq_invitacion_token
+        UNIQUE (token_hash),
+
+    CONSTRAINT fk_it_mascota
+        FOREIGN KEY (mascota_id)
+        REFERENCES MASCOTA(id)
+        ON UPDATE CASCADE
+        ON DELETE CASCADE,
+
+    CONSTRAINT fk_it_invitador
+        FOREIGN KEY (invitador_usuario_id)
+        REFERENCES USUARIO(id)
+        ON UPDATE CASCADE
+        ON DELETE CASCADE,
+
+    INDEX idx_it_correo_estado (correo, estado),
+
+    INDEX idx_it_mascota_estado (mascota_id, estado),
+
+    INDEX idx_it_expira (expira_en)
 ) ENGINE=InnoDB;
 
 
