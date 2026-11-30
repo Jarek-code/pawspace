@@ -8,7 +8,7 @@ envoltorio resuelve en qué nodo cae cada mascota.
 
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import Optional
 
 from fastapi import HTTPException, status
@@ -151,18 +151,65 @@ def bandeja(db: Session, mascota_id: int, limite: int = 30) -> dict:
         .scalar()
     )
 
-    avisos = [
-        _como_aviso(notificacion, mascota, avatar)
-        for notificacion, mascota, avatar in filas
-    ]
+    avisos = _sin_repetidos(
+        [_como_aviso(notificacion, mascota, avatar) for notificacion, mascota, avatar in filas]
+    )
+
+    # Los avisos de la última semana: es el segundo número del encabezado de la
+    # pantalla, junto a los que están sin leer.
+    hace_una_semana = datetime.now() - timedelta(days=7)
+    semana = (
+        db.query(func.count())
+        .select_from(Notificacion)
+        .filter(
+            Notificacion.destinatario_id == mascota_id,
+            Notificacion.creado_en >= hace_una_semana,
+        )
+        .scalar()
+    )
 
     return {
         "notificaciones": avisos,
         "sinLeer": int(sin_leer or 0),
         # La pantalla pinta un resumen y sugerencias a la derecha.
-        "resumen": {"sinLeer": int(sin_leer or 0), "total": len(avisos)},
+        "resumen": {
+            "sinLeer": int(sin_leer or 0),
+            "total": len(avisos),
+            "semana": int(semana or 0),
+        },
         "sugerencias": [],
     }
+
+
+def _sin_repetidos(avisos: list[dict]) -> list[dict]:
+    """Un aviso por hecho y día.
+
+    El mismo actor puede haber generado dos filas del mismo tipo (el
+    seguimiento duplicado que ya no se escribe, o dos reacciones legítimas a la
+    misma publicación). En la bandeja se muestra uno solo, el más reciente, para
+    que la lista no parezca rota.
+    """
+
+    vistos = set()
+    unicos = []
+
+    for aviso in avisos:
+        # El hecho se identifica por tipo, actor, destino y el bloque del día
+        # en el que la pantalla lo agrupa.
+        clave = (
+            aviso.get("tipo"),
+            (aviso.get("actor") or {}).get("id"),
+            aviso.get("destino") or "",
+            aviso.get("grupo") or "",
+        )
+
+        if clave in vistos:
+            continue
+
+        vistos.add(clave)
+        unicos.append(aviso)
+
+    return unicos
 
 
 def _dame(db: Session, notificacion_id: int, mascota_id: int) -> Notificacion:

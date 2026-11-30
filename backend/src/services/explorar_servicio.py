@@ -166,10 +166,12 @@ def buscar(
     if raza:
         consulta_mascotas = consulta_mascotas.filter(func.lower(Raza.nombre) == raza.lower())
 
+    # La mascota activa también se encuentra a sí misma: buscarse es legítimo
+    # (para revisar el handle, por ejemplo) y el bloqueo no aplica a uno mismo.
     filas_mascotas = [
         fila
         for fila in consulta_mascotas.limit(limite).all()
-        if fila[0].id not in bloqueados and fila[0].id != mascota_id
+        if fila[0].id not in bloqueados
     ]
 
     mascotas = [

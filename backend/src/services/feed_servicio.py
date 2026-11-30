@@ -23,7 +23,7 @@ from src.models.COMENTARIO import Comentario
 from src.models.HASHTAG import Hashtag, PublicacionHashtag
 from src.models.MASCOTA import Especie, Mascota, MascotaPerfil, MascotaPreferencias, Raza
 from src.models.ME_GUSTA import Me_gusta_publicacion
-from src.models.PUBLICACION import Publicacion, Publicacion_texto
+from src.models.PUBLICACION import Publicacion, Publicacion_guardada, Publicacion_texto
 from src.models.SEGUIMIENTO import Bloqueo, Seguimiento
 from src.services.comentario_servicio import Comentario_Servicio
 from src.services.oodb import ClienteOodb, OodbError
@@ -208,11 +208,16 @@ def _consulta_visible(db: Session, mascota_activa: Optional[int]):
     )
 
 
-def _contadores(db: Session, ids: list[int], mascota_activa: Optional[int]) -> dict:
-    """Tres consultas para todo el lote: me gusta, comentarios y los míos."""
+def _contadores(
+    db: Session,
+    ids: list[int],
+    mascota_activa: Optional[int],
+    usuario_id: Optional[int] = None,
+) -> dict:
+    """Cuatro consultas para todo el lote: me gusta, comentarios y los míos."""
 
     if not ids:
-        return {"gusta": {}, "comentarios": {}, "mios": set()}
+        return {"gusta": {}, "comentarios": {}, "mios": set(), "guardadas": set()}
 
     gusta = dict(
         db.query(Me_gusta_publicacion.publicacion_id, func.count())
@@ -244,7 +249,25 @@ def _contadores(db: Session, ids: list[int], mascota_activa: Optional[int]) -> d
             .all()
         }
 
-    return {"gusta": gusta, "comentarios": comentarios, "mios": mios}
+    guardadas = set()
+
+    if usuario_id is not None:
+        guardadas = {
+            fila[0]
+            for fila in db.query(Publicacion_guardada.publicacion_id)
+            .filter(
+                Publicacion_guardada.usuario_id == usuario_id,
+                Publicacion_guardada.publicacion_id.in_(ids),
+            )
+            .all()
+        }
+
+    return {
+        "gusta": gusta,
+        "comentarios": comentarios,
+        "mios": mios,
+        "guardadas": guardadas,
+    }
 
 
 def _originales(db: Session, ids: list[int]) -> dict[int, dict]:
@@ -295,7 +318,7 @@ def _como_publicacion(fila, contadores: dict, originales: dict) -> dict:
         "likes": contadores["gusta"].get(publicacion.id, 0),
         "comentarios": contadores["comentarios"].get(publicacion.id, 0),
         "meGusta": publicacion.id in contadores["mios"],
-        "guardado": False,
+        "guardado": publicacion.id in contadores["guardadas"],
         "editada": bool(
             publicacion.actualizado_en
             and publicacion.creado_en
@@ -305,9 +328,14 @@ def _como_publicacion(fila, contadores: dict, originales: dict) -> dict:
     }
 
 
-def _armar(db: Session, filas: list, mascota_activa: Optional[int]) -> list[dict]:
+def _armar(
+    db: Session,
+    filas: list,
+    mascota_activa: Optional[int],
+    usuario_id: Optional[int] = None,
+) -> list[dict]:
     ids = [fila[0].id for fila in filas]
-    contadores = _contadores(db, ids, mascota_activa)
+    contadores = _contadores(db, ids, mascota_activa, usuario_id)
     originales = _originales(
         db, [fila[0].publicacion_origen_id for fila in filas if fila[0].publicacion_origen_id]
     )
@@ -321,6 +349,7 @@ def feed(
     cursor: Optional[str] = None,
     limite: int = LIMITE_POR_DEFECTO,
     solo_seguidos: bool = False,
+    usuario_id: Optional[int] = None,
 ) -> dict:
     """Lo mío y lo de las mascotas que sigo, de más nuevo a más viejo.
 
@@ -367,7 +396,7 @@ def feed(
             ultima.creado_en, ultima.id
         )
 
-    armadas = _armar(db, pagina, mascota_activa)
+    armadas = _armar(db, pagina, mascota_activa, usuario_id)
     filtros = filtros_del_visor(db, mascota_activa)
     visibles = [
         publicacion
@@ -422,6 +451,7 @@ def publicaciones_de_mascota(
     mascota_id: int,
     viewer_mascota_id: Optional[int] = None,
     limite: int = 12,
+    usuario_id: Optional[int] = None,
 ) -> list[dict]:
     """La rejilla del perfil, con la misma tarjeta que el feed."""
 
@@ -435,10 +465,15 @@ def publicaciones_de_mascota(
         .all()
     )
 
-    return _armar(db, filas, viewer_mascota_id)
+    return _armar(db, filas, viewer_mascota_id, usuario_id)
 
 
-def detalle(db: Session, publi_id: int, mascota_activa: Optional[int]) -> dict:
+def detalle(
+    db: Session,
+    publi_id: int,
+    mascota_activa: Optional[int],
+    usuario_id: Optional[int] = None,
+) -> dict:
     """Una publicación con sus comentarios; 404 si no existe o no se puede ver."""
 
     fila = (
@@ -459,7 +494,7 @@ def detalle(db: Session, publi_id: int, mascota_activa: Optional[int]) -> dict:
             detail="Esta publicación pertenece a un perfil privado.",
         )
 
-    publicacion = _armar(db, [fila], mascota_activa)[0]
+    publicacion = _armar(db, [fila], mascota_activa, usuario_id)[0]
 
     return {
         "publicacion": publicacion,
@@ -798,3 +833,180 @@ async def con_medios(oodb: ClienteOodb, publicaciones: list[dict]) -> bool:
             ]
 
     return degradado
+
+
+def alternar_guardado(db: Session, publi_id: int, usuario_id: int) -> dict:
+    """Guarda o quita de guardados la publicación, y dice cómo quedó.
+
+    `PUBLICACION_GUARDADA` se identifica por la pareja (cuenta, publicación),
+    así que repetir la operación no duplica nada: alterna.
+    """
+
+    viva = (
+        db.query(Publicacion.id)
+        .filter(Publicacion.id == publi_id, Publicacion.eliminado_en.is_(None))
+        .first()
+    )
+
+    if not viva:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="La publicación no existe o fue eliminada.",
+        )
+
+    guardada = (
+        db.query(Publicacion_guardada)
+        .filter(
+            Publicacion_guardada.usuario_id == usuario_id,
+            Publicacion_guardada.publicacion_id == publi_id,
+        )
+        .first()
+    )
+
+    if guardada:
+        db.delete(guardada)
+        db.commit()
+        return {"guardado": False, "publicacion_id": publi_id}
+
+    db.add(Publicacion_guardada(usuario_id=usuario_id, publicacion_id=publi_id))
+    db.commit()
+
+    return {"guardado": True, "publicacion_id": publi_id}
+
+
+def comentario_creado(db: Session, comentario_id: int) -> dict:
+    """El comentario recién creado, con la misma forma que la lista.
+
+    La alta devolvía la fila cruda y la pantalla pintaba el comentario con la
+    forma del contrato: sin autor, el render reventaba. Se lee la fila con su
+    mascota y su perfil y se traduce igual que el resto del hilo.
+    """
+
+    fila = (
+        db.query(Comentario, Mascota, MascotaPerfil.foto_perfil_url)
+        .join(Mascota, Comentario.mascota_id == Mascota.id)
+        .outerjoin(MascotaPerfil, MascotaPerfil.mascota_id == Mascota.id)
+        .filter(Comentario.id == comentario_id)
+        .first()
+    )
+
+    if not fila:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="El comentario no existe.",
+        )
+
+    comentario, mascota, avatar = fila
+
+    return _comentario_del_contrato(
+        {
+            "id": comentario.id,
+            "comentario_padre_id": comentario.comentario_padre_id,
+            "texto": comentario.texto,
+            "fijado": bool(comentario.fijado_en),
+            "eliminado": comentario.eliminado_en is not None,
+            "editado": bool(
+                comentario.actualizado_en
+                and comentario.creado_en
+                and comentario.actualizado_en > comentario.creado_en
+            ),
+            "creado_en": comentario.creado_en,
+            "autor": {
+                "id": mascota.id,
+                "nombre": mascota.nombre,
+                "nombre_usuario": mascota.nombre_usuario,
+                "foto_perfil_url": avatar,
+                "verificada": bool(mascota.verificada),
+            },
+        }
+    )
+
+
+CATEGORIAS_REPORTE = (
+    "SPAM",
+    "ACOSO",
+    "CONTENIDO_INAPROPIADO",
+    "VIOLENCIA",
+    "SUPLANTACION",
+    "DERECHOS_AUTOR",
+    "OTRO",
+)
+
+
+def reportar_publicacion(
+    db: Session,
+    publi_id: int,
+    reportante_id: int,
+    categoria: str,
+    detalle: Optional[str] = None,
+) -> dict:
+    """Reporta una publicación. Un segundo reporte abierto del mismo caso da 409."""
+
+    limpia = (categoria or "").strip().upper()
+
+    if limpia not in CATEGORIAS_REPORTE:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="Esa categoría de reporte no existe.",
+        )
+
+    fila = (
+        db.query(Publicacion.mascota_id)
+        .filter(Publicacion.id == publi_id, Publicacion.eliminado_en.is_(None))
+        .first()
+    )
+
+    if not fila:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="La publicación no existe o fue eliminada.",
+        )
+
+    if fila[0] == reportante_id:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="No puedes reportar tu propia publicación.",
+        )
+
+    abierto = db.execute(
+        text(
+            """
+            SELECT id FROM REPORTE
+             WHERE reportado_por_mascota_id = :reportante
+               AND publicacion_id = :publicacion
+               AND estado IN ('PENDIENTE', 'EN_REVISION')
+             LIMIT 1
+            """
+        ),
+        {"reportante": reportante_id, "publicacion": publi_id},
+    ).fetchone()
+
+    if abierto:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail=f"Ya reportaste esta publicación; el reporte #{abierto[0]} sigue abierto.",
+        )
+
+    db.execute(
+        text(
+            """
+            INSERT INTO REPORTE
+                (reportado_por_mascota_id, categoria, publicacion_id, detalle, estado)
+            VALUES (:reportante, :categoria, :publicacion, :detalle, 'PENDIENTE')
+            """
+        ),
+        {
+            "reportante": reportante_id,
+            "categoria": limpia,
+            "publicacion": publi_id,
+            "detalle": (detalle or "").strip() or None,
+        },
+    )
+    db.commit()
+
+    return {
+        "reporte": True,
+        "publicacion_id": publi_id,
+        "categoria": limpia,
+        "mensaje": "Recibimos tu reporte. El equipo de moderación lo revisará.",
+    }

@@ -161,15 +161,9 @@ class Seguimiento_Servicio:
 
         solicitud.estado = "ACEPTADO"
 
-        notificacion = Notificacion(
-            destinatario_id = seguido_id,
-            actor_id        = seguidor_id,
-            tipo            = "SEGUIMIENTO",
-            creado_en       = datetime.now(),
-        )
-
-        db.add(notificacion)
-
+        # La solicitud pendiente ya avisó a la dueña con SOLICITUD_SEGUIMIENTO.
+        # Volver a crear aquí un aviso SEGUIMIENTO con el mismo actor y el mismo
+        # destinatario producía dos avisos idénticos en la bandeja.
         db.flush()
 
         return solicitud

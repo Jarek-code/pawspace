@@ -152,7 +152,12 @@ def _relacion(db: Session, mascota_id: int, viewer: Optional[int]) -> dict:
     }
 
 
-def ficha(db: Session, mascota: Mascota, viewer: Optional[int]) -> dict:
+def ficha(
+    db: Session,
+    mascota: Mascota,
+    viewer: Optional[int],
+    usuario_id: Optional[int] = None,
+) -> dict:
     """El perfil como lo pinta la interfaz, con lo que el visitante puede ver."""
 
     perfil = (
@@ -208,7 +213,7 @@ def ficha(db: Session, mascota: Mascota, viewer: Optional[int]) -> dict:
         "bloqueado": relacion["bloqueado"],
         "contenidoBloqueado": oculto,
         "publicaciones": [] if oculto else feed_servicio.publicaciones_de_mascota(
-            db, mascota.id, viewer
+            db, mascota.id, viewer, usuario_id=usuario_id
         ),
         "sugerencias": [] if oculto else _sugerencias(db, mascota.id, viewer),
     }

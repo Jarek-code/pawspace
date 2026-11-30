@@ -157,16 +157,22 @@ class Comentario_Servicio:
         db.add(nuevo_comentario)
         db.flush()
 
+        # El aviso es derivado: si falla, el comentario se publica igual. Va en
+        # un punto de guardado propio para que su error no aborte la transacción.
         if mascota_autor_pub.id != mascota_id:
-            db.add(
-                Notificacion(
-                    destinatario_id = mascota_autor_pub.id,
-                    actor_id= mascota_id,
-                    tipo="COMENTARIO",
-                    publicacion_id=publicacion_id,
-                    comentario_id=nuevo_comentario.id,
-                )
-            )
+            try:
+                with db.begin_nested():
+                    db.add(
+                        Notificacion(
+                            destinatario_id=mascota_autor_pub.id,
+                            actor_id=mascota_id,
+                            tipo="COMENTARIO",
+                            publicacion_id=publicacion_id,
+                            comentario_id=nuevo_comentario.id,
+                        )
+                    )
+            except Exception as error:  # el aviso no rompe el alta
+                print(f"[comentario] aviso no escrito: {error}", flush=True)
         
         if(
             comentario_padre is not None
@@ -174,15 +180,19 @@ class Comentario_Servicio:
             and comentario_padre.mascota_id != mascota_autor_pub.id
         ):
 
-            db.add(
-                Notificacion(
-                    destinatario_id = comentario_padre.mascota_id,
-                    actor_id= mascota_id,
-                    tipo="RESPUESTA",
-                    publicacion_id=publicacion_id,
-                    comentario_id= nuevo_comentario.id
-                )
-            )
+            try:
+                with db.begin_nested():
+                    db.add(
+                        Notificacion(
+                            destinatario_id=comentario_padre.mascota_id,
+                            actor_id=mascota_id,
+                            tipo="RESPUESTA",
+                            publicacion_id=publicacion_id,
+                            comentario_id=nuevo_comentario.id,
+                        )
+                    )
+            except Exception as error:  # idem: el aviso es derivado
+                print(f"[comentario] aviso de respuesta no escrito: {error}", flush=True)
 
         return nuevo_comentario
 

@@ -28,6 +28,23 @@ class publicacion_crear(BaseModel):
 
     media: List[AdjuntoEntrada] = Field(default_factory=list)
 
+    @field_validator("media", mode="before")
+
+    @classmethod
+
+    def media_nula_es_lista(cls, valor):
+        """Un `media: null` es «sin adjuntos».
+
+        El compositor mandaba null cuando no había foto y el esquema esperaba una
+        lista: la respuesta era 422 con «Input should be a valid list». Se acepta
+        el nulo para no romper a un cliente que todavía lo envíe así.
+        """
+
+        if valor is None:
+            return []
+
+        return valor
+
     @field_validator("texto")
 
     @classmethod

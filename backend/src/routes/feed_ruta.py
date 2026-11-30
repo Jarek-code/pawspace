@@ -16,6 +16,7 @@ from src.controllers.comentario_controlador import Comentario_Controlador
 from src.controllers.publicacion_controlador import Controlador_Publicacion
 from src.middleware.chequea_medio import (
     dame_mascota_ahorita,
+    dame_usuario_ahorita,
     pasen_contexto_opcional,
 )
 from src.models.scheme_comentario import AdjuntoComentario, comentario_crear
@@ -89,6 +90,7 @@ async def ver_feed(
         cursor=cursor,
         limite=limite,
         solo_seguidos=solo_seguidos,
+        usuario_id=contexto["usuario_id"],
     )
     degradado = await feed_servicio.con_medios(oodb, datos["publicaciones"])
 
@@ -113,7 +115,10 @@ async def crear_publicacion(
     )
 
     detalle = feed_servicio.detalle(
-        db=db, publi_id=creada["id"], mascota_activa=contexto["mascota_id"]
+        db=db,
+        publi_id=creada["id"],
+        mascota_activa=contexto["mascota_id"],
+        usuario_id=contexto["usuario_id"],
     )
     await feed_servicio.con_medios(oodb, [detalle["publicacion"]])
 
@@ -133,6 +138,7 @@ async def ver_publicacion(
         db=db,
         publi_id=publi_id,
         mascota_activa=(contexto or {}).get("mascota_id"),
+        usuario_id=(contexto or {}).get("usuario_id"),
     )
     await feed_servicio.con_medios(oodb, [datos["publicacion"]])
     await feed_servicio.con_medios_comentarios(oodb, datos["comentarios"])
@@ -164,19 +170,51 @@ async def comentar(
         oodb=oodb,
     )
 
+    comentario = feed_servicio.comentario_creado(db, creado["id"])
+    comentario["media"] = creado["adjuntos"]
+
     return {
-        "comentario": {
-            "id": creado["id"],
-            "publicacion_id": creado["publicacion_id"],
-            "comentario_padre_id": creado["comentario_padre_id"],
-            "texto": creado["texto"],
-            "media": creado["adjuntos"],
-            "creadoEn": creado["creado_en"].isoformat() if creado["creado_en"] else None,
-        },
+        "comentario": comentario,
         "comentarios": feed_servicio.contar_comentarios(db, publi_id),
         "aviso": creado["aviso"],
         "mensaje": creado["mensaje"],
     }
+
+
+@router.post("/{publi_id}/guardar")
+def guardar_publicacion(
+    publi_id: int,
+    db: Session = Depends(get_db),
+    quien: int = Depends(dame_usuario_ahorita),
+) -> dict:
+    """Alterna el guardado de la publicación para la cuenta que la mira."""
+
+    return feed_servicio.alternar_guardado(db, publi_id, quien)
+
+
+class ReportePublicacion(BaseModel):
+    """Motivo con el que se reporta una publicación."""
+
+    categoria: str = Field("OTRO", max_length=40)
+    detalle: Optional[str] = Field(None, max_length=2000)
+
+
+@router.post("/{publi_id}/reportar", status_code=status.HTTP_201_CREATED)
+def reportar_publicacion(
+    publi_id: int,
+    datos: ReportePublicacion = Body(...),
+    db: Session = Depends(get_db),
+    contexto: dict = Depends(dame_mascota_ahorita),
+) -> dict:
+    """Levanta un reporte de moderación sobre la publicación."""
+
+    return feed_servicio.reportar_publicacion(
+        db=db,
+        publi_id=publi_id,
+        reportante_id=contexto["mascota_id"],
+        categoria=datos.categoria,
+        detalle=datos.detalle,
+    )
 
 
 @router.post("/{publi_id}/me-gusta")
@@ -249,7 +287,10 @@ async def republicar(
     )
 
     detalle = feed_servicio.detalle(
-        db=db, publi_id=creada["id"], mascota_activa=contexto["mascota_id"]
+        db=db,
+        publi_id=creada["id"],
+        mascota_activa=contexto["mascota_id"],
+        usuario_id=contexto["usuario_id"],
     )
     await feed_servicio.con_medios(oodb, [detalle["publicacion"]])
 

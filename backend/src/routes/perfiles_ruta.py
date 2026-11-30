@@ -40,7 +40,9 @@ async def ver_mi_perfil(
     from src.models.MASCOTA import Mascota
 
     mascota = db.query(Mascota).filter(Mascota.id == contexto["mascota_id"]).first()
-    datos = perfil_servicio.ficha(db, mascota, contexto["mascota_id"])
+    datos = perfil_servicio.ficha(
+        db, mascota, contexto["mascota_id"], usuario_id=contexto["usuario_id"]
+    )
     await feed_servicio.con_medios(oodb, datos["publicaciones"])
 
     return datos
@@ -77,7 +79,12 @@ async def ver_perfil(
     """Ficha de otra mascota. Un perfil privado se abre sólo a quien lo sigue."""
 
     mascota = perfil_servicio.por_handle(db, _limpia(handle))
-    datos = perfil_servicio.ficha(db, mascota, (contexto or {}).get("mascota_id"))
+    datos = perfil_servicio.ficha(
+        db,
+        mascota,
+        (contexto or {}).get("mascota_id"),
+        usuario_id=(contexto or {}).get("usuario_id"),
+    )
     await feed_servicio.con_medios(oodb, datos["publicaciones"])
 
     return datos

@@ -68,8 +68,9 @@ class Comentario_Controlador:
         except HTTPException:
             db.rollback()
             raise
-        except IntegrityError:
+        except IntegrityError as error:
             db.rollback()
+            print(f"[comentario] integridad: {error}", flush=True)
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail="Error de integridad: verifica que la publicación y el comentario padre existan.",

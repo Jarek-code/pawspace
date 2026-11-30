@@ -33,6 +33,15 @@ class HistoriaCrear(BaseModel):
     permite_respuestas: bool = True
     media: List[AdjuntoHistoria] = Field(default_factory=list)
 
+    @field_validator("media", mode="before")
+
+    @classmethod
+
+    def media_nula_es_lista(cls, valor):
+        """Un `media: null` es «sin adjuntos»; la historia se valida después."""
+
+        return [] if valor is None else valor
+
     @field_validator("texto")
 
     @classmethod
