@@ -305,8 +305,18 @@ def actualizar(
 
         mascota.nombre_usuario = handle
 
-    if datos.especie_id is not None:
-        existe = db.query(Especie.id).filter(Especie.id == datos.especie_id).first()
+    if datos.especie_id is not None or (datos.especie or "").strip():
+        from src.services import catalogo_servicio
+
+        especie_id = catalogo_servicio.resolver_especie(
+            db, datos.especie_id, datos.especie
+        )
+
+        existe = (
+            db.query(Especie.id).filter(Especie.id == especie_id).first()
+            if especie_id
+            else None
+        )
 
         if not existe:
             raise HTTPException(
@@ -314,18 +324,25 @@ def actualizar(
                 detail="Esa especie no está en el catálogo.",
             )
 
-        mascota.especie_id = datos.especie_id
+        mascota.especie_id = especie_id
 
-    if datos.raza_id is not None:
-        raza = db.query(Raza.id).filter(Raza.id == datos.raza_id).first()
+    if datos.raza_id is not None or datos.raza is not None:
+        from src.services import catalogo_servicio
 
-        if not raza:
-            raise HTTPException(
-                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
-                detail="Esa raza no está en el catálogo.",
-            )
+        raza_id = catalogo_servicio.resolver_raza(
+            db, mascota.especie_id, datos.raza_id, datos.raza
+        )
 
-        mascota.raza_id = datos.raza_id
+        if raza_id is not None:
+            raza = db.query(Raza.id).filter(Raza.id == raza_id).first()
+
+            if not raza:
+                raise HTTPException(
+                    status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                    detail="Esa raza no está en el catálogo.",
+                )
+
+            mascota.raza_id = raza_id
 
     if datos.sexo is not None:
         mascota.sexo = datos.sexo or None

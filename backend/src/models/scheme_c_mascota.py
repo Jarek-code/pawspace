@@ -1,4 +1,4 @@
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, Field, field_validator, model_validator
 from typing import Optional
 from datetime import date
 
@@ -8,7 +8,13 @@ class MascotaCrear(BaseModel):
 
     nombre_usuario: str = Field(..., min_length = 2, max_length = 50)
 
-    especie_id : int = Field(..., gt = 0)
+    # La especie llega por id o por nombre; el nombre permite escribir una que
+    # todavía no esté en el catálogo (ajolote, gallo bantam…).
+    especie_id : Optional[int] = Field(None, gt = 0)
+
+    especie: Optional[str] = Field(None, max_length = 100)
+
+    raza: Optional[str] = Field(None, max_length = 100)
 
     biografia : Optional[str] = Field(None, max_length = 1000)
 
@@ -41,3 +47,12 @@ class MascotaCrear(BaseModel):
     fecha_nacimiento: Optional[date] = None
     
     es_privado: bool = False
+
+    @model_validator(mode="after")
+    def exigir_especie(self):
+        """La mascota necesita especie: por identificador o por nombre."""
+
+        if self.especie_id or (self.especie or "").strip():
+            return self
+
+        raise ValueError("Elige o escribe la especie de la mascota.")

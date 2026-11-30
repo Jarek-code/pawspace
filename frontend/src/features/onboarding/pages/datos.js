@@ -49,18 +49,20 @@ export function createPage({ router } = {}) {
   });
 
   const breedOptions = breedsForSpecies(draft.especie || '');
-  const breedCombobox = breedOptions.length
-    ? createCombobox({
-        id: 'raza',
-        label: 'Raza',
-        placeholder: 'Busca una raza',
-        options: breedOptions,
-        value: draft.raza || '',
-        emptyText: 'Sin razas para esta especie.',
-        optional: true,
-        toggleLabel: 'Mostrar razas',
-      })
-    : null;
+  // La raza se puede escribir: si no está en la lista, se crea al guardar la
+  // mascota. Antes sólo se elegía del catálogo y una raza nueva —«pug-tzu»,
+  // «gallo bantam»— no tenía por dónde entrar.
+  const breedCombobox = createCombobox({
+    id: 'raza',
+    label: 'Raza',
+    placeholder: 'Busca una raza o escríbela',
+    options: breedOptions,
+    value: draft.raza || '',
+    emptyText: 'No está en el catálogo: se agrega al guardar.',
+    optional: true,
+    allowCustom: true,
+    toggleLabel: 'Mostrar razas',
+  });
 
   const sexField = createSelectField({
     name: 'sexo',
@@ -137,7 +139,7 @@ export function createPage({ router } = {}) {
         saveDraft({
           nombre,
           usuario,
-          raza: breedCombobox ? breedCombobox.getValue() : '',
+          raza: breedCombobox.getValue(),
           sexo: sexField.getValue(),
           fechaNacimiento: birthField.getValue(),
         });
@@ -147,7 +149,7 @@ export function createPage({ router } = {}) {
     },
     nameField.element,
     usernameField.element,
-    breedCombobox ? breedCombobox.element : null,
+    breedCombobox.element,
     sexField.element,
     birthField.element,
     h('div', { class: 'ps-onboarding__actions' }, next.element),

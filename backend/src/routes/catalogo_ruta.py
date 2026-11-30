@@ -104,6 +104,7 @@ def agregar_especie(
             "id": especie.id,
             "nombre": especie.nombre,
             "raza": raza_creada.nombre if raza_creada else None,
+            "raza_id": raza_creada.id if raza_creada else None,
             "creada": existente is None,
         }
     }

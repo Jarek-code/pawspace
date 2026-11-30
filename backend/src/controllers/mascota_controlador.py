@@ -8,6 +8,18 @@ class Mascota_Controlador:
     @staticmethod
     def crear_mascota(mascota: MascotaCrear, usuario_id:int, db: Session):
 
+        # La especie y la raza pueden llegar por nombre, que es lo que escribe
+        # la persona cuando no están en el catálogo: se resuelven antes de
+        # validar, creando la fila si hace falta.
+        from src.services import catalogo_servicio
+
+        mascota.especie_id = catalogo_servicio.resolver_especie(
+            db, mascota.especie_id, mascota.especie
+        )
+        mascota.raza_id = catalogo_servicio.resolver_raza(
+            db, mascota.especie_id, mascota.raza_id, mascota.raza
+        )
+
         Mascota_Servicio.validar_raza_especie(db, mascota.especie_id, mascota.raza_id)
 
         try:

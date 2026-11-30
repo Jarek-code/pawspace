@@ -64,7 +64,8 @@ export function createPage({ router } = {}) {
       try {
         const creada = await addSpecies({ nombre, raza: razaNueva.input.value.trim() || null });
         selected = { value: creada.nombre, title: creada.nombre };
-        saveDraft({ especie: creada.nombre });
+        // La raza escrita aquí viaja con el borrador: es la de la mascota.
+        saveDraft({ especie: creada.nombre, raza: creada.raza || '' });
         next.setDisabled(false);
         aviso.textContent = `Agregamos ${creada.nombre}. Pulsa Continuar.`;
       } catch {

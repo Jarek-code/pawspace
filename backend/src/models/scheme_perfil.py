@@ -16,6 +16,10 @@ class PerfilActualizar(BaseModel):
     bio: Optional[str] = Field(None, max_length=1000)
     especie_id: Optional[int] = Field(None, gt=0)
     raza_id: Optional[int] = Field(None, gt=0)
+    # La especie y la raza también viajan por nombre: si no están en el catálogo
+    # se crean al guardar, sin pasar por moderación.
+    especie: Optional[str] = Field(None, max_length=100)
+    raza: Optional[str] = Field(None, max_length=100)
     sexo: Optional[str] = Field(None, max_length=20)
 
     @field_validator("sexo")

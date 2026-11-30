@@ -397,21 +397,14 @@ export function getCurrentPet() {
  * la ficha local se sincroniza y se guarda el id del servidor.
  */
 export async function syncPet(pet, email = currentSession().email) {
-  const catalogo = await fetch('/api/especies').then((r) => r.json()).catch(() => null);
-  const especies = catalogo?.especies || [];
-  const buscada = String(pet.especie || '').toLowerCase();
-  const especie = especies.find((e) => e.nombre.toLowerCase() === buscada);
-  const raza = especie?.razas?.find(
-    (nombre) => nombre.toLowerCase() === String(pet.raza || '').toLowerCase(),
-  );
-
   const creada = await post('/mascotas', {
     nombre: pet.nombre,
     nombre_usuario: pet.usuario,
-    // Si la especie no está en el catálogo, se toma la primera: la ficha real
-    // puede corregirse en el perfil sin bloquear el onboarding.
-    especie_id: especie?.id ?? especies[0]?.id ?? 1,
-    raza_id: null,
+    // La especie y la raza viajan por su nombre: si no están en el catálogo, el
+    // backend las crea. Antes se buscaba la especie en el catálogo, se mandaba
+    // la primera cuando no aparecía y la raza se descartaba.
+    especie: pet.especie || null,
+    raza: pet.raza || null,
     sexo: pet.sexo || null,
     fecha_nacimiento: pet.fechaNacimiento || null,
     biografia: pet.bio || null,
@@ -431,7 +424,7 @@ export async function syncPet(pet, email = currentSession().email) {
   const sincronizada = {
     ...pet,
     id: idServidor,
-    raza: raza || pet.raza,
+    raza: creada.mascota.raza ?? pet.raza,
     especie: creada.mascota.especie || pet.especie,
   };
 

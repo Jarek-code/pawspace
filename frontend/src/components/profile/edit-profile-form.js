@@ -2,6 +2,7 @@ import { createAlert } from '@/components/primitives/alert.js';
 import { createAvatar } from '@/components/primitives/avatar.js';
 import { subirImagen } from '@/services/attachments.js';
 import { createButton } from '@/components/primitives/button.js';
+import { createCombobox } from '@/components/primitives/combobox.js';
 import { createDropzone } from '@/components/primitives/dropzone.js';
 import {
   createField,
@@ -67,41 +68,36 @@ export function createEditProfileForm({
     (value) => ({ value, label: value }),
   );
 
-  const especieField = createSelectField({
-    name: 'especie',
+  // La especie también se puede escribir: el backend la crea si no existe.
+  const especieField = createCombobox({
+    id: 'especie',
     label: 'Especie',
-    value: profile.especie,
+    placeholder: 'Busca una especie o escríbela',
     options: speciesOptions,
-    placeholder: 'Elige una especie',
-    required: true,
-    requiredMark: true,
+    value: profile.especie || '',
+    emptyText: 'No está en el catálogo: se agrega al guardar.',
+    allowCustom: true,
+    toggleLabel: 'Mostrar especies',
   });
 
-  const razaField = createSelectField({
-    name: 'raza',
+  const razaField = createCombobox({
+    id: 'raza',
     label: 'Raza',
-    value: profile.raza,
-    options: [],
-    placeholder: 'Sin raza',
+    placeholder: 'Busca una raza o escríbela',
+    options: breedsForSpecies(profile.especie || ''),
+    value: profile.raza || '',
+    emptyText: 'No está en el catálogo: se agrega al guardar.',
     optional: true,
+    allowCustom: true,
+    toggleLabel: 'Mostrar razas',
   });
 
   function syncBreeds(species, current = '') {
-    const breeds = breedsForSpecies(species);
-
-    if (current && !breeds.some((item) => item.value === current)) {
-      breeds.unshift({ value: current, label: current });
-    }
-
-    razaField.select.replaceChildren(
-      h('option', { value: '', text: 'Sin raza' }),
-      ...breeds.map((item) => h('option', { value: item.value, text: item.label })),
-    );
-    razaField.select.value = current;
+    razaField.setValue(current);
   }
 
   syncBreeds(profile.especie, profile.raza);
-  especieField.select.addEventListener('change', () => syncBreeds(especieField.getValue(), ''));
+  especieField.input.addEventListener('input', () => syncBreeds(especieField.getValue(), ''));
 
   const sexoField = createSelectField({
     name: 'sexo',
@@ -176,8 +172,8 @@ export function createEditProfileForm({
   nombreField.input.addEventListener('input', () => emitPreview());
   usuarioField.input.addEventListener('input', () => emitPreview());
   bioField.input.addEventListener('input', () => emitPreview());
-  especieField.select.addEventListener('change', () => emitPreview());
-  razaField.select.addEventListener('change', () => emitPreview());
+  especieField.input.addEventListener('input', () => emitPreview());
+  razaField.input.addEventListener('input', () => emitPreview());
   birthField.input.addEventListener('change', () => emitPreview());
 
   const form = h(

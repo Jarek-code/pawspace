@@ -5,8 +5,9 @@ let comboboxCounter = 0;
 
 /**
  * CMP-16 — Combobox.
- * Búsqueda dentro de una lista cerrada. La persona elige del catálogo; no
- * escribe especies libres.
+ * Búsqueda dentro de una lista. Por defecto la persona elige de la lista; con
+ * `allowCustom` lo que escribe vale aunque no esté, que es lo que hace falta
+ * para una especie o una raza que todavía no existe en el catálogo.
  */
 export function createCombobox({
   id = '',
@@ -17,6 +18,7 @@ export function createCombobox({
   emptyText = 'Sin resultados.',
   optional = false,
   toggleLabel = 'Mostrar opciones',
+  allowCustom = false,
   onChange = null,
 } = {}) {
   comboboxCounter += 1;
@@ -183,6 +185,19 @@ export function createCombobox({
       : options;
     activeIndex = -1;
     openList();
+
+    if (allowCustom) {
+      // Lo escrito es la selección cuando no coincide con ninguna opción.
+      const exacta = options.find((option) => option.label.toLowerCase() === query);
+      const escrito = input.value.trim();
+      selectedValue = exacta ? exacta.value : escrito;
+
+      if (onChange) {
+        onChange(exacta || (escrito ? { value: escrito, label: escrito, custom: true } : null));
+      }
+
+      return;
+    }
 
     if (selectedValue && input.value !== selectedLabel()) {
       selectedValue = '';
