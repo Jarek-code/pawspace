@@ -140,6 +140,9 @@ services:
       OODB_TIEMPO_MAX: ${OODB_TIEMPO_MAX:-2.0}
       # Dirección con la que se anuncian los archivos al navegador.
       PUBLIC_URL: ${PUBLIC_URL:-http://localhost:8000}
+      # Mensajería instantánea: caché de la bandeja y bus de avisos. Sin
+      # REDIS_URL el backend sigue funcionando, sólo que sin caché ni SSE.
+      REDIS_URL: redis://:${REDIS_PASSWORD:-redispass}@redis:6379/0
     ports:
       - "8000:8000"
     depends_on:
@@ -149,6 +152,8 @@ services:
         condition: service_healthy
       oodb:
         condition: service_started
+      redis:
+        condition: service_healthy
     volumes:
       - ./backend/src:/app/src
       - ./backend/tests:/app/tests
@@ -208,6 +213,8 @@ services:
         condition: service_healthy
       oodb:
         condition: service_started
+      redis:
+        condition: service_healthy
     volumes:
       # Conexiones guardadas desde la interfaz, historial y archivos exportados.
       - dbgate_data:/root/.dbgate
@@ -276,6 +283,41 @@ services:
       timeout: 5s
       retries: 30
       start_period: 10s
+    networks:
+      - pawspace-net
+
+  # Mensajeria en memoria: cachea la bandeja y el hilo, y reparte los avisos de
+  # mensaje nuevo a las sesiones conectadas. Es estado efimero: si se pierde, se
+  # reconstruye desde MariaDB y nadie pierde un mensaje.
+  redis:
+    image: redis:7-alpine
+    container_name: pawspace-redis
+    restart: unless-stopped
+    command:
+      - redis-server
+      - --requirepass
+      - ${REDIS_PASSWORD:-redispass}
+      - --appendonly
+      - "no"
+      - --maxmemory
+      - 256mb
+      - --maxmemory-policy
+      - allkeys-lru
+      # Comandos peligrosos fuera: la cache no necesita administrarse por red.
+      - --rename-command
+      - FLUSHALL
+      - ""
+      - --rename-command
+      - CONFIG
+      - ""
+    ports:
+      - "127.0.0.1:${REDIS_PORT:-6379}:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "-a", "${REDIS_PASSWORD:-redispass}", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+      start_period: 5s
     networks:
       - pawspace-net
 

@@ -18,6 +18,10 @@ class Settings(BaseSettings):
     # Base con la que se anuncian los archivos al frontend.
     PUBLIC_URL: str = "http://localhost:8000"
 
+    # Mensajeria instantanea. Sin REDIS_URL no hay cache ni avisos en vivo: el
+    # backend funciona igual, solo que cada lectura va a MariaDB.
+    REDIS_URL: str = ""
+
     #Conexion con mondongo_db
     MONGO_URL:str = ""
     MONGO_BD: str ="pawspace_logs"
