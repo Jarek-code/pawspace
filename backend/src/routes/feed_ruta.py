@@ -78,6 +78,11 @@ async def ver_feed(
     ),
     limite: int = Query(feed_servicio.LIMITE_POR_DEFECTO, ge=1, le=feed_servicio.LIMITE_MAXIMO),
     solo_seguidos: bool = Query(False, description="Deja fuera lo de la mascota activa."),
+    orden: str = Query(
+        "cronologico",
+        max_length=20,
+        description="cronologico (por fecha) o relevancia (lógica difusa, ventana de 7 días).",
+    ),
     db: Session = Depends(get_db),
     contexto: dict = Depends(dame_mascota_ahorita),
     oodb: ClienteOodb = Depends(cliente_oodb),
@@ -91,6 +96,7 @@ async def ver_feed(
         limite=limite,
         solo_seguidos=solo_seguidos,
         usuario_id=contexto["usuario_id"],
+        orden=orden,
     )
     degradado = await feed_servicio.con_medios(oodb, datos["publicaciones"])
 
@@ -306,7 +312,12 @@ def ver_sugerencias(
     db: Session = Depends(get_db),
     contexto: dict = Depends(dame_mascota_ahorita),
 ) -> dict:
-    """Mascotas públicas que la mascota activa todavía no sigue."""
+    """Mascotas públicas que la mascota activa todavía no sigue.
+
+    El orden lo decide el motor difuso: afinidad de especie y raza, actividad,
+    popularidad y trato previo. Cada ficha lleva su `relevancia` para que la
+    pantalla pueda explicar por qué está ahí.
+    """
 
     return feed_servicio.sugerencias(
         db=db, mascota_activa=contexto["mascota_id"], limite=limite

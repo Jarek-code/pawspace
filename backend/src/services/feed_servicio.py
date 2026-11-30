@@ -27,12 +27,17 @@ from src.models.PUBLICACION import Publicacion, Publicacion_guardada, Publicacio
 from src.models.SEGUIMIENTO import Bloqueo, Seguimiento
 from src.services.comentario_servicio import Comentario_Servicio
 from src.services.oodb import ClienteOodb, OodbError
+from src.services import recomendacion_servicio
 from src.services.publicacion_servicio import Publicacion_Servicio
 
 LIMITE_POR_DEFECTO = 15
 LIMITE_MAXIMO = 50
 # El hilo se pide completo para poder aplanarlo sin cortar respuestas.
 LIMITE_COMENTARIOS = 100
+# Ventana del orden por relevancia: lo que se recomienda es lo reciente.
+DIAS_RECOMENDACION = 7
+# Tope de candidatas que se puntúan en una petición de relevancia.
+MAXIMO_CANDIDATAS = recomendacion_servicio.MAXIMO_CANDIDATAS
 
 ESTADOS_QUE_VEN = ("ACEPTADO",)
 
@@ -350,15 +355,22 @@ def feed(
     limite: int = LIMITE_POR_DEFECTO,
     solo_seguidos: bool = False,
     usuario_id: Optional[int] = None,
+    orden: str = "cronologico",
 ) -> dict:
-    """Lo mío y lo de las mascotas que sigo, de más nuevo a más viejo.
+    """Lo mío y lo de las mascotas que sigo.
 
     Con `solo_seguidos` se deja fuera lo propio: es la pestaña «Siguiendo» del
     feed, frente a «Para ti», que incluye también lo que publica la mascota
     activa.
+
+    Con `orden="relevancia"` la página no es la más reciente sino la que el motor
+    difuso considera mejor, dentro de una ventana de días. En ese modo el cursor
+    cronológico no aplica: se devuelven las mejores del momento y `next_cursor`
+    llega en nulo.
     """
 
     limite = max(1, min(limite, LIMITE_MAXIMO))
+    por_relevancia = str(orden or "").strip().lower() in {"relevancia", "relevante", "para-ti"}
     autores = {*_autores_que_sigo(db, mascota_activa)}
 
     if not solo_seguidos:
@@ -373,20 +385,31 @@ def feed(
     if bloqueados:
         consulta = consulta.filter(~Publicacion.mascota_id.in_(bloqueados))
 
-    if cursor:
-        fecha, publi_id = Publicacion_Servicio.decodificar_cursor(cursor)
-        consulta = consulta.filter(
-            tuple_(Publicacion.creado_en, Publicacion.id) < (fecha, publi_id)
+    if por_relevancia:
+        # Ventana reciente: recomendar algo de hace un mes no aporta nada al
+        # feed del día. El cursor no se usa porque el orden no es cronológico.
+        desde = datetime.now() - timedelta(days=DIAS_RECOMENDACION)
+        consulta = consulta.filter(Publicacion.creado_en >= desde)
+        filas = (
+            consulta.order_by(Publicacion.creado_en.desc(), Publicacion.id.desc())
+            .limit(MAXIMO_CANDIDATAS)
+            .all()
+        )
+    else:
+        if cursor:
+            fecha, publi_id = Publicacion_Servicio.decodificar_cursor(cursor)
+            consulta = consulta.filter(
+                tuple_(Publicacion.creado_en, Publicacion.id) < (fecha, publi_id)
+            )
+
+        filas = (
+            consulta.order_by(Publicacion.creado_en.desc(), Publicacion.id.desc())
+            .limit(limite + 1)
+            .all()
         )
 
-    filas = (
-        consulta.order_by(Publicacion.creado_en.desc(), Publicacion.id.desc())
-        .limit(limite + 1)
-        .all()
-    )
-
-    hay_mas = len(filas) > limite
-    pagina = filas[:limite]
+    hay_mas = len(filas) > limite and not por_relevancia
+    pagina = filas if por_relevancia else filas[:limite]
 
     siguiente = None
 
@@ -404,6 +427,11 @@ def feed(
         if publicacion["mascota"]["id"] == mascota_activa
         or not _publicacion_filtrada(publicacion, filtros)
     ]
+
+    if por_relevancia:
+        visibles = recomendacion_servicio.puntuar_publicaciones(
+            db, visibles, mascota_activa, limite=limite
+        )
 
     return {
         "publicaciones": visibles,
@@ -682,9 +710,13 @@ def sugerencias(db: Session, mascota_activa: int, limite: int = 10) -> dict:
         if mascota.id not in excluir
     ]
 
-    candidatas.sort(key=lambda item: (-item["seguidores"], item["nombre"].lower()))
+    # El orden lo pone el motor difuso: afinidad, actividad, popularidad y trato
+    # previo. El número de seguidores sigue ahí como desempate y como dato de la
+    # ficha, pero deja de ser el único criterio.
+    senales = recomendacion_servicio.senales_mascotas(db, mascota_activa)
+    ordenadas = recomendacion_servicio.puntuar_mascotas(candidatas, senales)
 
-    return {"sugerencias": candidatas[:limite]}
+    return {"sugerencias": ordenadas[:limite]}
 
 
 def ficha_resumida(
