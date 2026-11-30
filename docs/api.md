@@ -11,9 +11,9 @@ Base: `http://localhost:8000/api`. Documentación interactiva: `/docs`.
 | | Rutas |
 |---|---|
 | Del contrato | 80 |
-| Funcionando hoy | 2 (`/usuarios/login`, `/usuarios/registro`) |
+| Funcionando hoy | 5 (`/usuarios/login`, `/usuarios/registro`, y `/mascotas` listar, crear y seleccionar) |
 | Existentes con otra ruta o forma | 21 (24 con `/`, `/health` y `/Usuarios`) |
-| Por implementar | 78 |
+| Por implementar | 75 |
 
 Las 21 rutas actuales **no se tiran**: buena parte de cada ruta nueva es llamar a lo que ya existe
 (`Publicacion_Servicio`, `Mascota_Servicio`, `Sesion_Servicio`, `ClienteOodb`) y a los
@@ -53,9 +53,9 @@ Reutiliza `Mascota_Servicio`, `MascotaSeleccion`, los modelos `Mascota`, `Mascot
 
 | Método | Ruta | Cuerpo | Respuesta | Estado |
 |---|---|---|---|---|
-| GET | `/mascotas` | — | `{mascotas:[{id, nombre, handle, especie, raza, sexo, fechaNacimiento, avatar, privacidad}]}` | falta |
-| POST | `/mascotas` | `{nombre, nombre_usuario, especie_id, raza_id?, sexo?, fecha_nacimiento?, biografia?, privacidad?}` | `{mascota}` | **hay** como `POST /mascota/Crear-Mascota` |
-| POST | `/mascotas/{id}/seleccionar` | — | `{mascota_activa:{id, nombre, handle}}` | **hay** |
+| GET | `/mascotas` | — | `{mascotas:[{id, nombre, usuario, handle, especie, raza, sexo, fechaNacimiento, bio, avatar, privacidad}]}` | **hay** |
+| POST | `/mascotas` | `{nombre, nombre_usuario, especie_id, raza_id?, sexo?, fecha_nacimiento?, biografia?, privacidad?}` | `{mascota}` | **hay** |
+| POST | `/mascotas/{id}/seleccionar` | — | `{mascota_activa:{id, nombre, nombre_usuario, handle}}` | **hay** |
 | GET | `/perfiles/mios` | — | `Perfil` propio + `sugerencias` | falta |
 | PATCH | `/perfiles/mios` | `{nombre?, usuario?, bio?, especie?, raza?, sexo?, fechaNacimiento?, privacidad?, portada?}` | `Perfil` | falta |
 | GET | `/perfiles/{handle}` | — | `Perfil` + `similares` | falta (reusa `verificar_acceso_muro`) |
