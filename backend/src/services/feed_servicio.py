@@ -21,7 +21,7 @@ from sqlalchemy.orm import Session
 
 from src.models.COMENTARIO import Comentario
 from src.models.HASHTAG import Hashtag, PublicacionHashtag
-from src.models.MASCOTA import Especie, Mascota, MascotaPerfil
+from src.models.MASCOTA import Especie, Mascota, MascotaPerfil, MascotaPreferencias
 from src.models.ME_GUSTA import Me_gusta_publicacion
 from src.models.PUBLICACION import Publicacion, Publicacion_texto
 from src.models.SEGUIMIENTO import Bloqueo, Seguimiento
@@ -66,6 +66,64 @@ def hace(fecha: Optional[datetime]) -> str:
 
 def _handle(nombre_usuario: str) -> str:
     return f"@{nombre_usuario}"
+
+
+def _sin_tildes(texto: str) -> str:
+    """Para comparar palabras sin que «café» y «cafe» se escapen."""
+
+    reemplazos = str.maketrans("áéíóúüñÁÉÍÓÚÜÑ", "aeiouunAEIOUUN")
+
+    return (texto or "").translate(reemplazos).lower()
+
+
+def filtros_del_visor(db: Session, mascota_id: Optional[int]) -> dict:
+    """Lo que la mascota activa decidió no ver, ya listo para comparar."""
+
+    if mascota_id is None:
+        return {"palabras": [], "sin_foto": False}
+
+    preferencias = (
+        db.query(MascotaPreferencias)
+        .filter(MascotaPreferencias.mascota_id == mascota_id)
+        .first()
+    )
+
+    if preferencias is None:
+        return {"palabras": [], "sin_foto": False}
+
+    palabras = preferencias.filtro_palabras or []
+
+    return {
+        "palabras": [
+            _sin_tildes(str(palabra).strip())
+            for palabra in (palabras if isinstance(palabras, list) else [])
+            if str(palabra).strip()
+        ],
+        "sin_foto": bool(preferencias.filtro_cuentas_sin_foto),
+    }
+
+
+def _publicacion_filtrada(publicacion: dict, filtros: dict) -> bool:
+    """`True` si la publicación cae por los filtros de quien mira.
+
+    Lo propio no se filtra: quien escribió la palabra la sigue viendo.
+    """
+
+    if filtros.get("sin_foto") and not publicacion["mascota"].get("avatar"):
+        return True
+
+    if not filtros.get("palabras"):
+        return False
+
+    texto = _sin_tildes(
+        " ".join(
+            parte
+            for parte in (publicacion.get("texto"), publicacion["mascota"].get("nombre"))
+            if parte
+        )
+    )
+
+    return any(palabra in texto for palabra in filtros["palabras"])
 
 
 def _autores_que_sigo(db: Session, mascota_id: int) -> list[int]:
@@ -252,10 +310,21 @@ def feed(
             ultima.creado_en, ultima.id
         )
 
+    armadas = _armar(db, pagina, mascota_activa)
+    filtros = filtros_del_visor(db, mascota_activa)
+    visibles = [
+        publicacion
+        for publicacion in armadas
+        if publicacion["mascota"]["id"] == mascota_activa
+        or not _publicacion_filtrada(publicacion, filtros)
+    ]
+
     return {
-        "publicaciones": _armar(db, pagina, mascota_activa),
+        "publicaciones": visibles,
         "next_cursor": siguiente,
         "has_more": hay_mas,
+        # Si los filtros recortan la página, el cliente puede pedir la siguiente.
+        "filtradas": len(armadas) - len(visibles),
     }
 
 
@@ -373,7 +442,20 @@ def comentarios(db: Session, publi_id: int, contexto: Optional[dict] = None) -> 
 
     recorrer(respuesta.get("comentarios") or [])
 
-    return planos
+    filtros = filtros_del_visor(db, (contexto or {}).get("mascota_id"))
+
+    if not filtros["palabras"]:
+        return planos
+
+    return [
+        comentario
+        for comentario in planos
+        if comentario["mascota"]["id"] == (contexto or {}).get("mascota_id")
+        or not any(
+            palabra in _sin_tildes(comentario.get("texto") or "")
+            for palabra in filtros["palabras"]
+        )
+    ]
 
 
 def contar_comentarios(db: Session, publi_id: int) -> int:
