@@ -345,7 +345,7 @@ function postList(posts, router) {
         post,
         onOpen: () => router.navigate(`/publicacion/${post.id}`),
         onLike: () => toggleLike(post.id),
-      }),
+      }).element,
     ),
   );
 }
