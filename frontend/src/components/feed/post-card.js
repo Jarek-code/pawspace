@@ -35,10 +35,11 @@ export function createPostCard({
           'aria-haspopup': 'dialog',
         },
         // Las opciones de la publicación son las de compartir: republicar,
-        // enviarla por mensaje o copiar el enlace.
+        // enviarla por mensaje o copiar el enlace. Si la pantalla no trae un
+        // menú propio, se abre ese diálogo: el botón nunca queda muerto.
         onClick: (event) => {
           event.stopPropagation();
-          onMenu?.(post);
+          (onMenu || onShare)?.(post);
         },
       },
       createIcon('more-horizontal', { size: 20 }),
@@ -127,7 +128,9 @@ export function createPostCard({
     icon: 'message-square',
     label: 'Comentarios',
     count: post.comentarios,
-    onClick: onComment,
+    // Sin manejador propio (buscador, por ejemplo) abre la publicación, que es
+    // donde se comenta.
+    onClick: onComment || (onOpen ? () => onOpen(post) : null),
   });
 
   const share = createAction({
