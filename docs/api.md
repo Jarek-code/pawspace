@@ -10,10 +10,10 @@ Base: `http://localhost:8000/api`. Documentación interactiva: `/docs`.
 
 | | Rutas |
 |---|---|
-| Del contrato | 80 |
-| Funcionando hoy | 15 (cuenta, mascotas y el bloque del feed completo) |
+| Del contrato | 84 |
+| Funcionando hoy | 18 (cuenta, mascotas, feed completo, ajustes de cuenta) |
 | Existentes con otra ruta o forma | 21 (24 con `/`, `/health` y `/Usuarios`) |
-| Por implementar | 65 |
+| Por implementar | 66 |
 
 Las 21 rutas actuales **no se tiran**: buena parte de cada ruta nueva es llamar a lo que ya existe
 (`Publicacion_Servicio`, `Mascota_Servicio`, `Sesion_Servicio`, `ClienteOodb`) y a los
@@ -210,8 +210,8 @@ Reutiliza `Sesion_Servicio` (`listar_actividades`, `cerrar_una`, `cerrada_todas`
 
 | Método | Ruta | Cuerpo | Respuesta | Estado |
 |---|---|---|---|---|
-| GET | `/ajustes` | — | `{cuenta, sesiones, privacidad, filtros, reportes, bloqueados}` | falta |
-| PATCH | `/ajustes/cuenta` | `{nombre?, email?, telefono?, ubicacion?, bio?, usuario?, avatar?}` | `{cuenta}` | falta |
+| GET | `/ajustes` | — | `{cuenta, sesiones, privacidad, filtros, reportes, bloqueados}` | **hay** |
+| PATCH | `/ajustes/cuenta` | `{nombre?, email?, telefono?, ubicacion?, bio?, usuario?, avatar?}` | `{cuenta}` | **hay** |
 | PATCH | `/ajustes/privacidad` | `{perfilPublico?, mostrarUbicacion?, mensajesDesconocidos?, compartirHistorias?}` | `{privacidad}` | falta |
 | PATCH | `/ajustes/seguridad` | `{ocultarComentariosOfensivos?, filtrarPalabrasClave?, ocultarCuentasSinFoto?}` | `{filtros}` | falta |
 | POST | `/ajustes/contrasena` | `{actual, nueva}` | `{mensaje}`; cierra las demás sesiones | falta |
@@ -235,6 +235,21 @@ Reutiliza `Sesion_Servicio` (`listar_actividades`, `cerrar_una`, `cerrada_todas`
                "estado": "EN_REVISION", "fecha": "…", "detalle": "…", "cronologia": []}],
  "bloqueados": [{"id": 3, "nombre": "Toby", "handle": "@toby", "avatar": null}]}
 ```
+
+## 8bis. Verificación de correo y legal
+
+Rutas nuevas del frontend (`aba2c00`). El registro ya no abre sesión: la cuenta nace sin verificar y
+el token de verdad lo emite la confirmación.
+
+| Método | Ruta | Cuerpo | Respuesta | Estado |
+|---|---|---|---|---|
+| POST | `/verificacion/reenviar` | `{email}` (sin auth) | `{mensaje, reenviado_en}`; 422 si el correo no tiene forma válida | falta |
+| POST | `/verificacion/cambiar-correo` | `{email_actual, email_nuevo}` (sin auth) | `{mensaje, email}`; 400 sin verificación pendiente | falta |
+| GET | `/verificacion/confirmar?token=` | — (sin auth) | `{nombre, email, verificado, token_acceso, token_tipo, sesion_id}`; 400 token inválido, 410 vencido | falta |
+| GET | `/legal/{documento}` | — (sin auth) | documento con `documento{slug,titulo,descripcion}` y `temas[]` anidados | falta (PostgreSQL, `seguridad/u4`) |
+
+Falta la tabla `CORREO_VERIFICACION` (usuario, token_hash, creado_en, expira_en, usado_en) y el envío
+de correo, que depende del servidor del dominio.
 
 ## 9. Centro de ayuda y soporte
 
