@@ -343,6 +343,11 @@ const router = createRouter({ routes, outlet, guards });
 // seleccionada en el servidor. Así la primera pantalla ya pide datos con
 // mascota activa y no aparece el error de «no pudimos cargar».
 const { hidratarMascotas, syncActivePet } = await import('@/services/pets.js');
+const { refreshAccount } = await import('@/services/auth.js');
+
+// El nombre, el handle y la foto de la persona viajan en la sesión: se piden
+// antes de arrancar para que el icono de cuenta los tenga desde el principio.
+await refreshAccount().catch(() => null);
 
 // Primero la lista del servidor, después la mascota activa: las pantallas leen
 // la lista del navegador, pero quien manda es la base.

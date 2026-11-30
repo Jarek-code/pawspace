@@ -9,17 +9,29 @@ import { showToast } from '@/components/primitives/toast.js';
 import { openShareDialog } from '@/components/feed/share-dialog.js';
 import { h } from '@/lib/dom.js';
 import { toggleLike } from '@/services/feed.js';
+import { getSession } from '@/lib/storage.js';
 import { toggleFollow } from '@/services/profiles.js';
 
 export function accountFromEmail(email) {
   const local = (email || '').split('@')[0] || 'cuenta';
-  const nombre = local
+  const derivado = local
     .split(/[._-]+/)
     .filter(Boolean)
     .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
     .join(' ');
 
-  return { nombre: nombre || 'Tu cuenta', email };
+  // La foto y el handle de la persona viven en la sesión: se pidieron al
+  // entrar («GET /usuarios/yo»). Sin sesión, se deriva el nombre del correo.
+  const session = getSession();
+  const mismoCorreo = !email || !session.email || session.email === email;
+  const nombre = (mismoCorreo && session.nombre) || derivado;
+
+  return {
+    nombre: nombre || 'Tu cuenta',
+    email,
+    handle: (mismoCorreo && session.handle) || '',
+    avatar: (mismoCorreo && session.avatar) || null,
+  };
 }
 
 export function seguirMascota(pet) {

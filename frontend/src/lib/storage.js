@@ -13,6 +13,8 @@ const KEYS = {
   sessionId: 'pawspace.sesion',
   email: 'pawspace.email',
   nombre: 'pawspace.nombre',
+  handle: 'pawspace.handle',
+  avatar: 'pawspace.avatar',
   admin: 'pawspace.es_admin',
   theme: 'pawspace.theme',
   activePet: 'pawspace.activePet',
@@ -54,7 +56,7 @@ function clearStorage(storage) {
 }
 
 export function setSession(
-  { token_acceso, token_tipo, sesion_id, email, nombre, es_admin },
+  { token_acceso, token_tipo, sesion_id, email, nombre, handle, avatar, es_admin },
   remember = false,
 ) {
   const previousAdmin =
@@ -70,6 +72,8 @@ export function setSession(
   safeSet(destination, KEYS.sessionId, sesion_id || '');
   safeSet(destination, KEYS.email, email || '');
   safeSet(destination, KEYS.nombre, nombre || '');
+  safeSet(destination, KEYS.handle, handle || '');
+  safeSet(destination, KEYS.avatar, avatar || '');
   safeSet(destination, KEYS.admin, adminValue);
   safeRemove(destination, KEYS.pendingVerification);
 }
@@ -84,6 +88,8 @@ export function getSession() {
     sessionId: readFrom(storage, KEYS.sessionId),
     email: readFrom(storage, KEYS.email),
     nombre: readFrom(storage, KEYS.nombre) || '',
+    handle: readFrom(storage, KEYS.handle) || '',
+    avatar: readFrom(storage, KEYS.avatar) || '',
     esAdmin: readFrom(storage, KEYS.admin) === '1',
   };
 }

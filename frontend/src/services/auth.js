@@ -1,5 +1,51 @@
 import { clearSession, getSession, setSession } from '@/lib/storage.js';
-import { post } from '@/services/http.js';
+import { get, post } from '@/services/http.js';
+
+/**
+ * Trae de la API los datos de la persona que el shell necesita pintar (nombre,
+ * handle y foto) y los guarda en la sesión. Sin esto, el icono de cuenta sólo
+ * puede mostrar la inicial del correo.
+ */
+export async function refreshAccount() {
+  const session = getSession();
+
+  if (!session.token) {
+    return null;
+  }
+
+  const recordar = (() => {
+    try {
+      return Boolean(localStorage.getItem('pawspace.token'));
+    } catch {
+      return false;
+    }
+  })();
+
+  try {
+    const yo = await get('/usuarios/yo');
+
+    setSession(
+      {
+        token_acceso: session.token,
+        token_tipo: session.tokenType,
+        sesion_id: session.sessionId,
+        email: yo.email || session.email,
+        nombre: yo.nombre || session.nombre,
+        handle: yo.handle || '',
+        avatar: yo.avatar || '',
+        es_admin: yo.es_admin,
+      },
+      // Se respeta dónde estaba el token: si vive en localStorage, la sesión
+      // se mantiene; si no, sigue en la pestaña.
+      recordar,
+    );
+
+    return yo;
+  } catch {
+    return null;
+  }
+}
+
 
 /**
  * Servicio de autenticación de la persona.
@@ -16,6 +62,9 @@ export async function login({ email, password, remember = false }) {
   );
 
   setSession({ ...data, email: email.trim() }, remember);
+
+  // La foto y el handle de la persona no vienen en el login: se piden aparte.
+  await refreshAccount();
 
   // Cada inicio de sesión abre una SESION nueva con la mascota activa vacía: si
   // la persona ya tenía mascota, hay que volver a seleccionarla antes de que las
