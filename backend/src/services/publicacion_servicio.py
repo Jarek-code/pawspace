@@ -1,4 +1,5 @@
 import base64
+import re
 from typing import Optional, Tuple
 from datetime import datetime, timezone
 from fastapi import HTTPException, status
@@ -6,11 +7,52 @@ from sqlalchemy import text, tuple_
 from sqlalchemy.orm import Session
 from src.models.MASCOTA import Mascota, UsuarioMascota
 from src.models.scheme_publicacion import publicacion_crear, publicacion_compartir
+from src.models.HASHTAG import Hashtag, PublicacionHashtag
 from src.models.PUBLICACION import Publicacion, Publicacion_texto
 from src.services.oodb import ClienteOodb, OodbError
 
-class Publicacion_Servicio:    
-    
+# El texto se guarda como lo escribió la mascota; la etiqueta se normaliza para
+# que "#Siestas" y "#siestas" cuenten como la misma en las tendencias.
+ETIQUETA = re.compile(r"#([0-9A-Za-zÁÉÍÓÚÜÑáéíóúüñ_]{1,50})")
+
+class Publicacion_Servicio:
+
+    @staticmethod
+    def enlazar_hashtags(db: Session, publicacion_id: int, texto: Optional[str]) -> list[str]:
+        """Crea las etiquetas que falten y las enlaza con la publicación.
+
+        Sin esto `HASHTAG` y `PUBLICACION_HASHTAG` quedan vacías y las
+        tendencias no tienen de dónde salir.
+        """
+
+        db.query(PublicacionHashtag).filter(
+            PublicacionHashtag.publicacion_id == publicacion_id
+        ).delete(synchronize_session=False)
+
+        if not texto:
+            return []
+
+        enlazadas = []
+
+        for etiqueta in dict.fromkeys(clave.lower() for clave in ETIQUETA.findall(texto)):
+            fila = db.query(Hashtag).filter(Hashtag.texto == etiqueta).first()
+
+            if fila is None:
+                fila = Hashtag(texto=etiqueta)
+                db.add(fila)
+                db.flush()
+
+            db.add(
+                PublicacionHashtag(
+                    publicacion_id=publicacion_id, hashtag_id=fila.id
+                )
+            )
+            enlazadas.append(etiqueta)
+
+        db.flush()
+
+        return enlazadas
+
     @staticmethod
    
     def crear_publicacion_db(db: Session, datos: publicacion_crear, contexto: dict) -> int:
@@ -40,6 +82,8 @@ class Publicacion_Servicio:
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail="Error interno al momento de crear publicacion."
         )
+
+        Publicacion_Servicio.enlazar_hashtags(db, publicacion_id, datos.texto)
 
         return publicacion_id
 
@@ -130,7 +174,9 @@ class Publicacion_Servicio:
 
         
         publicacion.actualizado_en = datetime.now()
-        
+
+        Publicacion_Servicio.enlazar_hashtags(db, publi_id, nueo_text)
+
         db.flush()
         
         db.refresh(publicacion)
