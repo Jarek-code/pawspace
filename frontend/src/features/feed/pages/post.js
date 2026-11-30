@@ -35,7 +35,7 @@ export function createPage({ router, params } = {}) {
     subtitle: 'Conversación',
     pet,
     account: accountFromEmail(currentSession().email),
-    notificationCount: 3,
+    notificationCount: 0,
     backTo: '/inicio',
     hideBottomNav: true,
     onCompose: () => router.navigate('/publicar'),

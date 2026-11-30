@@ -29,7 +29,7 @@ export function createPage({ router } = {}) {
     subtitle: 'Encuentra mascotas, razas y temas',
     pet,
     account,
-    notificationCount: 3,
+    notificationCount: 0,
     onCompose: () => router.navigate('/publicar'),
     onSearch: (query) => goSearch(router, query),
     onLogout: () => {

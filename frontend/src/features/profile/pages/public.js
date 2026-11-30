@@ -34,7 +34,7 @@ export function createPage({ router, params } = {}) {
     subtitle: 'Conoce a esta mascota',
     pet,
     account,
-    notificationCount: 3,
+    notificationCount: 0,
     backTo: '/inicio',
     onCompose: () => router.navigate('/publicar'),
     onSearch: (query) => goSearch(router, query),

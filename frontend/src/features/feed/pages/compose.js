@@ -71,7 +71,7 @@ export function createPage({ router } = {}) {
     subtitle: 'Lo último de tus mascotas',
     pet,
     account: accountFromEmail(currentSession().email),
-    notificationCount: 3,
+    notificationCount: 0,
     onCompose: close,
     onSearch: (value) =>
       router.navigate(value ? `/buscar?q=${encodeURIComponent(value)}` : '/buscar'),

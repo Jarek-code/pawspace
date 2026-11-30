@@ -41,7 +41,7 @@ export function createPage({ router } = {}) {
     subtitle: 'Cargando avisos…',
     pet,
     account,
-    notificationCount: 3,
+    notificationCount: 0,
     onCompose: () => router.navigate('/publicar'),
     onSearch: (query) =>
       router.navigate(query ? `/buscar?q=${encodeURIComponent(query)}` : '/buscar'),

@@ -47,7 +47,7 @@ export function createPage({ router, query } = {}) {
     subtitle: q ? `Resultados para “${q}”` : 'Encuentra mascotas, razas y temas',
     pet,
     account,
-    notificationCount: 3,
+    notificationCount: 0,
     backTo: '/explorar',
     onCompose: () => router.navigate('/publicar'),
     onSearch: (value) => submitSearch(router, value, params),

@@ -29,7 +29,7 @@ export function createPage({ router } = {}) {
     pet,
     account,
     backTo: '/perfil',
-    notificationCount: 3,
+    notificationCount: 0,
     onCompose: () => router.navigate('/historias/nueva'),
     onSearch: (query) => goSearch(router, query),
     onLogout: () => {

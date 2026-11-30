@@ -39,7 +39,7 @@ export function createPage({ router } = {}) {
     subtitle: 'Así te ve la comunidad',
     pet,
     account,
-    notificationCount: 3,
+    notificationCount: 0,
     onCompose: () => router.navigate('/publicar'),
     onSearch: (query) => goSearch(router, query),
     onLogout: () => {

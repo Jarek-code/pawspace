@@ -58,7 +58,7 @@ export function createPage({ router, params } = {}) {
     backTo: '/mensajes',
     pet,
     account,
-    notificationCount: 3,
+    notificationCount: 0,
     onCompose: () => router.navigate('/publicar'),
     onSearch: (value) =>
       router.navigate(value ? `/buscar?q=${encodeURIComponent(value)}` : '/buscar'),

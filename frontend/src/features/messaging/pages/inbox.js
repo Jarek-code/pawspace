@@ -1,4 +1,4 @@
-import { createAppShell, setShellNotificationCount } from '@/components/layout/app-shell.js';
+import { createAppShell, cargarAvisos } from '@/components/layout/app-shell.js';
 import { createButton } from '@/components/primitives/button.js';
 import { createEmptyState } from '@/components/primitives/empty-state.js';
 import { createIcon } from '@/components/primitives/icon.js';
@@ -47,7 +47,7 @@ export function createPage({ router, query } = {}) {
     subtitle: 'Cargando conversaciones…',
     pet,
     account,
-    notificationCount: 3,
+    notificationCount: 0,
     onCompose: () => router.navigate('/publicar'),
     onSearch: (value) =>
       router.navigate(value ? `/buscar?q=${encodeURIComponent(value)}` : '/buscar'),
@@ -66,7 +66,7 @@ export function createPage({ router, query } = {}) {
   function cargar() {
     return loadInbox().then((payload) => {
       data = payload;
-      setShellNotificationCount(shell, 3);
+      cargarAvisos(shell);
       render();
     });
   }

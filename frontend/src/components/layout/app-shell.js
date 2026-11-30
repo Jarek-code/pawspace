@@ -263,7 +263,7 @@ export function createAppShell({
     ),
   );
 
-  return h(
+  const shell = h(
     'div',
     {
       class: [
@@ -282,6 +282,11 @@ export function createAppShell({
     railElement,
     bottomNav,
   );
+
+  // El contador de avisos se pide a la API: ninguna pantalla lo escribe a mano.
+  cargarAvisos(shell);
+
+  return shell;
 }
 
 function renderNavItem(item, activePath, notificationCount) {
@@ -445,6 +450,24 @@ function renderBottomItem(item, activePath, onCompose) {
  * Actualiza el contador de avisos de la sidebar y del topbar sin re-renderizar
  * la página completa. Se usa al marcar avisos como leídos.
  */
+/**
+ * Trae los avisos sin leer y pinta el contador. El shell lo pide al montarse:
+ * el número no puede venir escrito a mano en cada pantalla.
+ */
+export function cargarAvisos(shell) {
+  if (!shell) {
+    return Promise.resolve(0);
+  }
+
+  return import('@/services/http.js')
+    .then(({ get }) => get('/notificaciones?limite=1'))
+    .then((datos) => {
+      setShellNotificationCount(shell, datos?.sinLeer || 0);
+      return datos?.sinLeer || 0;
+    })
+    .catch(() => 0);
+}
+
 export function setShellNotificationCount(shell, count) {
   const normalized = Math.max(0, Number(count || 0));
   const navItem = shell.querySelector('.ps-nav__item[href="/notificaciones"]');
