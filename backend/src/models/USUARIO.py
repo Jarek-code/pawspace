@@ -16,6 +16,9 @@ class Usuario(Base):
 
     nombre = Column(String(255), nullable=False)
 
+    # Handle de la persona: comparte espacio con MASCOTA.nombre_usuario.
+    nombre_usuario = Column(String(50), nullable=True, unique=True)
+
     email = Column(String(320), nullable=False)
 
     contrasena_actualizada_en = Column(
@@ -182,6 +185,8 @@ class UsuarioPerfil(Base):
     ubicacion_pais = Column(String(100), nullable=True)
     
     biografia = Column(String(500), nullable=True)
+
+    foto_perfil_url = Column(String(2048), nullable=True)
 
     __table_args__ = (
         {
