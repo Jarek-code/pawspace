@@ -3,22 +3,27 @@ from typing import Optional
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 from src.models.scheme_publicacion import publicacion_crear, publicacion_editar, publicacion_compartir
+from src.services.oodb import ClienteOodb
 from src.services.publicacion_servicio import Publicacion_Servicio
 
 class Controlador_Publicacion:
 
     @staticmethod
-    def crear_publicacion(datos: publicacion_crear, contexto: dict, db:Session):
+    async def crear_publicacion(
+        datos: publicacion_crear, contexto: dict, db: Session, oodb: ClienteOodb
+    ):
 
         try:
-            publi_new = Publicacion_Servicio.crear_publicacion_db(
-                db=db, datos=datos, contexto=contexto
+            creada = await Publicacion_Servicio.crear_con_medios(
+                db=db, datos=datos, contexto=contexto, oodb=oodb
             )
             db.commit()
 
             return {
-                "id": publi_new,
+                "id": creada["id"],
                 "texto": datos.texto,
+                "adjuntos": creada["adjuntos"],
+                "aviso": creada["aviso"],
                 "mensaje": "Creada existosamente",
             }
 

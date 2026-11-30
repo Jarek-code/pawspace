@@ -1,25 +1,68 @@
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, Field, field_validator, model_validator
 from datetime import datetime
-from typing import Optional, List
+from typing import Literal, Optional, List
+
+# Los archivos no viajan en MariaDB: el cliente los deja en la OODB (o los sube
+# por /api/adjuntos) y aquí llega su URL, que se ancla a la fila recién creada.
+MAXIMO_ADJUNTOS = 10
+
+
+class AdjuntoEntrada(BaseModel):
+    tipo: Literal["IMAGEN", "VIDEO", "imagen", "video"]
+    url: str = Field(..., min_length=8, max_length=2048)
+    alt: Optional[str] = Field(None, max_length=255)
+    posicion: int = Field(1, ge=1, le=MAXIMO_ADJUNTOS)
+    duracion: Optional[int] = Field(None, ge=1, le=3600)
+
+    @field_validator("tipo")
+
+    @classmethod
+
+    def tipo_en_mayusculas(cls, valor: str) -> str:
+        return valor.upper()
+
 
 class publicacion_crear(BaseModel):
-    texto: str = Field(..., min_length=1, max_length=5000)
+    # Una publicación puede ser sólo texto, sólo archivo o las dos cosas.
+    texto: Optional[str] = Field(None, max_length=5000)
+
+    media: List[AdjuntoEntrada] = Field(default_factory=list)
 
     @field_validator("texto")
 
     @classmethod
 
-    def validar_texto_no_vacio(cls, valor: str) -> str:
-        
-        texto_limpio = valor.strip()
+    def validar_texto_no_vacio(cls, valor: Optional[str]) -> Optional[str]:
 
-        if not texto_limpio:
-            raise ValueError("Prueba a escribir algo")
-        return texto_limpio
+        if valor is None:
+            return None
+        texto_limpio = valor.strip()
+        return texto_limpio or None
+
+    @model_validator(mode="after")
+
+    def exigir_contenido(self):
+
+        if not self.texto and not self.media:
+            raise ValueError("La publicación necesita texto o un archivo.")
+
+        if len(self.media) > MAXIMO_ADJUNTOS:
+            raise ValueError(f"Una publicación admite como máximo {MAXIMO_ADJUNTOS} archivos.")
+
+        for adjunto in self.media:
+            if adjunto.tipo == "VIDEO" and not adjunto.duracion:
+                raise ValueError("Un vídeo necesita duración.")
+
+        return self
+
 
 class publicacion_respuesta(BaseModel):
     id: int
-    texto: str
+    texto: Optional[str] = None
+    # Se devuelven tal como quedaron anclados; si la OODB no responde, `adjuntos`
+    # viene vacío y `aviso` explica que la publicación sí se guardó.
+    adjuntos: List[AdjuntoEntrada] = Field(default_factory=list)
+    aviso: Optional[str] = None
     mensaje: str
 
 

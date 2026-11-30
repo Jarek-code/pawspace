@@ -7,6 +7,7 @@ from sqlalchemy.orm import Session
 from src.models.MASCOTA import Mascota, UsuarioMascota
 from src.models.scheme_publicacion import publicacion_crear, publicacion_compartir
 from src.models.PUBLICACION import Publicacion, Publicacion_texto
+from src.services.oodb import ClienteOodb, OodbError
 
 class Publicacion_Servicio:    
     
@@ -26,7 +27,7 @@ class Publicacion_Servicio:
         resultado = db.execute(consulta_sp,{
 
         "p_mascota_id": contexto["mascota_id"],
-        "p_texto": datos.texto,
+        "p_texto": datos.texto or "",
         
         })
 
@@ -41,6 +42,49 @@ class Publicacion_Servicio:
         )
 
         return publicacion_id
+
+    @staticmethod
+    async def crear_con_medios(
+        db: Session, datos: publicacion_crear, contexto: dict, oodb: ClienteOodb
+    ) -> dict:
+        """Crea la fila y cuelga los archivos de la OODB.
+
+        El orden importa: la fila existe antes de anclar, porque el ancla es
+        (tabla, id). Si la OODB falla, la publicación ya está guardada y la
+        respuesta lo dice en `aviso` en vez de perder el contenido.
+        """
+
+        publicacion_id = Publicacion_Servicio.crear_publicacion_db(
+            db=db, datos=datos, contexto=contexto
+        )
+
+        if not datos.media:
+            return {"id": publicacion_id, "adjuntos": [], "aviso": None}
+
+        try:
+            await oodb.anclar("PUBLICACION", publicacion_id, datos.texto)
+
+            for adjunto in datos.media:
+                await oodb.adjuntar(
+                    "PUBLICACION",
+                    publicacion_id,
+                    adjunto.tipo,
+                    adjunto.url,
+                    adjunto.posicion,
+                    adjunto.duracion,
+                )
+        except OodbError as error:
+            return {
+                "id": publicacion_id,
+                "adjuntos": [],
+                "aviso": f"La publicación se guardó, pero los archivos no: {error}",
+            }
+
+        return {
+            "id": publicacion_id,
+            "adjuntos": [adjunto.model_dump() for adjunto in datos.media],
+            "aviso": None,
+        }
 
     @staticmethod
     def dame_publicacion(db: Session, publi_id:int, mascota_id: int ) -> Publicacion:
