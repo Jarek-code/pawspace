@@ -5,6 +5,7 @@ from src.config.database import SessionLocal
 from src.models.USUARIO import Usuario
 from src.routes.usuario_ruta import router as usuario_ruta
 from src.routes.mascota_ruta import router as mascota_ruta
+from src.routes.mascotas_ruta import router as mascotas_ruta
 from src.routes.publicacion_ruta import router as publicacion_ruta
 from src.routes.sesion_ruta import router as sesion_ruta
 from src.routes.adjuntos import router as adjunto
@@ -59,6 +60,9 @@ app.include_router(usuario_ruta)
 app.include_router(sesion_ruta)
 
 app.include_router(mascota_ruta)
+
+# Rutas del contrato (docs/api.md): /api/mascotas
+app.include_router(mascotas_ruta)
 
 app.include_router(publicacion_ruta)
 
