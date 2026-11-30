@@ -1,5 +1,5 @@
 import { config } from '@/app/config.js';
-import { getToken } from '@/lib/storage.js';
+import { getActivePet, getToken } from '@/lib/storage.js';
 import { get, post } from '@/services/http.js';
 
 /**
@@ -83,7 +83,9 @@ function abrirFuente() {
 
   const token = getToken();
 
-  if (!token) {
+  // Sin sesión o sin mascota activa el flujo no tiene a quién avisar: abrirlo
+  // daría un 403 y el navegador lo apuntaría como error de red.
+  if (!token || !getActivePet()) {
     return;
   }
 

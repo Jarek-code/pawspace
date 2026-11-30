@@ -291,31 +291,49 @@
   height: 16px;
 }
 
-.ps-brand-panel__legal {
-  margin-top: auto;
-  padding-top: var(--ps-space-8);
-  color: var(--ps-color-forest-200);
+.ps-auth-layout__legal {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--ps-space-2);
+  width: 100%;
+  max-width: 420px;
+  margin-top: var(--ps-space-6);
+  color: var(--ps-color-ink-500);
   font-size: var(--ps-text-caption);
   font-weight: var(--ps-weight-semibold);
   line-height: var(--ps-leading-caption);
+  text-align: center;
 }
 
-/* Los enlaces del pie heredan el color del texto: el subrayado es lo que dice
-   que se pueden pulsar, sin cambiar el tono del bloque. */
-.ps-brand-panel__legal-link {
+.ps-auth-layout__legal a {
   color: inherit;
   text-decoration: underline;
   text-underline-offset: 2px;
-  border-radius: var(--ps-radius-2, 4px);
+  border-radius: 4px;
 }
 
-.ps-brand-panel__legal-link:hover {
+.ps-auth-layout__legal a:hover {
+  color: var(--ps-color-primary-600);
   text-decoration-thickness: 2px;
 }
 
-.ps-brand-panel__legal-link:focus-visible {
-  outline: 2px solid var(--ps-color-focus-ring, currentColor);
+.ps-auth-layout__legal a:focus-visible {
+  outline: 2px solid currentColor;
   outline-offset: 2px;
+}
+
+.ps-auth-layout__legal-docs {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--ps-space-2);
+}
+
+.ps-auth-layout__legal-sep {
+  opacity: 0.6;
 }
 
 @media (max-width: 1279px) and (min-width: 1025px) {

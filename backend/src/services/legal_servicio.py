@@ -79,21 +79,46 @@ def _temas(contenido: str) -> list[dict]:
         if bloque or not apartados:
             apartados.append(_apartado(titulo_bloque or actual["titulo"], bloque))
 
-        temas.append(
-            {
-                "slug": actual["slug"],
-                "titulo": actual["titulo"],
-                "intro": apartados[0]["parrafos"][0] if apartados and apartados[0]["parrafos"] else "",
-                "subtemas": [
-                    {
-                        "slug": f"{actual['slug']}-detalle",
-                        "titulo": actual["titulo"],
-                        "lead": "",
-                        "apartados": apartados,
-                    }
-                ],
-            }
-        )
+        # Una sección sin `###` no tiene tres niveles: si se inventara un
+        # subtema con el mismo título, el índice lo repetiría. Los párrafos
+        # cuelgan del tema y el índice queda en un nivel.
+        if len(apartados) == 1 and apartados[0]["titulo"] == actual["titulo"]:
+            temas.append(
+                {
+                    "slug": actual["slug"],
+                    "titulo": actual["titulo"],
+                    "intro": (
+                        apartados[0]["parrafos"][0] if apartados[0]["parrafos"] else ""
+                    ),
+                    "apartados": [
+                        {
+                            "slug": actual["slug"],
+                            "titulo": "",
+                            "parrafos": apartados[0]["parrafos"][1:],
+                            "lista": apartados[0]["lista"],
+                        }
+                    ],
+                    "subtemas": [],
+                }
+            )
+        else:
+            temas.append(
+                {
+                    "slug": actual["slug"],
+                    "titulo": actual["titulo"],
+                    "intro": "",
+                    "apartados": [],
+                    "subtemas": [
+                        {
+                            "slug": f"{actual['slug']}-detalle",
+                            "titulo": apartado["titulo"],
+                            "lead": "",
+                            "apartados": [apartado],
+                        }
+                        for apartado in apartados
+                    ],
+                }
+            )
 
     for linea in contenido.split("\n"):
         encontrado = CABECERA.match(linea)

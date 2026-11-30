@@ -49,7 +49,7 @@ function apartadoSection(apartado) {
   return h(
     'section',
     { class: 'ps-legal__section', id: apartado.slug },
-    h('h2', { class: 'ps-legal__h2', text: apartado.titulo }),
+    apartado.titulo ? h('h2', { class: 'ps-legal__h2', text: apartado.titulo }) : null,
     ...(apartado.parrafos || []).map((parrafo) => h('p', { text: parrafo })),
     apartado.lista?.length
       ? h(
@@ -86,7 +86,8 @@ function article({ documento, tema, subtema }) {
       ]
     : [
         h('p', { class: 'ps-legal__lead', text: tema.intro }),
-        createLegalTopicList({ documento, tema }),
+        ...(tema.apartados || []).map(apartadoSection),
+        tema.subtemas?.length ? createLegalTopicList({ documento, tema }) : null,
       ];
 
   return h(
