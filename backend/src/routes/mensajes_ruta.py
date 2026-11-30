@@ -8,10 +8,11 @@ import asyncio
 import json
 from typing import Optional
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
+from fastapi import APIRouter, Depends, HTTPException, Request, status
 from fastapi.responses import StreamingResponse
 from sqlalchemy.orm import Session
 
+from src.config.config import COOKIE_EVENTOS
 from src.config.database import get_db
 from src.middleware.chequea_medio import dame_mascota_ahorita
 from src.models.scheme_mensaje import MensajeNuevo
@@ -32,18 +33,17 @@ def _limpia(handle: str) -> str:
 
 def mascota_del_evento(
     request: Request,
-    token: Optional[str] = Query(
-        None,
-        max_length=400,
-        description="El mismo token del login; EventSource no puede mandar cabeceras.",
-    ),
     db: Session = Depends(get_db),
 ) -> dict:
     """Identifica la mascota del flujo SSE.
 
-    `EventSource` no permite cabeceras, así que el token viaja en la consulta.
-    Sólo se acepta aquí; el resto de la API lo exige en `Authorization`.
+    `EventSource` no permite cabeceras, pero tampoco hace falta: el login deja
+    una cookie HttpOnly que el navegador envía sola y que sólo vale para esta
+    ruta. Antes el token viajaba en la URL y quedaba escrito en los registros
+    del proxy, en el historial y en las cabeceras `Referer`.
     """
+
+    token = request.cookies.get(COOKIE_EVENTOS)
 
     if not token:
         raise HTTPException(

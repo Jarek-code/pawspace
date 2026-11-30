@@ -1,5 +1,16 @@
 from pydantic_settings import BaseSettings
 
+# Cookie con la que el canal de avisos (SSE) recibe su token.
+#
+# `EventSource` no puede mandar cabeceras, y un token en la URL acaba en los
+# registros del proxy, en el historial y en las referencias: el login deja esta
+# cookie HttpOnly, limitada a esta ruta, y el frontend abre el flujo sin
+# parámetros.
+COOKIE_EVENTOS = "pawspace_eventos"
+RUTA_COOKIE_EVENTOS = "/api/mensajes/eventos"
+SEGUNDOS_COOKIE_EVENTOS = 7 * 24 * 3600
+
+
 class Settings(BaseSettings):
     PROJECT_NAME: str = "PawSpace"
     VERSION: str = "0.1.0"

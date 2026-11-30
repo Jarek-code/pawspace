@@ -105,16 +105,16 @@ function abrirFuente() {
     return;
   }
 
-  const token = getToken();
-
   // Sin sesión o sin mascota activa el flujo no tiene a quién avisar: abrirlo
   // daría un 403 y el navegador lo apuntaría como error de red.
-  if (!token || !getActivePet()) {
+  if (!getToken() || !getActivePet()) {
     return;
   }
 
-  const url = `${config.apiBase}/mensajes/eventos?token=${encodeURIComponent(token)}`;
-  fuente = new EventSource(url);
+  // El token no viaja en la URL: el login dejó una cookie HttpOnly que el
+  // navegador envía sola a esta ruta. Así no queda escrito en registros ni en
+  // el historial.
+  fuente = new EventSource(`${config.apiBase}/mensajes/eventos`);
 
   fuente.addEventListener('mensaje.nuevo', avisar);
   fuente.addEventListener('conversacion.actualizada', avisar);

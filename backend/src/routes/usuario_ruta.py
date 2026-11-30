@@ -1,9 +1,15 @@
-from fastapi import APIRouter, Depends, Request, HTTPException, status
+from fastapi import APIRouter, Depends, Request, HTTPException, Response, status
 from pydantic import ValidationError
 from fastapi.security import OAuth2PasswordRequestForm
 from sqlalchemy.orm import Session
 from src.config.database import get_db
 from src.config.database import get_logs
+from src.config.config import (
+    COOKIE_EVENTOS,
+    RUTA_COOKIE_EVENTOS,
+    SEGUNDOS_COOKIE_EVENTOS,
+    settings,
+)
 from src.models.schema_c_usuario import UsuarioCrear, TokenSesion, UserLogin, CambioEstado
 from src.controllers.usuario_controller import UsuarioControl
 from src.middleware.chequea_medio import dame_usuario_ahorita
@@ -23,10 +29,24 @@ async def ruta_reg_usuario(usuario_in: UsuarioCrear, db: Session = Depends(get_d
 #Se reciben los datos que usuario mando y comprueba que sean correctos 
 @router.post("/login",response_model=TokenSesion)
 
-async def sesion_sesiada(credenciales: UserLogin, request: Request ,db: Session = Depends(get_db),
-logs: ClienteLogs = Depends(get_logs)):
- 
-    return await UsuarioControl.chequea_login(credenciales, db, request, logs)
+async def sesion_sesiada(credenciales: UserLogin, request: Request, response: Response,
+db: Session = Depends(get_db), logs: ClienteLogs = Depends(get_logs)):
+
+    datos = await UsuarioControl.chequea_login(credenciales, db, request, logs)
+
+    # El canal de avisos no puede mandar cabeceras: el token viaja en una cookie
+    # HttpOnly limitada a esa ruta, así que no queda escrito en ninguna URL.
+    response.set_cookie(
+        COOKIE_EVENTOS,
+        datos["token_acceso"],
+        max_age=SEGUNDOS_COOKIE_EVENTOS,
+        path=RUTA_COOKIE_EVENTOS,
+        httponly=True,
+        samesite="lax",
+        secure=settings.PUBLIC_URL.startswith("https"),
+    )
+
+    return datos
 
 #Consulta global: cuenta en MariaDB + actividad en MongoDB
 @router.get("/{usuario_id}/actividad")
