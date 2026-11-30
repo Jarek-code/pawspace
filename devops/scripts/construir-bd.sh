@@ -146,6 +146,17 @@ paso "17-vertical" spider "$SQL/nodo-spider/03-vertical.sql"
 paso "18-procedimientos" spider "$SQL/nodo-spider/05-procedimientos.sql"
 paso "18b-usuario-aplicacion" spider "$SQL/nodo-spider/04-usuario-aplicacion.sql"
 
+# El SQL distribuido crea `pawuser` con una clave fija; aquí se le pone la del
+# .env, que es la que usan el backend y la OODB. Sin esto, en una instalación
+# nueva la aplicación entra con "Access denied".
+CLAVE_APP="${DB_PASSWORD:-pawpass}"
+for nodo in spider dn_a dn_b rep_a rep_b; do
+  C "$nodo" -e "ALTER USER IF EXISTS 'pawuser'@'%' IDENTIFIED BY '$CLAVE_APP';
+                ALTER USER IF EXISTS 'pawuser'@'localhost' IDENTIFIED BY '$CLAVE_APP';
+                FLUSH PRIVILEGES;" >/dev/null 2>&1
+done
+printf '  %-38s %s\n' "18c-clave-del-usuario-app" "la del .env"
+
 echo
 echo "### 9. VALIDACION DE LA FRAGMENTACION"
 paso "18-validacion-fragmentacion" spider "$SQL/validaciones/01-fragmentacion.sql"
