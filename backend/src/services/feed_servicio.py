@@ -1,0 +1,522 @@
+"""Feed, detalle de publicación, comentarios y me gusta.
+
+La lectura no inventa nada nuevo: reutiliza el cursor y las reglas de
+visibilidad de `Publicacion_Servicio` y los procedimientos que ya genera la
+distribución (`sp_me_gusta_publicacion`). Lo que agrega es la forma del
+contrato (`docs/api.md` §3) y los medios, que viven en la OODB.
+
+Los archivos se piden en paralelo y un fallo del almacén no rompe la lectura:
+la publicación se devuelve sin medios y la respuesta lo avisa en `degradado`.
+"""
+
+from __future__ import annotations
+
+import asyncio
+from datetime import datetime, timezone
+from typing import Any, Optional
+
+from fastapi import HTTPException, status
+from sqlalchemy import func, or_, text, tuple_
+from sqlalchemy.orm import Session
+
+from src.models.COMENTARIO import Comentario
+from src.models.MASCOTA import Mascota, MascotaPerfil
+from src.models.ME_GUSTA import Me_gusta_publicacion
+from src.models.PUBLICACION import Publicacion, Publicacion_texto
+from src.models.SEGUIMIENTO import Bloqueo, Seguimiento
+from src.services.oodb import ClienteOodb, OodbError
+from src.services.publicacion_servicio import Publicacion_Servicio
+
+LIMITE_POR_DEFECTO = 15
+LIMITE_MAXIMO = 50
+
+ESTADOS_QUE_VEN = ("ACEPTADO",)
+
+
+def hace(fecha: Optional[datetime]) -> str:
+    """Tiempo relativo en español, como lo pintan las tarjetas del feed."""
+
+    if fecha is None:
+        return "ahora"
+
+    ahora = datetime.now(timezone.utc).replace(tzinfo=None)
+    segundos = int((ahora - fecha).total_seconds())
+
+    if segundos < 60:
+        return "ahora"
+
+    minutos = segundos // 60
+
+    if minutos < 60:
+        return f"{minutos} min"
+
+    horas = minutos // 60
+
+    if horas < 24:
+        return f"{horas} h"
+
+    dias = horas // 24
+
+    return f"{dias} d"
+
+
+def _handle(nombre_usuario: str) -> str:
+    return f"@{nombre_usuario}"
+
+
+def _autores_que_sigo(db: Session, mascota_id: int) -> list[int]:
+    return [
+        fila[0]
+        for fila in db.query(Seguimiento.seguido_id)
+        .filter(
+            Seguimiento.seguidor_id == mascota_id,
+            Seguimiento.estado.in_(ESTADOS_QUE_VEN),
+        )
+        .all()
+    ]
+
+
+def _bloqueos(db: Session, mascota_id: int) -> list[int]:
+    """Quién no debe aparecer: ni los que bloqueé ni los que me bloquearon."""
+
+    mios = db.query(Bloqueo.bloqueado_id).filter(Bloqueo.bloqueador_id == mascota_id)
+    suyos = db.query(Bloqueo.bloqueador_id).filter(Bloqueo.bloqueado_id == mascota_id)
+
+    return [fila[0] for fila in mios.union(suyos).all()]
+
+
+def _consulta_visible(db: Session, mascota_activa: Optional[int]):
+    """Publicaciones vivas de autores con perfil vivo."""
+
+    return (
+        db.query(Publicacion, Publicacion_texto.texto, Mascota, MascotaPerfil)
+        .outerjoin(
+            Publicacion_texto, Publicacion.id == Publicacion_texto.publicacion_id
+        )
+        .join(Mascota, Publicacion.mascota_id == Mascota.id)
+        .outerjoin(MascotaPerfil, MascotaPerfil.mascota_id == Mascota.id)
+        .filter(Publicacion.eliminado_en.is_(None), Mascota.eliminada_en.is_(None))
+    )
+
+
+def _contadores(db: Session, ids: list[int], mascota_activa: Optional[int]) -> dict:
+    """Tres consultas para todo el lote: me gusta, comentarios y los míos."""
+
+    if not ids:
+        return {"gusta": {}, "comentarios": {}, "mios": set()}
+
+    gusta = dict(
+        db.query(Me_gusta_publicacion.publicacion_id, func.count())
+        .filter(Me_gusta_publicacion.publicacion_id.in_(ids))
+        .group_by(Me_gusta_publicacion.publicacion_id)
+        .all()
+    )
+
+    comentarios = dict(
+        db.query(Comentario.publicacion_id, func.count())
+        .filter(
+            Comentario.publicacion_id.in_(ids),
+            Comentario.eliminado_en.is_(None),
+        )
+        .group_by(Comentario.publicacion_id)
+        .all()
+    )
+
+    mios = set()
+
+    if mascota_activa is not None:
+        mios = {
+            fila[0]
+            for fila in db.query(Me_gusta_publicacion.publicacion_id)
+            .filter(
+                Me_gusta_publicacion.mascota_id == mascota_activa,
+                Me_gusta_publicacion.publicacion_id.in_(ids),
+            )
+            .all()
+        }
+
+    return {"gusta": gusta, "comentarios": comentarios, "mios": mios}
+
+
+def _originales(db: Session, ids: list[int]) -> dict[int, dict]:
+    """La publicación citada en una republicación, sin recursión."""
+
+    if not ids:
+        return {}
+
+    filas = (
+        db.query(Publicacion.id, Publicacion_texto.texto, Mascota)
+        .outerjoin(
+            Publicacion_texto, Publicacion.id == Publicacion_texto.publicacion_id
+        )
+        .join(Mascota, Publicacion.mascota_id == Mascota.id)
+        .filter(Publicacion.id.in_(ids), Publicacion.eliminado_en.is_(None))
+        .all()
+    )
+
+    return {
+        fila[0]: {
+            "id": fila[0],
+            "texto": fila[1],
+            "mascota": {
+                "id": fila[2].id,
+                "nombre": fila[2].nombre,
+                "handle": _handle(fila[2].nombre_usuario),
+            },
+        }
+        for fila in filas
+    }
+
+
+def _como_publicacion(fila, contadores: dict, originales: dict) -> dict:
+    publicacion, texto, mascota, perfil = fila
+
+    return {
+        "id": publicacion.id,
+        "mascota": {
+            "id": mascota.id,
+            "nombre": mascota.nombre,
+            "handle": _handle(mascota.nombre_usuario),
+            "avatar": perfil.foto_perfil_url if perfil else None,
+        },
+        "tiempo": hace(publicacion.creado_en),
+        "creadoEn": publicacion.creado_en.isoformat() if publicacion.creado_en else None,
+        "texto": texto,
+        "media": None,
+        "likes": contadores["gusta"].get(publicacion.id, 0),
+        "comentarios": contadores["comentarios"].get(publicacion.id, 0),
+        "meGusta": publicacion.id in contadores["mios"],
+        "guardado": False,
+        "editada": bool(
+            publicacion.actualizado_en
+            and publicacion.creado_en
+            and publicacion.actualizado_en > publicacion.creado_en
+        ),
+        "republicacion": originales.get(publicacion.publicacion_origen_id),
+    }
+
+
+def _armar(db: Session, filas: list, mascota_activa: Optional[int]) -> list[dict]:
+    ids = [fila[0].id for fila in filas]
+    contadores = _contadores(db, ids, mascota_activa)
+    originales = _originales(
+        db, [fila[0].publicacion_origen_id for fila in filas if fila[0].publicacion_origen_id]
+    )
+
+    return [_como_publicacion(fila, contadores, originales) for fila in filas]
+
+
+def feed(
+    db: Session,
+    mascota_activa: int,
+    cursor: Optional[str] = None,
+    limite: int = LIMITE_POR_DEFECTO,
+) -> dict:
+    """Lo mío y lo de las mascotas que sigo, de más nuevo a más viejo."""
+
+    limite = max(1, min(limite, LIMITE_MAXIMO))
+    autores = {mascota_activa, *_autores_que_sigo(db, mascota_activa)}
+    bloqueados = _bloqueos(db, mascota_activa)
+
+    consulta = _consulta_visible(db, mascota_activa).filter(
+        Publicacion.mascota_id.in_(autores)
+    )
+
+    if bloqueados:
+        consulta = consulta.filter(~Publicacion.mascota_id.in_(bloqueados))
+
+    if cursor:
+        fecha, publi_id = Publicacion_Servicio.decodificar_cursor(cursor)
+        consulta = consulta.filter(
+            tuple_(Publicacion.creado_en, Publicacion.id) < (fecha, publi_id)
+        )
+
+    filas = (
+        consulta.order_by(Publicacion.creado_en.desc(), Publicacion.id.desc())
+        .limit(limite + 1)
+        .all()
+    )
+
+    hay_mas = len(filas) > limite
+    pagina = filas[:limite]
+
+    siguiente = None
+
+    if hay_mas and pagina:
+        ultima = pagina[-1][0]
+        siguiente = Publicacion_Servicio.codificar_cursor(
+            ultima.creado_en, ultima.id
+        )
+
+    return {
+        "publicaciones": _armar(db, pagina, mascota_activa),
+        "next_cursor": siguiente,
+        "has_more": hay_mas,
+    }
+
+
+def _puede_ver(db: Session, publicacion: Publicacion, mascota_activa: Optional[int]) -> bool:
+    if mascota_activa is not None and publicacion.mascota_id == mascota_activa:
+        return True
+
+    autor = (
+        db.query(Mascota.es_privada)
+        .filter(Mascota.id == publicacion.mascota_id)
+        .first()
+    )
+
+    if not autor:
+        return False
+
+    if not autor[0]:
+        return True
+
+    if mascota_activa is None:
+        return False
+
+    sigue = (
+        db.query(Seguimiento.seguidor_id)
+        .filter(
+            Seguimiento.seguidor_id == mascota_activa,
+            Seguimiento.seguido_id == publicacion.mascota_id,
+            Seguimiento.estado.in_(ESTADOS_QUE_VEN),
+        )
+        .first()
+    )
+
+    return bool(sigue)
+
+
+def detalle(db: Session, publi_id: int, mascota_activa: Optional[int]) -> dict:
+    """Una publicación con sus comentarios; 404 si no existe o no se puede ver."""
+
+    fila = (
+        _consulta_visible(db, mascota_activa)
+        .filter(Publicacion.id == publi_id)
+        .first()
+    )
+
+    if not fila:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="La publicación no existe o fue eliminada.",
+        )
+
+    if not _puede_ver(db, fila[0], mascota_activa):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Esta publicación pertenece a un perfil privado.",
+        )
+
+    publicacion = _armar(db, [fila], mascota_activa)[0]
+
+    return {"publicacion": publicacion, "comentarios": comentarios(db, publi_id)}
+
+
+def comentarios(db: Session, publi_id: int) -> list[dict]:
+    filas = (
+        db.query(Comentario, Mascota, MascotaPerfil)
+        .join(Mascota, Comentario.mascota_id == Mascota.id)
+        .outerjoin(MascotaPerfil, MascotaPerfil.mascota_id == Mascota.id)
+        .filter(Comentario.publicacion_id == publi_id, Comentario.eliminado_en.is_(None))
+        .order_by(Comentario.creado_en.asc(), Comentario.id.asc())
+        .all()
+    )
+
+    return [
+        {
+            "id": comentario.id,
+            "mascota": {
+                "id": mascota.id,
+                "nombre": mascota.nombre,
+                "handle": _handle(mascota.nombre_usuario),
+                "avatar": perfil.foto_perfil_url if perfil else None,
+            },
+            "tiempo": hace(comentario.creado_en),
+            "creadoEn": (
+                comentario.creado_en.isoformat() if comentario.creado_en else None
+            ),
+            "texto": comentario.texto,
+        }
+        for comentario, mascota, perfil in filas
+    ]
+
+
+def crear_comentario(
+    db: Session, publi_id: int, mascota_activa: int, texto: str, padre_id: Optional[int] = None
+) -> dict:
+    """Comenta en nombre de la mascota activa; la publicación debe existir."""
+
+    limpio = (texto or "").strip()
+
+    if not limpio:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="Escribe un comentario antes de enviarlo.",
+        )
+
+    if len(limpio) > 2000:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="El comentario supera los 2000 caracteres.",
+        )
+
+    fila = (
+        _consulta_visible(db, mascota_activa)
+        .filter(Publicacion.id == publi_id)
+        .first()
+    )
+
+    if not fila:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="La publicación no existe o fue eliminada.",
+        )
+
+    if not _puede_ver(db, fila[0], mascota_activa):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="No puedes comentar en una publicación de un perfil privado.",
+        )
+
+    if padre_id is not None:
+        padre = (
+            db.query(Comentario.id)
+            .filter(
+                Comentario.id == padre_id,
+                Comentario.publicacion_id == publi_id,
+                Comentario.eliminado_en.is_(None),
+            )
+            .first()
+        )
+
+        if not padre:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="El comentario al que respondes no existe.",
+            )
+
+    comentario = Comentario(
+        publicacion_id=publi_id,
+        mascota_id=mascota_activa,
+        comentario_padre_id=padre_id,
+        texto=limpio,
+    )
+    db.add(comentario)
+    db.flush()
+
+    creado = {
+        "id": comentario.id,
+        "publicacion_id": publi_id,
+        "comentario_padre_id": padre_id,
+        "texto": comentario.texto,
+    }
+    total = (
+        db.query(func.count())
+        .select_from(Comentario)
+        .filter(
+            Comentario.publicacion_id == publi_id,
+            Comentario.eliminado_en.is_(None),
+        )
+        .scalar()
+    )
+
+    return {"comentario": creado, "comentarios": int(total or 0)}
+
+
+def alternar_me_gusta(db: Session, publi_id: int, mascota_activa: int) -> dict:
+    """Quita el me gusta si estaba y lo da si no, con el procedimiento del clúster."""
+
+    fila = (
+        _consulta_visible(db, mascota_activa)
+        .filter(Publicacion.id == publi_id)
+        .first()
+    )
+
+    if not fila:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="La publicación no existe o fue eliminada.",
+        )
+
+    if not _puede_ver(db, fila[0], mascota_activa):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="No puedes reaccionar a una publicación de un perfil privado.",
+        )
+
+    existente = (
+        db.query(Me_gusta_publicacion)
+        .filter(
+            Me_gusta_publicacion.publicacion_id == publi_id,
+            Me_gusta_publicacion.mascota_id == mascota_activa,
+        )
+        .first()
+    )
+
+    if existente:
+        db.delete(existente)
+        me_gusta = False
+    else:
+        db.execute(
+            text("CALL sp_me_gusta_publicacion(:mid, :pid, @nuevo_me_gusta)"),
+            {"mid": mascota_activa, "pid": publi_id},
+        )
+        me_gusta = True
+
+    db.flush()
+
+    likes = (
+        db.query(func.count())
+        .select_from(Me_gusta_publicacion)
+        .filter(Me_gusta_publicacion.publicacion_id == publi_id)
+        .scalar()
+    )
+
+    return {"id": publi_id, "meGusta": me_gusta, "likes": int(likes or 0)}
+
+
+async def con_medios(oodb: ClienteOodb, publicaciones: list[dict]) -> bool:
+    """Cuelga los medios de cada publicación. Devuelve si hubo degradación.
+
+    La OODB responde 404 cuando la fila no tiene nada anclado, y eso no es un
+    error: la publicación simplemente no lleva archivos.
+    """
+
+    if not publicaciones:
+        return False
+
+    if not oodb.disponible:
+        return True
+
+    resultados = await asyncio.gather(
+        *(
+            oodb.contenido("PUBLICACION", publicacion["id"])
+            for publicacion in publicaciones
+        ),
+        return_exceptions=True,
+    )
+
+    degradado = False
+
+    for publicacion, resultado in zip(publicaciones, resultados):
+        if isinstance(resultado, Exception):
+            if isinstance(resultado, OodbError) and resultado.codigo == status.HTTP_404_NOT_FOUND:
+                continue
+            degradado = True
+            continue
+
+        adjuntos = resultado.get("adjuntos") or []
+
+        if adjuntos:
+            publicacion["media"] = [
+                {
+                    "tipo": adjunto.get("tipo"),
+                    "url": adjunto.get("url"),
+                    "posicion": adjunto.get("posicion"),
+                    "duracion": adjunto.get("duracion"),
+                }
+                for adjunto in adjuntos
+            ]
+
+    return degradado
