@@ -277,11 +277,15 @@ function validateTicket(body = {}) {
   }
 
   if (adjunto) {
-    if (!['image/png', 'image/jpeg'].includes(adjunto.type)) {
+    // La captura llega ya subida: se valida el tipo y el tamaño del archivo, y
+    // el servicio guarda además su URL.
+    const tipo = adjunto.tipo || adjunto.type;
+
+    if (!['image/png', 'image/jpeg'].includes(tipo)) {
       throw new ApiError('La captura debe ser PNG o JPG.', 422, { detail: 'Tipo no permitido' });
     }
 
-    if (Number(adjunto.size) > 5 * 1024 * 1024) {
+    if (Number(adjunto.tamano ?? adjunto.size) > 5 * 1024 * 1024) {
       throw new ApiError('La captura no puede superar los 5 MB.', 422, {
         detail: 'Adjunto demasiado grande',
       });
@@ -307,7 +311,12 @@ export function createSupportTicket(body = {}) {
     ultimoMovimiento: 'Recibimos tu solicitud.',
     detalle: data.descripcion,
     adjunto: data.adjunto
-      ? { nombre: data.adjunto.name, tamano: data.adjunto.size, tipo: data.adjunto.type }
+      ? {
+          url: data.adjunto.url || null,
+          nombre: data.adjunto.nombre || data.adjunto.name,
+          tamano: data.adjunto.tamano ?? data.adjunto.size,
+          tipo: data.adjunto.tipo || data.adjunto.type,
+        }
       : null,
     cronologia: [{ fecha: 'Ahora', texto: 'Enviaste la solicitud.' }],
   };

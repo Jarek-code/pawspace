@@ -8,6 +8,7 @@ import {
   createTextareaField,
 } from '@/components/primitives/field.js';
 import { h } from '@/lib/dom.js';
+import { subirImagen } from '@/services/attachments.js';
 
 const MAX_SUBJECT = 120;
 const MAX_DESCRIPTION = 2000;
@@ -230,7 +231,7 @@ export function createSupportForm({
     }
   }
 
-  form.addEventListener('submit', (event) => {
+  form.addEventListener('submit', async (event) => {
     event.preventDefault();
 
     if (!validate()) {
@@ -240,31 +241,49 @@ export function createSupportForm({
     submit.setLoading(true);
     saveDraft.setDisabled(true);
 
-    Promise.resolve(onSubmit?.(getData()))
-      .catch((error) => {
-        const message = error?.message || 'No pudimos enviar tu solicitud. Intenta de nuevo.';
-        alert.show('No pudimos enviar la solicitud', message);
-        alert.focus();
+    try {
+      const datos = getData();
+      const archivo = captura.getFile();
 
-        if (/tema/i.test(message)) {
-          tema.setError(message);
-        } else if (/correo/i.test(message)) {
-          correo.setError(message);
-        } else if (/asunto/i.test(message)) {
-          asunto.setError(message);
-        } else if (/descripci[oó]n/i.test(message)) {
-          descripcion.setError(message);
-        } else if (/privacidad/i.test(message)) {
-          privacyBlock.classList.add('is-invalid');
-          privacyError.textContent = message;
-        }
+      // La captura se sube antes de abrir la solicitud: el servicio guarda la
+      // URL del archivo, no el archivo. Antes sólo viajaban el nombre y el
+      // tamaño, así que la captura se perdía.
+      if (archivo) {
+        const subida = await subirImagen(archivo, { maxLado: 1440, maxBytes: 1024 * 1024 });
+        datos.adjunto = {
+          url: subida.url,
+          nombre: subida.nombre,
+          tamano: archivo.size,
+          tipo: archivo.type,
+        };
+      } else {
+        datos.adjunto = null;
+      }
 
-        focusFirstError();
-      })
-      .finally(() => {
-        submit.setLoading(false);
-        saveDraft.setDisabled(false);
-      });
+      await onSubmit?.(datos);
+    } catch (error) {
+      const message = error?.message || 'No pudimos enviar tu solicitud. Intenta de nuevo.';
+      alert.show('No pudimos enviar la solicitud', message);
+      alert.focus();
+
+      if (/tema/i.test(message)) {
+        tema.setError(message);
+      } else if (/correo/i.test(message)) {
+        correo.setError(message);
+      } else if (/asunto/i.test(message)) {
+        asunto.setError(message);
+      } else if (/descripci[oó]n/i.test(message)) {
+        descripcion.setError(message);
+      } else if (/privacidad/i.test(message)) {
+        privacyBlock.classList.add('is-invalid');
+        privacyError.textContent = message;
+      }
+
+      focusFirstError();
+    } finally {
+      submit.setLoading(false);
+      saveDraft.setDisabled(false);
+    }
   });
 
   return {
