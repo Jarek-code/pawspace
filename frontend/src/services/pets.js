@@ -1,5 +1,5 @@
 import { currentSession } from '@/services/auth.js';
-import { post } from '@/services/http.js';
+import { get, post } from '@/services/http.js';
 import { nameFromEmail } from '@/lib/people.js';
 import { getActivePet, setActivePet as persistActivePet } from '@/lib/storage.js';
 
@@ -489,4 +489,56 @@ export function syncActivePet() {
   })();
 
   return sincronizando;
+}
+
+
+/**
+ * Trae del servidor las mascotas de la cuenta y las deja en el almacén local.
+ *
+ * Las pantallas leen con `listPets()` de forma síncrona, así que la lista tiene
+ * que estar en el navegador. Pero la verdad es la del servidor: sin esto, una
+ * cuenta con mascotas creadas antes se veía como si no tuviera ninguna y el
+ * onboarding se abría en bucle.
+ */
+export async function hidratarMascotas(email = currentSession().email) {
+  if (!email) {
+    return [];
+  }
+
+  const datos = await get('/mascotas').catch(() => null);
+
+  if (!datos?.mascotas) {
+    return listPets(email);
+  }
+
+  const servidor = datos.mascotas.map((mascota) => ({
+    id: mascota.id,
+    propietario: email,
+    nombre: mascota.nombre,
+    usuario: mascota.usuario,
+    especie: mascota.especie || '',
+    raza: mascota.raza || '',
+    sexo: mascota.sexo || '',
+    fechaNacimiento: mascota.fechaNacimiento || '',
+    bio: mascota.bio || '',
+    privacidad: mascota.privacidad || 'publico',
+    avatar: mascota.avatar || null,
+  }));
+
+  const locales = readAll() || [];
+  const sueltas = locales.filter(
+    (pet) => pet.propietario === email && typeof pet.id !== 'number',
+  );
+  const otras = locales.filter((pet) => pet.propietario !== email);
+
+  writeAll([...otras, ...servidor, ...sueltas]);
+
+  const activa = getActivePet();
+  const sigue = activa && servidor.find((pet) => pet.id === activa.id);
+
+  if (!sigue && servidor.length > 0) {
+    activatePet(servidor[0]);
+  }
+
+  return listPets(email);
 }

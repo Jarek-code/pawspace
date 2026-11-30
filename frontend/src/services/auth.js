@@ -21,7 +21,11 @@ export async function login({ email, password, remember = false }) {
   // la persona ya tenía mascota, hay que volver a seleccionarla antes de que las
   // pantallas pidan datos, o responderán 403.
   try {
-    const { syncActivePet } = await import('@/services/pets.js');
+    const { hidratarMascotas, syncActivePet } = await import('@/services/pets.js');
+
+    // La lista del servidor primero: si la cuenta ya tiene mascotas, no debe
+    // volver a pedir el onboarding.
+    await hidratarMascotas(email.trim());
     await syncActivePet();
   } catch {
     // Si falla, el guard lo reintenta; entrar no debe bloquearse por esto.

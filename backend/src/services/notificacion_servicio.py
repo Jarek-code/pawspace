@@ -92,12 +92,17 @@ def bandeja(db: Session, mascota_id: int, limite: int = 30) -> dict:
         .scalar()
     )
 
+    avisos = [
+        _como_aviso(notificacion, mascota, avatar)
+        for notificacion, mascota, avatar in filas
+    ]
+
     return {
-        "notificaciones": [
-            _como_aviso(notificacion, mascota, avatar)
-            for notificacion, mascota, avatar in filas
-        ],
+        "notificaciones": avisos,
         "sinLeer": int(sin_leer or 0),
+        # La pantalla pinta un resumen y sugerencias a la derecha.
+        "resumen": {"sinLeer": int(sin_leer or 0), "total": len(avisos)},
+        "sugerencias": [],
     }
 
 

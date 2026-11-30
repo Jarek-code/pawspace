@@ -103,7 +103,11 @@ def centro(q: Optional[str] = None, categoria: Optional[str] = None) -> dict:
     return {
         "categorias": categorias,
         "populares": populares,
+        # La pantalla pinta una lista de preguntas frecuentes y el estado del
+        # servicio; se devuelven con el nombre que usa.
         "preguntas": populares,
+        "preguntasFrecuentes": populares,
+        "estado": {"servicio": "operativo"},
         "resultados": resultados,
         "total": len(resultados),
     }

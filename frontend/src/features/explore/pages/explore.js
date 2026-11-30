@@ -47,7 +47,10 @@ export function createPage({ router } = {}) {
     .then((data) => {
       render(data);
     })
-    .catch(() => {
+    .catch((error) => {
+      // Sin esto, un fallo de forma en la respuesta se veía como «sin conexión»
+      // y no había manera de saber qué campo faltaba.
+      console.error(error);
       rail.replaceChildren();
       content.replaceChildren(
         createEmptyState({

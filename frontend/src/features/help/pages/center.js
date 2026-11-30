@@ -33,15 +33,16 @@ export function createPage({ router, query } = {}) {
 
   loadHelpCenter({ q: initialQuery, categoria: initialCategory })
     .then((data) => paint(data))
-    .catch(() =>
+    .catch((error) => {
+      console.error(error);
       shell.content.replaceChildren(
         createHelpError({
           title: 'No pudimos cargar el centro de ayuda',
           body: 'Revisa tu conexión e intenta de nuevo.',
           onRetry: () => router.navigate('/ayuda', { replace: true }),
         }),
-      ),
-    );
+      );
+    });
 
   function paint(data) {
     if (data.categoriaActiva) {
