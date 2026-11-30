@@ -216,7 +216,9 @@
   justify-content: center;
   gap: var(--ps-space-8);
   width: 100%;
-  margin-top: auto;
+  /* Centrado vertical: sin este par de `auto` el bloque se iba al fondo al
+     quitar el pie legal del panel. */
+  margin-block: auto;
 }
 
 .ps-brand-panel__illustration {

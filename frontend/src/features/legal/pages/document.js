@@ -51,6 +51,7 @@ function apartadoSection(apartado) {
     { class: 'ps-legal__section', id: apartado.slug },
     apartado.titulo ? h('h2', { class: 'ps-legal__h2', text: apartado.titulo }) : null,
     ...(apartado.parrafos || []).map((parrafo) => h('p', { text: parrafo })),
+    ...(apartado.tablas || []).map(tablaMarkdown),
     apartado.lista?.length
       ? h(
           'ul',
@@ -96,6 +97,43 @@ function article({ documento, tema, subtema }) {
     breadcrumb({ documento, tema, subtema }),
     h('h1', { class: 'ps-legal__h1', text: subtema ? subtema.titulo : tema.titulo }),
     ...content,
+  );
+}
+
+/**
+ * Tabla del Markdown: el contenido legal trae tablas de datos y plazos, y sin
+ * esto se veían como líneas con tuberías.
+ */
+function tablaMarkdown(tabla) {
+  const [cabecera, ...filas] = [tabla.cabecera || [], ...(tabla.filas || [])];
+
+  return h(
+    'div',
+    { class: 'ps-legal__table-wrap' },
+    h(
+      'table',
+      { class: 'ps-legal__table' },
+      h(
+        'thead',
+        {},
+        h(
+          'tr',
+          {},
+          cabecera.map((celda) => h('th', { attrs: { scope: 'col' }, text: celda })),
+        ),
+      ),
+      h(
+        'tbody',
+        {},
+        filas.map((fila) =>
+          h(
+            'tr',
+            {},
+            fila.map((celda) => h('td', { text: celda })),
+          ),
+        ),
+      ),
+    ),
   );
 }
 

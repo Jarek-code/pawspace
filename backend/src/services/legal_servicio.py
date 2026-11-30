@@ -26,9 +26,17 @@ def _slug(texto: str) -> str:
     return limpio.strip("-")[:60] or "seccion"
 
 
+def _celdas(linea: str) -> list[str]:
+    return [celda.strip() for celda in linea.strip().strip("|").split("|")]
+
+
 def _apartado(titulo: str, lineas: list[str]) -> dict:
+    """Separa párrafos, listas y tablas: la pantalla pinta cada uno a su modo."""
+
     parrafos: list[str] = []
     lista: list[str] = []
+    tablas: list[dict] = []
+    pendiente: list[str] = []
 
     for linea in lineas:
         limpia = linea.strip()
@@ -36,12 +44,30 @@ def _apartado(titulo: str, lineas: list[str]) -> dict:
         if not limpia:
             continue
 
+        # Tabla: fila con tuberías y, debajo, la línea de guiones del encabezado.
+        if limpia.startswith("|"):
+            celdas = _celdas(limpia)
+
+            if all(set(celda) <= set("-: ") for celda in celdas):
+                continue
+
+            if (
+                not tablas
+                or len(tablas[-1]["filas"]) == 0
+                and tablas[-1]["cabecera"] != celdas
+            ):
+                tablas.append({"cabecera": celdas, "filas": []})
+            else:
+                tablas[-1]["filas"].append(celdas)
+
+            continue
+
         if limpia.startswith(("- ", "* ")):
             lista.append(limpia[2:].strip())
             continue
 
         if lista:
-            # Los párrafos que vienen después de una lista abren otro apartado.
+            pendiente.append({"lista": lista})
             lista = []
 
         parrafos.append(limpia)
@@ -50,7 +76,8 @@ def _apartado(titulo: str, lineas: list[str]) -> dict:
         "slug": _slug(titulo),
         "titulo": titulo,
         "parrafos": parrafos,
-        "lista": lista,
+        "lista": lista if lista else [],
+        "tablas": tablas,
     }
 
 
@@ -96,6 +123,7 @@ def _temas(contenido: str) -> list[dict]:
                             "titulo": "",
                             "parrafos": apartados[0]["parrafos"][1:],
                             "lista": apartados[0]["lista"],
+                            "tablas": apartados[0].get("tablas", []),
                         }
                     ],
                     "subtemas": [],
