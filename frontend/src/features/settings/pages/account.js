@@ -1,6 +1,7 @@
 import { createButton } from '@/components/primitives/button.js';
 import { createField, createTextareaField } from '@/components/primitives/field.js';
 import { createAvatar } from '@/components/primitives/avatar.js';
+import { subirImagen } from '@/services/attachments.js';
 import { createIcon } from '@/components/primitives/icon.js';
 import { showToast } from '@/components/primitives/toast.js';
 import { createSettingsSection } from '@/components/settings/settings-section.js';
@@ -99,16 +100,19 @@ function createAccountContent({ data, refresh, router, onDeleted, onLoggedOut })
       return;
     }
 
-    if (selected.size > 2 * 1024 * 1024) {
-      showToast('La foto debe pesar menos de 2 MB.', { variant: 'error' });
+    if (selected.type && !selected.type.startsWith('image/')) {
+      showToast('Elige una imagen.', { variant: 'error' });
+      file.value = '';
       return;
     }
 
     try {
-      const nextAvatar = await readAsDataUrl(selected);
-      await updateAccount({ avatar: nextAvatar });
+      // Se comprime en el navegador y se sube; el perfil guarda la URL, no la
+      // imagen entera (que no cabía en la columna).
+      const subida = await subirImagen(selected, { maxLado: 512, maxBytes: 400 * 1024 });
+      await updateAccount({ avatar: subida.url });
       await refresh();
-      showToast('Foto actualizada.');
+      showToast(`Foto actualizada (${Math.round(subida.bytes / 1024)} KB).`);
     } catch (error) {
       showToast(error?.message || 'No pudimos actualizar la foto.', { variant: 'error' });
     } finally {
@@ -453,13 +457,4 @@ function requestCloseAll({ onLoggedOut }) {
 
 function clearErrors(fields) {
   fields.forEach((field) => field.clearError());
-}
-
-function readAsDataUrl(file) {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => resolve(String(reader.result || ''));
-    reader.onerror = () => reject(new Error('No pudimos leer la imagen.'));
-    reader.readAsDataURL(file);
-  });
 }

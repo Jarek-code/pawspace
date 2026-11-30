@@ -1,5 +1,6 @@
 import { createAlert } from '@/components/primitives/alert.js';
 import { createAvatar } from '@/components/primitives/avatar.js';
+import { subirImagen } from '@/services/attachments.js';
 import { createButton } from '@/components/primitives/button.js';
 import { createDropzone } from '@/components/primitives/dropzone.js';
 import {
@@ -8,7 +9,6 @@ import {
   createTextareaField,
 } from '@/components/primitives/field.js';
 import { h } from '@/lib/dom.js';
-import { fileToDataUrl } from '@/lib/image.js';
 import { breedsForSpecies } from '@/features/onboarding/breeds.js';
 import { OTHER_SPECIES, SPECIES } from '@/features/onboarding/species.js';
 import { messages, validatePetName, validateUsername } from '@/features/auth/validation.js';
@@ -214,9 +214,12 @@ export function createEditProfileForm({
         try {
           const file = dropzone.getFile();
           const coverFile = coverDropzone.getFile();
-          const avatar = file ? await fileToDataUrl(file) : profile.avatar || null;
+          // La imagen se comprime y se sube: en el perfil queda su URL.
+          const avatar = file
+            ? (await subirImagen(file, { maxLado: 512, maxBytes: 400 * 1024 })).url
+            : profile.avatar || null;
           const portada = coverFile
-            ? await fileToDataUrl(coverFile)
+            ? (await subirImagen(coverFile, { maxLado: 1440, maxBytes: 1024 * 1024 })).url
             : profile.portada || null;
 
           await onSubmit?.({
