@@ -89,19 +89,13 @@ def dame_usuario_ahorita(token:str = Depends(oauth2_scheme), db: Session = Depen
     if not activo:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Cuenta desactivada")
 
-
+    # Lo que invalida un token es su fila de SESION, no la fecha del token: al
+    # cambiar la contraseña se cierran las demás sesiones y la actual sigue
+    # dentro, que es lo que promete el flujo. Comparar el `iat` con
+    # `contrasena_actualizada_en` echaba también a quien acababa de cambiarla.
     token_dado_en = (datetime.fromtimestamp(token_iat, tz = timezone.utc)
     if isinstance(token_iat, (int, float))
     else token_iat)
-    
-    if ultimo_cambio_clave is not None:
-        if ultimo_cambio_clave.tzinfo is None:
-            ultimo_cambio_clave = ultimo_cambio_clave.replace(tzinfo=timezone.utc)
-        if token_dado_en < ultimo_cambio_clave:
-            raise HTTPException(
-                status_code=status.HTTP_401_UNAUTHORIZED, 
-                detail="Sesion expirada. Porfavor iniciar sesion nuevamente"
-                )
 
 
     sid = payload.get("sid")
