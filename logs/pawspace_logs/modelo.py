@@ -108,6 +108,7 @@ MOTIVOS_FALLO = (
     "sin_mascota",       # autenticó pero no tiene mascota activa
     "token_invalido",    # token de sesión caducado o falsificado
     "bloqueada",         # demasiados intentos previos
+    "sin_verificar",     # la cuenta existe pero el correo no se confirmó
 )
 
 

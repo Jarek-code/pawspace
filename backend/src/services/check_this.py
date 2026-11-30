@@ -121,6 +121,7 @@ class Auten_Token :
             Usuario.activo,
             Usuario.actualizado_en,
             Usuario.rol,
+            Usuario.email_verificado_en,
         ).
         select_from(Usuario)
         .join(

@@ -61,7 +61,7 @@ class UsuarioControl:
                 detail="Correo o contrasena incorrecta :( "
             )
         #Toma los valores que necesita para poder verificarlos
-        usuario_id, hash_guardado, activo, actualizado_en, rol = usuario_db
+        usuario_id, hash_guardado, activo, actualizado_en, rol, verificado_en = usuario_db
 
         #Esta seccion es para el caso en el que el usuario este desactivado
         if not activo:
@@ -73,6 +73,21 @@ class UsuarioControl:
                 detail="Esta cuenta ha sido desactivada."
             )
             
+        # La cuenta existe y la contrasena puede ser correcta, pero el correo no
+        # se confirmo: el flujo del registro no abre sesion hasta el enlace.
+        if verificado_en is None:
+            await logs.intento_fallido(
+                credenciales.email,
+                "sin_verificar",
+                actor=usuario(usuario_id),
+                origen=origen,
+            )
+
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Confirma tu correo para entrar. Revisa el enlace que te enviamos.",
+            )
+
         #Esta seccion es para el caso en el que la contrasena sea incorrecta
         if not Auten_Token.verifica_contra(credenciales.contrasena, hash_guardado):
             await logs.intento_fallido(credenciales.email, "credenciales", actor = usuario(usuario_id) ,
