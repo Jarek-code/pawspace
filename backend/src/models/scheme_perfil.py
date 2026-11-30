@@ -1,0 +1,40 @@
+from datetime import date
+from typing import Literal, Optional
+
+from pydantic import BaseModel, Field, field_validator
+
+
+class PerfilActualizar(BaseModel):
+    """Lo que se puede editar de la ficha de la propia mascota.
+
+    El handle se llama `usuario` porque así lo manda el frontend; el avatar y la
+    portada llegan ya subidos a la OODB, como el resto de medios.
+    """
+
+    nombre: Optional[str] = Field(None, min_length=1, max_length=100)
+    usuario: Optional[str] = Field(None, max_length=50)
+    bio: Optional[str] = Field(None, max_length=1000)
+    especie_id: Optional[int] = Field(None, gt=0)
+    raza_id: Optional[int] = Field(None, gt=0)
+    sexo: Optional[str] = Field(None, max_length=1)
+    fechaNacimiento: Optional[date] = None
+    privacidad: Optional[Literal["publico", "privado"]] = None
+    avatar: Optional[str] = Field(None, max_length=2048)
+    portada: Optional[str] = Field(None, max_length=2048)
+    sitio_web: Optional[str] = Field(None, max_length=255)
+
+    @field_validator("usuario")
+
+    @classmethod
+
+    def sin_arroba(cls, valor: Optional[str]) -> Optional[str]:
+
+        if valor is None:
+            return None
+
+        return valor.strip().lstrip("@") or None
+
+
+class ReportarPerfil(BaseModel):
+    categoria: str = Field("OTRO", max_length=40)
+    detalle: Optional[str] = Field(None, max_length=2000)
