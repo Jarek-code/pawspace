@@ -1,5 +1,4 @@
 === AYUDA ===
-
 --- articulo
 categoria: cuenta
 slug: crear-tu-cuenta
@@ -836,7 +835,6 @@ La historia dura 24 horas y luego pasa al archivo de la mascota. Cambiar la priv
 ¿No lo resolviste? [Escríbenos por el formulario de contacto](/ayuda/contacto). Respondemos en un plazo estimado de 48 horas y puedes reabrir tu solicitud durante 30 días.
 
 === LEGAL ===
-
 --- documento
 slug: terminos
 titulo: Términos y condiciones de uso
@@ -847,41 +845,83 @@ titulo: Términos y condiciones de uso
 
 ## 1. Quiénes somos y qué es el servicio
 
-PawSpace es una red social de mascotas en español. [RAZÓN SOCIAL], con RFC [RFC] y domicilio en [DOMICILIO], opera el servicio y responde por él ante ti. Estos términos se rigen por la Ley Federal de Protección al Consumidor (LFPC) mexicana y por las demás normas aplicables.
+### Quién opera el servicio
 
-El servicio tiene una finalidad concreta. Tú, como persona tutora, administras perfiles de mascotas. Esas mascotas publican, comentan, reaccionan y reciben mensajes y avisos. Te registras con correo y contraseña. Nosotros enviamos un enlace de verificación que vence a las 24 horas. Para pedir otro, debes esperar 2 minutos entre envíos. Sin correo confirmado no hay acceso.
+PawSpace es una red social de mascotas en español. [RAZÓN SOCIAL], con RFC [RFC] y domicilio en [DOMICILIO], opera el servicio y responde por él ante ti.
 
-Al crear tu cuenta te entregamos el aviso de privacidad integral. Ahí están las finalidades, las bases legales y los plazos del tratamiento. Estos términos son el resumen operativo. El aviso integral y la ley prevalecen si hay contradicción.
+Estos términos se rigen por la Ley Federal de Protección al Consumidor (LFPC) mexicana y por las demás normas aplicables.
+
+El servicio tiene una finalidad concreta. Tú, como persona tutora, administras perfiles de mascotas. Esas mascotas publican, comentan, reaccionan y reciben mensajes y avisos.
+
+### Cómo entras
+
+Te registras con correo y contraseña. Nosotros enviamos un enlace de verificación que vence a las 24 horas.
+
+Para pedir otro, debes esperar 2 minutos entre envíos. Sin correo confirmado no hay acceso. El enlace llega al correo que diste al registrarte: confirma antes de intentar entrar.
+
+### Dónde están las reglas
+
+Al crear tu cuenta te entregamos el aviso de privacidad integral. Ahí están las finalidades, las bases legales y los plazos del tratamiento.
+
+Estos términos son el resumen operativo. El aviso integral y la ley prevalecen si hay contradicción.
 
 Toda la documentación legal está en el Centro de ayuda, que tiene búsqueda. Cada versión lleva fecha y huella SHA-256. Cuando aceptas, guardamos la versión y la huella aceptadas. Así puedes comprobar qué reglas aceptaste y cuándo.
 
 ## 2. Requisitos para usar PawSpace
 
-Para usar PawSpace debes ser mayor de 18 años. Debes tener una sola cuenta por persona y dar datos verdaderos. Debes mantenerlos al día en todo momento. No puedes prestar tu cuenta ni abrir otra para evadir una suspensión o una baja.
+### Quién puede usar PawSpace
 
-El acceso funciona así. Te registras con correo y contraseña y recibes un enlace de verificación. El enlace dura 24 horas. Si no llegó o venció, puedes pedir otro, con 2 minutos de espera entre envíos. Mientras no confirmes, la cuenta no permite entrada.
+Para usar PawSpace debes ser mayor de 18 años. Debes tener una sola cuenta por persona y dar datos verdaderos. Debes mantenerlos al día en todo momento.
+
+No puedes prestar tu cuenta ni abrir otra para evadir una suspensión o una baja. Estas reglas de acceso son obligaciones tuyas desde el registro. Su incumplimiento se atiene a la tabla de la sección 7.
+
+### Confirma tu correo
+
+El acceso funciona así. Te registras con correo y contraseña y recibes un enlace de verificación. El enlace dura 24 horas.
+
+Si no llegó o venció, puedes pedir otro, con 2 minutos de espera entre envíos. Mientras no confirmes, la cuenta no permite entrada. Revisa el correo y espera el enlace antes de seguir.
+
+### Cómo proteger tu sesión
 
 Guardamos tu contraseña con argon2. No conservamos el texto plano. Al entrar, el servicio emite un token de sesión. Ese token caduca a los 7 días y se invalida en el momento en que cierras la sesión. Puedes ver tus sesiones activas en ajustes y cerrar una desde ahí.
 
 Si cambias tu contraseña desde ajustes, las demás sesiones se cierran al guardar. Solo sigue abierta la sesión en la que estás. Si crees que otra persona tiene tu contraseña, cámbiala de inmediato y revisa la lista de sesiones activas.
 
-Estas reglas de acceso son obligaciones tuyas desde el registro. Su incumplimiento se atiene a la tabla de la sección 7.
-
 ## 3. La cuenta y la mascota
 
-La cuenta es del tutor. La mascota es el actor dentro del producto: publica, comenta, reacciona y recibe mensajes y avisos. Tú respondes por todo lo que hacen tus mascotas, incluidos textos, comentarios, historias y adjuntos.
+### Quién responde por la mascota
 
-Cada mascota tiene su propio perfil. La privacidad se configura por mascota, no por cuenta. En los ajustes de cada perfil decides tres cosas: mostrar u ocultar su ubicación, aceptar o rechazar mensajes de desconocidos y compartir o no sus historias con seguidores. También defines ahí los filtros de contenido de esa mascota. Si administras varias, revisa cada perfil por separado.
+La cuenta es del tutor. La mascota es el actor dentro del producto: publica, comenta, reacciona y recibe mensajes y avisos.
 
-Los adjuntos son imágenes o vídeos. Se guardan en una base de objetos propia de PawSpace y quedan anclados a la fila que los originó: el mensaje, el comentario o la historia que los envió. No se suben a un servicio externo. Si retiras esa fila, el adjunto deja de exhibirse con ella, sin perjuicio de los plazos de conservación de la sección 9.
+Tú respondes por todo lo que hacen tus mascotas, incluidos textos, comentarios, historias y adjuntos. La responsabilidad cubre lo que publique cada mascota que administras.
+
+### Privacidad por mascota
+
+Cada mascota tiene su propio perfil. La privacidad se configura por mascota, no por cuenta. En los ajustes de cada perfil decides tres cosas:
+
+- Mostrar u ocultar su ubicación.
+- Aceptar o rechazar mensajes de desconocidos.
+- Compartir o no sus historias con seguidores.
+
+También defines ahí los filtros de contenido de esa mascota. Si administras varias, revisa cada perfil por separado.
+
+### Adjuntos y duración de historias
+
+Los adjuntos son imágenes o vídeos. Se guardan en una base de objetos propia de PawSpace y quedan anclados a la fila que los originó: el mensaje, el comentario o la historia que los envió. No se suben a un servicio externo.
+
+Si retiras esa fila, el adjunto deja de exhibirse con ella, sin perjuicio de los plazos de conservación de la sección 9.
 
 Las historias viven 24 horas como historia activa. Al cumplir ese plazo pasan al archivo de la mascota y ahí permanecen 30 días. Antes de publicar, revisa la opción de compartir historias con seguidores.
 
 ## 4. Tutorías compartidas
 
-El tutor principal de una mascota puede invitar a otras personas para ayudar a administrarla. El límite es de 5 personas por mascota, contando al tutor principal. La invitación dura 7 días. Si no se acepta en ese plazo, deja de ser válida y hay que enviar una nueva.
+### Cómo invitar a otras personas
+
+El tutor principal de una mascota puede invitar a otras personas para ayudar a administrarla. El límite es de 5 personas por mascota. La invitación dura 7 días. Si no se acepta en ese plazo, deja de ser válida y hay que enviar una nueva.
 
 Cada persona entra con su propia cuenta y su propia contraseña. Nadie comparte credenciales. Quien acepta la invitación pasa a ser tutora de esa mascota y responde por sus acciones.
+
+### Responsabilidad y ayuda
 
 La responsabilidad es solidaria. Si una mascota comete una infracción, responden todas las personas tutoras de esa mascota, sin importar quién publicó o escribió el mensaje. El tutor principal puede retirar una invitación cuando lo considere necesario. Al retirarla, esa persona deja de administrar la mascota.
 
@@ -891,9 +931,15 @@ Si necesitas ayuda con una invitación, escribe a [CORREO DE SOPORTE] o usa el f
 
 ## 5. Contenido del usuario
 
-El contenido que publicas desde tus mascotas sigue siendo tuyo: textos, imágenes, vídeos y comentarios. Al publicarlo nos otorgas una licencia limitada y no exclusiva. Esa licencia solo nos permite alojar, mostrar, transmitir entre mascotas y moderar el contenido mientras esté en el servicio.
+### Tu contenido sigue siendo tuyo
+
+El contenido que publicas desde tus mascotas sigue siendo tuyo: textos, imágenes, vídeos y comentarios.
+
+Al publicarlo nos otorgas una licencia limitada y no exclusiva. Esa licencia solo nos permite alojar, mostrar, transmitir entre mascotas y moderar el contenido mientras esté en el servicio.
 
 La licencia termina cuando retiras el contenido o cuando das de baja tu cuenta. Termina la exhibición pública. No borra de inmediato los registros sujetos a los plazos de la sección 9, ni los usos que la ley exija.
+
+### Publica con cuidado
 
 Garantizas que tienes derecho a publicar lo que subes. No publiques imágenes o vídeos de terceros sin permiso. No publiques datos personales de otras personas sin autorización. Si alguien te pide retirar un dato, atiende la solicitud y reporta el contenido si hace falta.
 
@@ -903,11 +949,16 @@ No vendemos tu contenido ni lo entregamos a anunciantes. El tratamiento de datos
 
 ## 6. Conductas prohibidas
 
+### Qué no se permite
+
 No permitimos las conductas que se enumeran en las Normas de la comunidad. Ese documento forma parte de estos términos y se aplica con la misma fuerza desde el registro y hasta la baja lógica.
 
-No se permite el acoso: hostigar, amenazar o insultar a otra mascota o a su tutora. No se permite el spam: enviar mensajes repetidos o no solicitados con fines comerciales. No se permite la suplantación: hacerse pasar por otra mascota, persona o marca.
+- Acoso: hostigar, amenazar o insultar a otra mascota o a su tutora.
+- Spam: enviar mensajes repetidos o no solicitados con fines comerciales.
+- Suplantación: hacerse pasar por otra mascota, persona o marca.
+- Contenido sexual o violento con animales, venta de animales, publicación de datos personales de terceros sin autorización y contenido de menores de 18 años.
 
-Tampoco se permiten el contenido sexual o violento con animales, la venta de animales, la publicación de datos personales de terceros sin autorización ni el contenido de menores de 18 años.
+### Evasión y reporte
 
 Está prohibido evadir una suspensión creando otra cuenta. También está prohibido usar una tutoría compartida para ocultar la autoría de una conducta. La responsabilidad es solidaria, según la sección 4.
 
@@ -915,7 +966,15 @@ Si ves una conducta prohibida, repórtala desde la publicación, el comentario, 
 
 ## 7. Moderación, reportes y apelación
 
+### Cómo se revisa un reporte
+
 Cualquier persona puede reportar contenido o una cuenta. El equipo revisa cada caso y decide con criterios de gravedad, daño y reincidencia. El reporte pasa de PENDIENTE a EN_REVISION y termina en RESUELTO o RECHAZADO. Toda decisión indica su motivo.
+
+El estado se actualiza en cada paso del proceso. Así puedes seguir el reporte desde que se recibe hasta que se cierra.
+
+### Medidas según el incumplimiento
+
+La tabla muestra el incumplimiento, la medida y el plazo de la medida. Las medidas van del aviso y la retirada del contenido hasta la suspensión y la baja lógica. La suspensión queda registrada con motivo, autor y fecha; nunca se aplica a una cuenta administradora. La baja no implica borrado inmediato, según la sección 9. La reincidencia se evalúa dentro de los 30 días posteriores a la decisión anterior.
 
 | Incumplimiento | Medida | Plazo de la medida |
 |---|---|---|
@@ -925,13 +984,19 @@ Cualquier persona puede reportar contenido o una cuenta. El equipo revisa cada c
 | Contenido sexual o violento con animales, menores o datos de terceros | Retirada del contenido y baja lógica de la cuenta | Desde la decisión; sin borrado inmediato, según la sección 9 |
 | Reincidencia después de un aviso | Suspensión o baja lógica | Desde la nueva decisión, dentro de los 30 días posteriores a la anterior |
 
+### Cómo apelar
+
 Tanto quien reporta como quien fue sancionado puede pedir revisión. Tienes 30 días para apelar, contados desde la decisión. Presenta la apelación en el formulario de contacto del Centro de ayuda: [/ayuda/contacto](/ayuda/contacto). Adjunta una captura si el contenido ya no está visible.
 
 La respuesta estimada de soporte es de 48 horas. Puedes reabrir tu solicitud durante 30 días después del cierre. Esa reapertura no amplía el plazo de apelación.
 
 ## 8. Servicio "tal cual" y cambios
 
-El servicio se ofrece tal cual. No garantizamos disponibilidad continua. Si hay una falla, repórtala por el formulario de contacto del Centro de ayuda: [/ayuda/contacto](/ayuda/contacto) o a [CORREO DE SOPORTE]. La respuesta estimada es de 48 horas y puedes reabrir la solicitud durante 30 días después del cierre.
+### Disponibilidad y fallas
+
+El servicio se ofrece tal cual. No garantizamos disponibilidad continua. Si hay una falla, repórtala por el formulario de contacto del Centro de ayuda: [/ayuda/contacto](/ayuda/contacto) o a [CORREO DE SOPORTE]. La respuesta estimada es de 48 horas y puedes reabrir la solicitud durante 30 días después del cierre. Repórtala aunque la falla parezca momentánea.
+
+### Cambios y versiones
 
 Podemos cambiar funcionalidades del producto. Los cambios relevantes en estos términos se publican como una versión nueva con fecha de actualización. Cada versión lleva una huella SHA-256. La versión anterior sigue disponible para consulta en el Centro de ayuda, que tiene búsqueda.
 
@@ -941,9 +1006,13 @@ Ningún cambio se aplica de forma retroactiva a una decisión de moderación ya 
 
 ## 9. Baja de la cuenta y conservación de datos
 
+### Cómo darte de baja
+
 Puedes eliminar tu cuenta desde ajustes. La acción pide confirmación. Al confirmar, hacemos una baja lógica: tu cuenta y tus mascotas quedan desactivadas. El contenido y las conversaciones se conservan. Las tutorías compartidas también quedan desactivadas.
 
 La baja es reversible. Si vuelves a entrar con tu correo y contraseña, puedes reactivar la cuenta y recuperar el acceso a tus mascotas, tu contenido y tus conversaciones. Antes de darte de baja, usa descargar tus datos en ajustes para guardar una copia.
+
+### Cuánto tiempo se conserva
 
 Los plazos son concretos. Los diarios de acceso se conservan 180 días. Los documentos de sesión se conservan 400 días. Los reportes archivados se conservan 90 días después de resolverse, ya sea RESUELTO o RECHAZADO. Las historias están activas 24 horas y luego pasan al archivo de la mascota, donde se conservan 30 días.
 
@@ -951,9 +1020,13 @@ El contenido y las conversaciones no tienen borrado inmediato. Permanecen mientr
 
 ## 10. Responsabilidad, ley aplicable y conflictos
 
+### Responsabilidad y ley aplicable
+
 PawSpace responde por el servicio en los términos que permite la ley. No respondemos por daños derivados del contenido que publican las personas usuarias ni por un uso indebido del servicio fuera de las reglas de estos términos.
 
 Estos términos se rigen por la legislación de México. Se aplica la Ley Federal de Protección al Consumidor (LFPC) y, además, las normas de protección al consumidor que sean obligatorias en el país de residencia de la persona usuaria. Nada de lo aquí escrito limita un derecho irrenunciable que la ley te otorgue.
+
+### Cómo resolver un conflicto
 
 Ante un conflicto, busca primero una solución amistosa. Escribe a [CORREO DE SOPORTE] o usa el formulario de contacto del Centro de ayuda: [/ayuda/contacto](/ayuda/contacto). La respuesta estimada es de 48 horas y puedes reabrir la solicitud durante 30 días después del cierre. Adjunta una captura si el conflicto viene de un contenido o de una decisión.
 
@@ -961,9 +1034,13 @@ Si no hay acuerdo, las partes se someten a los tribunales competentes de la Ciud
 
 ## 11. Contacto
 
+### Dónde preguntar
+
 Para dudas sobre estos términos, escribe a [CORREO DE SOPORTE]. También puedes usar el formulario de contacto del Centro de ayuda: [/ayuda/contacto](/ayuda/contacto). El Centro de ayuda tiene búsqueda. Empieza por ahí si tu duda es sobre registro, verificación, sesiones, tutorías, reportes, historias o baja de cuenta.
 
 La respuesta estimada de soporte es de 48 horas. Si el cierre de tu solicitud no resolvió el caso, puedes reabrirla durante 30 días. Al reabrir, conserva el número de la solicitud original y adjunta una captura del problema. Eso permite seguir el mismo expediente.
+
+### Privacidad, apelación e identificación
 
 Si tu duda es sobre datos personales, finalidades, bases legales o plazos, escribe a [CORREO DE PRIVACIDAD]. El aviso de privacidad integral te fue entregado al crear la cuenta y es el documento que define ese tratamiento.
 
@@ -981,15 +1058,23 @@ titulo: Política de privacidad
 
 ## 1. Responsable del tratamiento y contacto
 
+### Quién es el responsable
+
 [RAZÓN SOCIAL], con RFC [RFC] y domicilio en [DOMICILIO], es el responsable del tratamiento de tus datos. Para cualquier duda o para ejercer tus derechos, escribe a [CORREO DE PRIVACIDAD]. Si el asunto es de soporte, escribe a [CORREO DE SOPORTE] o usa el formulario de contacto del Centro de ayuda: [/ayuda/contacto](/ayuda/contacto).
 
-Al crear tu cuenta te entregamos el aviso de privacidad integral. Ese documento es la fuente completa. Ahí están las finalidades, las bases legales, los destinatarios y los plazos. Esta política es el resumen verificable de ese aviso.
-
 Tratamos tus datos conforme al Reglamento General de Protección de Datos de la Unión Europea, RGPD (UE) 2016/679, y a la Ley Federal de Protección de Datos Personales en Posesión de los Particulares, LFPDPPP (México), según corresponda a tu lugar de residencia.
+
+### Dónde consultar el aviso
+
+Al crear tu cuenta te entregamos el aviso de privacidad integral. Ese documento es la fuente completa. Ahí están las finalidades, las bases legales, los destinatarios y los plazos. Esta política es el resumen verificable de ese aviso.
 
 El Centro de ayuda tiene búsqueda. Si buscas "descargar tus datos" o "eliminar la cuenta", encontrarás los pasos para ejercer tus derechos desde los ajustes. La respuesta estimada de soporte es de 48 horas y puedes reabrir tu solicitud durante 30 días después del cierre.
 
 ## 2. Qué datos tratamos y con qué base legal
+
+### Mapa de datos y bases legales
+
+La tabla reúne los datos que tratamos, su finalidad, su base legal y su plazo. Hay nueve grupos: cuenta, datos del tutor, perfil de la mascota, contenido, mensajes y adjuntos, sesiones, diarios de acceso, reportes y preferencias por mascota. Las bases son contrato, interés legítimo y consentimiento retirable. Cada plazo aparece en la última columna.
 
 | Dato | Finalidad | Base legal | Plazo |
 |---|---|---|---|
@@ -1003,27 +1088,37 @@ El Centro de ayuda tiene búsqueda. Si buscas "descargar tus datos" o "eliminar 
 | Reportes y apelaciones, con captura adjunta | Resolver reportes y apelaciones | Contrato e interés legítimo | 90 días tras resolverse |
 | Preferencias por mascota: ubicación, desconocidos, historias, filtros | Aplicar tus decisiones | Consentimiento retirable | Hasta cambio o baja |
 
-La contraseña se transforma con argon2. PawSpace no la conoce en texto plano. El aviso de privacidad integral entregado al crear la cuenta desarrolla cada finalidad.
+### Cómo se protege la contraseña
+
+La contraseña se transforma con argon2. PawSpace no la conoce en texto plano. El aviso de privacidad integral entregado al crear la cuenta desarrolla cada finalidad. Si quieres revisar una finalidad o un plazo, consulta ese aviso: es la fuente completa del tratamiento. Ahí están también los destinatarios y las bases legales de cada dato.
 
 ## 3. Datos de la mascota y datos de la persona
+
+### Dos grupos de datos
 
 Hay dos grupos de datos. Los del tutor son correo, contraseña transformada con argon2, teléfono, ubicación, biografía, avatar y sesiones. Los de la mascota son nombre, @handle, especie, raza, sexo, fecha de nacimiento, biografía, foto de perfil y portada.
 
 La mascota es el actor dentro del producto, pero no es titular de derechos de privacidad. Tú, como tutor, sí lo eres. Por eso ejerces tus derechos sobre los datos de las mascotas que administras.
 
+Si dejas de administrar una mascota, tus datos de tutor siguen en tu cuenta. El aviso de privacidad integral que recibiste al crear la cuenta describe ambos grupos con sus finalidades.
+
+### Tutorías y preferencias
+
 Una mascota puede tener hasta 5 personas tutoras. La invitación que envíes dura 7 días. Si la persona la acepta, pasa a administrar la misma mascota y también responde por su contenido. Si la retiras, deja de administrarla.
 
 Los datos de cada mascota se tratan según sus propias preferencias. Mostrar ubicación, aceptar mensajes de desconocidos, compartir historias con seguidores y filtros de contenido se configuran por mascota. El cambio aplica desde que guardas y no modifica lo ya publicado en el archivo.
 
-Si dejas de administrar una mascota, tus datos de tutor siguen en tu cuenta. El aviso de privacidad integral que recibiste al crear la cuenta describe ambos grupos con sus finalidades.
-
 ## 4. Finalidades y no venta
+
+### Para qué usamos tus datos
 
 Usamos tus datos para finalidades determinadas. No los usamos para una finalidad distinta sin informarte.
 
 Creamos y mantenemos tu cuenta con tu correo y contraseña. Enviamos el enlace de verificación a ese correo; el enlace vence a las 24 horas y el reenvío exige 2 minutos de espera. Base: ejecución del contrato.
 
 Mostramos los perfiles, el contenido y las conversaciones entre mascotas para que el servicio funcione. Los adjuntos se sirven desde nuestra base de objetos y quedan anclados a la fila que los originó. Base: ejecución del contrato.
+
+### Seguridad, preferencias y no venta
 
 Atendemos reportes y apelaciones. Cada reporte pasa por PENDIENTE, EN_REVISION y termina en RESUELTO o RECHAZADO. Si adjuntas una captura, la usamos para revisar el caso. Base: ejecución del contrato y seguridad del servicio.
 
@@ -1035,11 +1130,15 @@ No vendemos tus datos. No los entregamos a anunciantes ni los usamos para public
 
 ## 5. Cookies y almacenamiento local
 
+### Para qué usamos almacenamiento local
+
 Usamos almacenamiento local para dos fines. El primero es conservar el token de sesión mientras la sesión está abierta. Ese token tiene una vida de 7 días y se invalida al cerrar la sesión. Si cierras, el dato deja de servir para entrar.
 
 El segundo es recordar tus preferencias de privacidad entre visitas: mostrar ubicación, aceptar mensajes de desconocidos, compartir historias y filtros de contenido. Estas preferencias se guardan por mascota. Puedes cambiarlas en ajustes en cualquier momento.
 
 No usamos cookies de publicidad. No usamos cookies de terceros. No usamos almacenamiento para medición ni para mercadotecnia.
+
+### Cómo borrarlo y revisar sesiones
 
 Puedes borrar el almacenamiento local desde tu navegador. Si lo haces, es posible que tengas que iniciar sesión de nuevo con tu correo y contraseña. Ese borrado no cambia los documentos de sesión que conservamos 400 días para revisión y revocación de accesos.
 
@@ -1047,13 +1146,15 @@ Al cambiar tu contraseña desde ajustes, las demás sesiones se cierran al guard
 
 ## 6. Con quién se comparte
 
+### Tres destinatarios
+
 Compartimos datos solo en tres casos. Ninguno autoriza a un tercero a usar tus datos para su propio fin.
 
-Proveedores de infraestructura alojan el servicio y la base de objetos donde están las imágenes y los vídeos adjuntos. Actúan como encargados del tratamiento. Siguen nuestras instrucciones documentadas y aplican medidas de seguridad adecuadas.
+- Proveedores de infraestructura alojan el servicio y la base de objetos donde están las imágenes y los vídeos adjuntos. Actúan como encargados del tratamiento. Siguen nuestras instrucciones documentadas y aplican medidas de seguridad adecuadas.
+- Proveedores de correo transaccional envían el enlace de verificación y los avisos del servicio. El enlace dura 24 horas. El reenvío requiere 2 minutos de espera. Estos proveedores también son encargados del tratamiento.
+- Autoridades, cuando una ley o una orden válida lo exige. En ese caso entregamos solo lo que se pide y dejamos constancia de la solicitud.
 
-Proveedores de correo transaccional envían el enlace de verificación y los avisos del servicio. El enlace dura 24 horas. El reenvío requiere 2 minutos de espera. Estos proveedores también son encargados del tratamiento.
-
-Autoridades, cuando una ley o una orden válida lo exige. En ese caso entregamos solo lo que se pide y dejamos constancia de la solicitud.
+### Lo que nunca compartimos
 
 No entregamos datos a anunciantes. No compartimos tus conversaciones con otras mascotas fuera de los destinatarios de cada mensaje. Las tutorías compartidas permiten que hasta 5 personas administren la misma mascota. Eso no es una cesión de datos a terceros.
 
@@ -1061,51 +1162,69 @@ Puedes pedir la lista de encargados y el detalle de su función a [CORREO DE PRI
 
 ## 7. Transferencias internacionales
 
+### Cuándo se transfiere
+
 Algunos proveedores de infraestructura y correo transaccional pueden tratar tus datos fuera de México o de la Unión Europea. Antes de transferirlos, identificamos el país de destino y la finalidad.
+
+La transferencia se limita a los datos necesarios para alojar el servicio o enviar correos. Los adjuntos se guardan en nuestra base de objetos y viajan solo a los destinatarios de cada mensaje.
+
+### Qué garantías aplican
 
 En transferencias desde la Unión Europea aplicamos el RGPD (UE) 2016/679. Verificamos una decisión de adecuación o firmamos cláusulas contractuales tipo con el encargado. Si no hay ninguna de las dos, no transferimos.
 
 En transferencias desde México aplicamos la LFPDPPP (México). Informamos el destino en el aviso de privacidad integral que te entregamos al crear la cuenta y obtenemos tu consentimiento informado, salvo que la ley prevea una excepción.
 
-La transferencia se limita a los datos necesarios para alojar el servicio o enviar correos. Los adjuntos se guardan en nuestra base de objetos y viajan solo a los destinatarios de cada mensaje.
-
 Puedes pedir a [CORREO DE PRIVACIDAD] una copia de las garantías y el detalle de los países. Si retiras tu consentimiento desde ajustes, dejamos de transferir por esa base. El retiro no afecta las transferencias ya realizadas.
 
 ## 8. Plazos de conservación
 
+### Registros de acceso y sesión
+
 Conservamos cada dato solo durante el plazo de su finalidad. Cuando vence, lo eliminamos o lo anonimizamos.
 
-Diarios de acceso: 180 días. Registran IP, fecha, hora y dispositivo para atender incidentes de seguridad.
+- Diarios de acceso: 180 días. Registran IP, fecha, hora y dispositivo para atender incidentes de seguridad.
+- Documentos de sesión: 400 días. Sirven para revisar y revocar accesos. El token de sesión, en cambio, vive 7 días y se invalida al cerrar.
 
-Documentos de sesión: 400 días. Sirven para revisar y revocar accesos. El token de sesión, en cambio, vive 7 días y se invalida al cerrar.
+### Reportes e historias
 
-Reportes archivados: 90 días después de resolverse. El estado final es RESUELTO o RECHAZADO. Si hay apelación, el plazo se cuenta desde la decisión que se recurre.
+- Reportes archivados: 90 días después de resolverse. El estado final es RESUELTO o RECHAZADO. Si hay apelación, el plazo se cuenta desde la decisión que se recurre.
+- Historias: 24 horas como historia activa. Al vencer pasan al archivo de la mascota y se conservan 30 días. Después se eliminan o anonimizan.
 
-Historias: 24 horas como historia activa. Al vencer pasan al archivo de la mascota y se conservan 30 días. Después se eliminan o anonimizan.
+### Contenido y conversaciones
 
-Contenido y conversaciones: se conservan mientras la cuenta esté en baja lógica. No hay borrado inmediato al eliminar la cuenta. Esto permite que reactives la cuenta y recuperes tu contenido al volver a entrar con tu correo y contraseña. Los adjuntos siguen anclados a la fila que los originó.
+El contenido y las conversaciones se conservan mientras la cuenta esté en baja lógica. No hay borrado inmediato al eliminar la cuenta. Esto permite que reactives la cuenta y recuperes tu contenido al volver a entrar con tu correo y contraseña. Los adjuntos siguen anclados a la fila que los originó.
 
 Si ejerces tu derecho de cancelación, aplicamos el plazo de respuesta legal de la sección 9. Los plazos anteriores son los que aparecen en el aviso de privacidad integral que recibiste al crear la cuenta.
 
 ## 9. Tus derechos y cómo ejercerlos
 
+### Qué derechos tienes
+
 Tienes derecho a acceso, rectificación, cancelación, oposición, portabilidad y retiro del consentimiento. La mascota no ejerce derechos: tú, como tutor, los ejerces por los datos que administras.
+
+Si no estás conforme, puedes reclamar ante la autoridad de control competente de tu país.
+
+### Cómo ejercerlos desde la app
 
 Desde la aplicación puedes hacer dos cosas sin escribirnos. En ajustes, elige descargar tus datos para obtener una copia de tus datos de cuenta, mascotas, contenido y conversaciones. La aplicación te avisa cuando la descarga está lista. En ajustes, elige eliminar la cuenta para darte de baja lógica. Puedes reactivarla al volver a entrar.
 
 Para cualquier otro derecho, escribe a [CORREO DE PRIVACIDAD]. Indica tu correo de cuenta, el derecho que ejerces y el dato o la mascota relacionada. Si adjuntas una captura, úsala para identificar el contenido.
 
+### Plazos y seguimiento
+
 Plazos legales de respuesta: en México, hasta 20 días hábiles, prorrogables por otros 20 conforme a la LFPDPPP (México). En la Unión Europea, hasta un mes, prorrogable por dos meses más conforme al RGPD (UE) 2016/679. Te informaremos la prórroga y su motivo dentro del primer plazo.
 
 El plazo de 48 horas es solo una estimación de soporte. No sustituye a los plazos legales. Puedes reabrir tu solicitud durante 30 días después del cierre.
 
-Si no estás conforme, puedes reclamar ante la autoridad de control competente de tu país.
-
 ## 10. Seguridad
+
+### Cómo protegemos tu cuenta
 
 Protegemos la cuenta con medidas concretas. Tu contraseña se guarda con argon2. Nosotros no la conocemos en texto plano. Te pedimos una contraseña propia. No la compartas con otra persona, aunque sea tutora de la misma mascota.
 
 Al entrar recibes un token de sesión con 7 días de vida. Al cerrar la sesión, el token se invalida. En ajustes puedes ver tus sesiones activas y cerrar la que no reconozcas. Al cambiar tu contraseña, las demás sesiones se cierran al guardar. Solo queda abierta la sesión en la que estás.
+
+### Accesos, adjuntos y verificación
 
 Registramos cada acceso en diarios que se conservan 180 días. Ese registro permite detectar entradas inusuales y atender incidentes. Los documentos de sesión se conservan 400 días para revisión y revocación.
 
@@ -1115,11 +1234,15 @@ El enlace de verificación dura 24 horas y su reenvío exige 2 minutos de espera
 
 ## 11. Menores de edad
 
+### Cuándo reportar
+
 PawSpace es un servicio para mayores de 18 años. No permitimos cuentas de menores. Tampoco permitimos contenido que involucre a menores ni el uso de su información.
 
 Si ves una cuenta o un contenido de este tipo, repórtalo desde la publicación, el comentario, el mensaje o el perfil. También puedes escribir a [CORREO DE SOPORTE] o al formulario de contacto del Centro de ayuda: [/ayuda/contacto](/ayuda/contacto). Adjunta una captura si ayuda a identificar el caso.
 
 El reporte entra en estado PENDIENTE y pasa a EN_REVISION. Termina en RESUELTO o RECHAZADO. Los datos que recibamos para atenderlo se usan solo para revisar el caso y no para otro fin.
+
+### Qué pasa con el reporte
 
 El reporte archivado se conserva 90 días después de resolverse. Si el caso deriva en una suspensión, el historial guarda el motivo, el autor y la fecha. Nunca se suspende a una cuenta administradora del servicio.
 
@@ -1127,11 +1250,15 @@ La respuesta estimada de soporte es de 48 horas. Si no estás de acuerdo con la 
 
 ## 12. Cambios y última versión
 
+### Versiones y huellas
+
 Podemos actualizar esta política. Cada versión nueva lleva su fecha de actualización y una huella SHA-256. La fecha de esta versión es 29 de noviembre de 2026.
 
 Cuando aceptas la política, registramos la versión y la huella SHA-256 aceptadas, junto con la fecha de aceptación. Ese registro queda asociado a tu cuenta. Sirve para comprobar qué texto aceptaste, no para crear un perfil de tus hábitos.
 
 Las versiones anteriores se conservan para consulta en el Centro de ayuda, que tiene búsqueda. Si hay un cambio relevante en finalidades o bases legales, lo anunciamos ahí antes de aplicarlo. Los cambios no alteran los plazos de conservación ya cumplidos ni una decisión de moderación ya notificada.
+
+### Si no estás de acuerdo
 
 Si no estás de acuerdo con una versión nueva, puedes retirar tu consentimiento desde ajustes o dar de baja tu cuenta. La baja es lógica: cuenta y mascotas desactivadas, contenido y conversaciones conservados para reactivación.
 
@@ -1147,11 +1274,15 @@ titulo: Normas de la comunidad
 
 ## 1. Quién las cumple
 
+### A quién aplican
+
 Estas normas aplican a todas las mascotas y a las personas que las administran. Si tienes varias mascotas, cada una debe respetarlas. Si compartes una tutoría, todas las personas tutoras responden por esa mascota.
 
 Una mascota puede tener hasta 5 personas tutoras. La invitación que envíes dura 7 días. Quien la acepta entra con su propia cuenta y responde por el contenido de esa mascota. El tutor principal puede retirar la invitación. La persona retirada deja de administrar la mascota al instante.
 
 La responsabilidad es solidaria. No importa quién escribió el mensaje o publicó la historia: responden todas las tutoras de esa mascota.
+
+### Responsabilidad y medidas
 
 Las medidas se aplican a cuentas de tutor. No se suspende a una cuenta administradora del servicio. Si una tutora es suspendida, el historial guarda el motivo, el autor y la fecha de la suspensión.
 
@@ -1161,7 +1292,9 @@ Si ves una conducta que incumple, repórtala. No respondas con otra conducta pro
 
 ## 2. Lo que no se permite
 
-No se permite lo siguiente. La tabla muestra una conducta, un ejemplo concreto y la medida que aplica el equipo. La medida se gradúa por gravedad, daño y reincidencia, según la sección 4. Estas prohibiciones rigen desde el registro y durante toda la vida de la cuenta.
+### Conductas y medidas
+
+No se permite lo siguiente. La tabla muestra una conducta, un ejemplo concreto y la medida que aplica el equipo. La medida se gradúa por gravedad, daño y reincidencia, según la sección 4. Estas prohibiciones rigen desde el registro y durante toda la vida de la cuenta. Cada fila indica la conducta, el ejemplo y la medida. La tabla se aplica a todas las mascotas.
 
 | Conducta | Ejemplo | Medida |
 |---|---|---|
@@ -1174,9 +1307,13 @@ No se permite lo siguiente. La tabla muestra una conducta, un ejemplo concreto y
 | Contenido de menores | Mostrar a una persona menor de 18 años en una historia | Retirada de la historia y baja lógica |
 | Evasión de una sanción | Crear otra cuenta después de una suspensión | Suspensión de la cuenta nueva |
 
-Los adjuntos son imágenes o vídeos guardados en nuestra base de objetos. Quedan anclados a la fila que los originó. Al retirar la fila, el adjunto deja de mostrarse con ella.
+### Cómo se retira un adjunto
+
+Los adjuntos son imágenes o vídeos guardados en nuestra base de objetos. Quedan anclados a la fila que los originó: un mensaje, un comentario o una historia. Al retirar esa fila, el adjunto deja de exhibirse con ella. El plazo de conservación se rige por la política de privacidad. Así evitas que un archivo siga mostrarse sin el contenido que lo envió.
 
 ## 3. Cómo reportar
+
+### Pasos para reportar
 
 Cualquier persona puede reportar contenido o una cuenta. No necesitas seguir a la mascota.
 
@@ -1184,6 +1321,10 @@ Cualquier persona puede reportar contenido o una cuenta. No necesitas seguir a l
 2. Elige reportar y selecciona el motivo.
 3. Adjunta una captura si el contenido puede cambiar o desaparecer.
 4. Envía el reporte.
+
+Elige el motivo que mejor describa el problema. Si tienes una duda sobre el motivo, deja constancia con una captura.
+
+### Estados y plazos
 
 El reporte queda en PENDIENTE al recibirse. Pasa a EN_REVISION cuando el equipo lo toma. Termina en RESUELTO si se aplica una medida o en RECHAZADO si no se aplica. En ambos casos se indica el motivo. Los reportes archivados se conservan 90 días después de resolverse.
 
@@ -1193,11 +1334,15 @@ Si fuiste sancionado, apela dentro de los 30 días posteriores a la decisión. U
 
 ## 4. Qué pasa cuando se incumple
 
+### Cómo se gradúa la medida
+
 El equipo gradúa la medida por gravedad, daño y reincidencia. La decisión es humana, no automática, y se notifica con su motivo.
 
 Aviso: se envía a la cuenta de tutor. Es la primera medida en conductas leves. La respuesta estimada es de 48 horas desde el reporte.
 
 Retirada de contenido: el contenido deja de exhibirse. La retirada se aplica al resolver el reporte, cuando el estado pasa a RESUELTO. Los adjuntos dejan de mostrarse con la fila que los originó.
+
+### Suspensión, baja y revisión
 
 Suspensión: la cuenta o la mascota deja de estar activa por el plazo que indique la decisión. La suspensión se guarda en el historial con tres datos: motivo, autor y fecha. No se suspende a una cuenta administradora del servicio.
 
@@ -1207,6 +1352,8 @@ Toda decisión puede revisarse. Tienes 30 días para apelar desde que se notific
 
 ## 5. Cómo apelar
 
+### Pasos para apelar
+
 Si no estás de acuerdo con una decisión, tienes 30 días para apelar. El plazo se cuenta desde la notificación de la decisión, no desde el reporte.
 
 1. Reúne los datos del caso: perfil o contenido, fecha de la decisión y motivo indicado.
@@ -1215,11 +1362,15 @@ Si no estás de acuerdo con una decisión, tienes 30 días para apelar. El plazo
 4. Adjunta una captura si el contenido ya no está visible.
 5. Envía la solicitud antes de que pasen los 30 días.
 
+### Cómo se revisa la apelación
+
 La apelación no cambia la medida por el solo hecho de pedirla. El equipo vuelve a revisar el expediente y confirma o modifica la decisión. El estado del reporte original no se reescribe. La apelación queda como solicitud vinculada a ese reporte.
 
 La respuesta estimada es de 48 horas. Puedes reabrir tu solicitud durante 30 días después del cierre para añadir información. Esa reapertura no amplía el plazo de apelación. Las apelaciones se atienden con el mismo criterio de gravedad, daño y reincidencia de la sección 4.
 
 ## 6. Cómo cuidar tu cuenta
+
+### Correo y contraseña
 
 Cuida tu cuenta con estas acciones concretas.
 
@@ -1227,9 +1378,13 @@ Confirma tu correo con el enlace que te enviamos. El enlace vence a las 24 horas
 
 Usa una contraseña propia. Guardamos contraseñas con argon2. Si crees que alguien más la conoce, cámbiala desde ajustes. Al guardar se cierran las demás sesiones. La sesión en la que estás sigue abierta.
 
+### Sesiones y tutorías
+
 Revisa tus sesiones activas en ajustes. Cierra la que no reconozcas. El token de sesión dura 7 días y se invalida al cerrar la sesión.
 
 Acepta tutorías compartidas solo de personas de confianza. El límite es de 5 personas por mascota y la invitación dura 7 días. Recuerda que la responsabilidad es solidaria.
+
+### Privacidad y baja
 
 Ajusta la privacidad de cada mascota: perfil público o privado, mostrar ubicación, mensajes de desconocidos, compartir historias y filtros de contenido. Las historias duran 24 horas y pasan al archivo 30 días.
 
@@ -1238,7 +1393,6 @@ Usa descargar tus datos si quieres una copia. Usa eliminar la cuenta si quieres 
 Si ves algo que incumple, reporta en lugar de responder. El Centro de ayuda tiene búsqueda: empieza ahí. La respuesta estimada de soporte es de 48 horas.
 
 === NOTAS ===
-
 ## Decisiones tomadas
 
 - Apliqué los bloqueantes 1, 4, 5, 6, 7, 8, 9, 10, 11, 12 y 13 de la revisión, adaptando los textos al documento cuando fue necesario.

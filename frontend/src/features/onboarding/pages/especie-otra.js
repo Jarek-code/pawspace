@@ -1,10 +1,12 @@
 import { createAuthCard } from '@/components/layout/auth-card.js';
 import { createButton } from '@/components/primitives/button.js';
 import { createCombobox } from '@/components/primitives/combobox.js';
+import { createField } from '@/components/primitives/field.js';
 import { createIcon } from '@/components/primitives/icon.js';
 import { h } from '@/lib/dom.js';
 import { getDraft, saveDraft } from '@/features/onboarding/draft.js';
 import { OTHER_SPECIES } from '@/features/onboarding/species.js';
+import { addSpecies } from '@/services/catalog.js';
 import { createOnboardingLayout } from '@/features/onboarding/layout.js';
 
 /**
@@ -27,12 +29,64 @@ export function createPage({ router } = {}) {
     },
   });
 
+  // Si la especie no está en el catálogo se agrega aquí mismo: la persona no
+  // puede quedarse sin terminar el registro esperando a soporte.
+  const nombreNuevo = createField({
+    label: 'Especie que falta',
+    placeholder: 'Nombre de la especie',
+    required: true,
+  });
+
+  const razaNueva = createField({
+    label: 'Raza',
+    placeholder: 'Opcional',
+    optional: true,
+  });
+
+  const aviso = h('p', { class: 'ps-onboarding__support', role: 'status' });
+
+  const agregar = createButton({
+    label: 'Agregar especie',
+    variant: 'secondary',
+    size: 'lg',
+    fullWidth: true,
+    onClick: async () => {
+      const nombre = nombreNuevo.input.value.trim();
+
+      if (nombre.length < 2) {
+        aviso.textContent = 'Escribe el nombre de la especie (dos letras o más).';
+        return;
+      }
+
+      agregar.setDisabled(true);
+      aviso.textContent = 'Agregando…';
+
+      try {
+        const creada = await addSpecies({ nombre, raza: razaNueva.input.value.trim() || null });
+        selected = { value: creada.nombre, title: creada.nombre };
+        saveDraft({ especie: creada.nombre });
+        next.setDisabled(false);
+        aviso.textContent = `Agregamos ${creada.nombre}. Pulsa Continuar.`;
+      } catch {
+        aviso.textContent = 'No pudimos agregarla. Revisa el nombre e intenta de nuevo.';
+      } finally {
+        agregar.setDisabled(false);
+      }
+    },
+  });
+
   const support = h(
-    'p',
+    'div',
     { class: 'ps-onboarding__support' },
-    '¿No encuentras la especie? ',
-    h('a', { href: 'mailto:soporte@pawspace.app' }, 'Escríbenos a soporte'),
-    ' y la agregamos.',
+    h('p', { text: '¿No encuentras la especie? Agrégala al catálogo:' }),
+    h(
+      'div',
+      { class: 'ps-onboarding__new-species' },
+      nombreNuevo.element,
+      razaNueva.element,
+      agregar.element,
+    ),
+    aviso,
   );
 
   const back = createButton({

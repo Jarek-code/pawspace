@@ -219,3 +219,25 @@
     line-height: var(--ps-leading-body);
   }
 }
+
+
+/* Alta de una especie que no está en el catálogo (D06b). */
+.ps-onboarding__new-species {
+  display: grid;
+  gap: var(--ps-space-3);
+  margin-top: var(--ps-space-3);
+}
+
+@media (min-width: 640px) {
+  .ps-onboarding__new-species {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .ps-onboarding__new-species .ps-button {
+    grid-column: 1 / -1;
+  }
+
+  .ps-onboarding__new-species .ps-field {
+    min-width: 0;
+  }
+}

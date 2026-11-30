@@ -6,6 +6,8 @@ import { h } from '@/lib/dom.js';
 import { clearDraft, saveDraft, getDraft } from '@/features/onboarding/draft.js';
 import { SPECIES } from '@/features/onboarding/species.js';
 import { createOnboardingLayout } from '@/features/onboarding/layout.js';
+import { currentSession } from '@/services/auth.js';
+import { listPets } from '@/services/pets.js';
 
 /**
  * D06 / M03 (paso 1) — Elegir especie.
@@ -62,6 +64,18 @@ export function createPage({ router, query } = {}) {
     },
   });
 
+  const hayMascotas = listPets(currentSession().email).length > 0;
+
+  const back = hayMascotas
+    ? createButton({
+        label: 'Volver',
+        variant: 'secondary',
+        size: 'lg',
+        iconLeft: createIcon('arrow-left', { size: 20 }),
+        onClick: () => router.navigate('/elegir-mascota'),
+      })
+    : null;
+
   const form = h(
     'form',
     {
@@ -73,7 +87,14 @@ export function createPage({ router, query } = {}) {
       },
     },
     group,
-    h('div', { class: 'ps-onboarding__actions' }, next.element),
+    // Volver al paso anterior: con mascotas ya creadas se puede elegir otra; sin
+    // ellas, este es el primer paso y no hay a dónde volver.
+    h(
+      'div',
+      { class: 'ps-onboarding__actions ps-onboarding__actions--split' },
+      back ? back.element : h('span'),
+      next.element,
+    ),
   );
 
   const card = createAuthCard({

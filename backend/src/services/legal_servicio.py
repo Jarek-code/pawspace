@@ -93,6 +93,7 @@ def _temas(contenido: str) -> list[dict]:
         apartados: list[dict] = []
         bloque: list[str] = []
         titulo_bloque = ""
+        entrada = None
 
         for linea in lineas:
             if linea.startswith("### "):
@@ -109,21 +110,26 @@ def _temas(contenido: str) -> list[dict]:
         # Una sección sin `###` no tiene tres niveles: si se inventara un
         # subtema con el mismo título, el índice lo repetiría. Los párrafos
         # cuelgan del tema y el índice queda en un nivel.
-        if len(apartados) == 1 and apartados[0]["titulo"] == actual["titulo"]:
+        # El bloque sin `###` que abre un tema no es un subtema: es la entrada.
+        # Si se dejara, el índice mostraría el título del tema dos veces.
+        if apartados and apartados[0]["titulo"] == actual["titulo"]:
+            entrada = apartados.pop(0)
+
+        if len(apartados) == 0 and entrada is not None:
             temas.append(
                 {
                     "slug": actual["slug"],
                     "titulo": actual["titulo"],
                     "intro": (
-                        apartados[0]["parrafos"][0] if apartados[0]["parrafos"] else ""
+                        entrada["parrafos"][0] if entrada["parrafos"] else ""
                     ),
                     "apartados": [
                         {
                             "slug": actual["slug"],
                             "titulo": "",
-                            "parrafos": apartados[0]["parrafos"][1:],
-                            "lista": apartados[0]["lista"],
-                            "tablas": apartados[0].get("tablas", []),
+                            "parrafos": entrada["parrafos"][1:],
+                            "lista": entrada["lista"],
+                            "tablas": entrada.get("tablas", []),
                         }
                     ],
                     "subtemas": [],
@@ -134,8 +140,14 @@ def _temas(contenido: str) -> list[dict]:
                 {
                     "slug": actual["slug"],
                     "titulo": actual["titulo"],
-                    "intro": "",
-                    "apartados": [],
+                    "intro": (
+                        entrada["parrafos"][0] if entrada and entrada["parrafos"] else ""
+                    ),
+                    "apartados": (
+                        [{"slug": actual["slug"], "titulo": "", "parrafos": entrada["parrafos"][1:], "lista": entrada["lista"], "tablas": entrada.get("tablas", [])}]
+                        if entrada and (entrada["parrafos"][1:] or entrada["lista"] or entrada.get("tablas"))
+                        else []
+                    ),
                     "subtemas": [
                         {
                             "slug": f"{actual['slug']}-detalle",

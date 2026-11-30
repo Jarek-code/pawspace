@@ -13,8 +13,12 @@ import { h } from '@/lib/dom.js';
  */
 export function createAuthLayout({ brand = null, children } = {}) {
   const mobileBrand = h(
-    'div',
-    { class: 'ps-auth-layout__mobile-brand' },
+    'a',
+    {
+      class: 'ps-auth-layout__mobile-brand',
+      href: '/',
+      attrs: { 'aria-label': 'PawSpace, ir al acceso' },
+    },
     h('img', {
       class: 'ps-auth-layout__mobile-logo',
       src: logoUrl,

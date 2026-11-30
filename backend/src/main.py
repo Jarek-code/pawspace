@@ -21,6 +21,7 @@ from src.routes.panel_ruta import router as panel_ruta
 from src.routes.ayuda_ruta import router as ayuda_ruta
 from src.routes.notificaciones_ruta import router as notificaciones_ruta
 from src.routes.explorar_ruta import router as explorar_ruta
+from src.routes.catalogo_ruta import router as catalogo_ruta
 from src.routes.ayuda_admin_ruta import router as ayuda_admin_ruta
 from src.routes.comentario_ruta import router as comentario_ruta
 from pawspace_logs import ClienteLogs
@@ -123,6 +124,9 @@ app.include_router(notificaciones_ruta)
 
 # Rutas del contrato (docs/api.md): /api/explorar y /api/buscar
 app.include_router(explorar_ruta)
+
+# Catálogo de especies y razas
+app.include_router(catalogo_ruta)
 
 # Rutas del contrato (docs/api.md): /api/admin/ayuda
 app.include_router(ayuda_admin_ruta)

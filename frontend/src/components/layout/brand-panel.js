@@ -40,9 +40,14 @@ export function createBrandPanel({
   return h(
     'section',
     { class: 'ps-brand-panel', attrs: { 'aria-label': 'Presentación de PawSpace' } },
+    // El logo vuelve al acceso desde cualquier pantalla de este layout.
     h(
-      'div',
-      { class: 'ps-brand-panel__header' },
+      'a',
+      {
+        class: 'ps-brand-panel__header',
+        href: '/',
+        attrs: { 'aria-label': 'PawSpace, ir al acceso' },
+      },
       h('img', {
         class: 'ps-brand-panel__logo',
         src: logoUrl,

@@ -193,6 +193,15 @@
   gap: var(--ps-space-2);
   min-height: var(--ps-space-12);
   margin-bottom: var(--ps-space-8);
+  color: inherit;
+  text-decoration: none;
+  width: fit-content;
+  border-radius: var(--ps-radius-2, 8px);
+}
+
+.ps-brand-panel__header:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 4px;
 }
 
 .ps-brand-panel__logo {
