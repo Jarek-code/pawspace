@@ -269,6 +269,11 @@ function createDetail({ detail, pet, router }) {
       publicacion.comentarios = result.comentarios;
       postCard.comment.setCount(result.comentarios);
       input.value = '';
+      // El adjunto ya viajó con el comentario: se limpia para que el siguiente
+      // no lo repita.
+      adjunto.url = '';
+      vistaAdjunto.hidden = true;
+      vistaAdjunto.replaceChildren();
       send.setDisabled(true);
       input.focus();
     } catch (requestError) {

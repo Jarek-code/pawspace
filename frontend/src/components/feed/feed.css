@@ -642,8 +642,25 @@
   overflow-wrap: anywhere;
 }
 
+/* Imagen adjunta al comentario */
+.ps-comment-item__media {
+  display: inline-flex;
+  margin-top: var(--ps-space-2);
+  border-radius: var(--ps-radius-md);
+  overflow: hidden;
+}
+
+.ps-comment-item__image {
+  width: 96px;
+  height: 96px;
+  object-fit: cover;
+  border: 1px solid var(--ps-border);
+  border-radius: var(--ps-radius-md);
+}
+
 .ps-comment-form {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--ps-space-2);
   margin-top: var(--ps-space-3);

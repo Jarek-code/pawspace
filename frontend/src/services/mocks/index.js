@@ -959,8 +959,9 @@ function createComment({ path, body }) {
   }
 
   const texto = String(body?.texto || '').trim();
+  const media = Array.isArray(body?.media) ? body.media : body?.media ? [body.media] : [];
 
-  if (!texto) {
+  if (!texto && !media.length) {
     throw new ApiError('Escribe un comentario antes de enviarlo.', 422, {
       detail: 'El comentario está vacío.',
     });
@@ -972,6 +973,7 @@ function createComment({ path, body }) {
     mascota: body?.mascota || { nombre: 'Tu mascota', handle: '@mascota' },
     tiempo: 'Ahora',
     texto,
+    media: media.length ? media : null,
   };
 
   commentsState[id] = [...(commentsState[id] || []), comentario];
