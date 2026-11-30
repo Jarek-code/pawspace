@@ -1,27 +1,34 @@
 # PawSpace
 
-Red social para mascotas. El actor es la mascota: es quien publica, comenta y recibe avisos. La
-persona administra la cuenta.
+Red social para mascotas. El actor es la mascota: es quien publica, comenta, reacciona, sigue y
+mantiene conversaciones. La persona tutora administra la cuenta y puede tutelar a varias mascotas.
 
-La plataforma guarda su información en dos fuentes que funcionan por separado. MariaDB conserva las
-cuentas y la operación, distribuidas en cinco nodos. MongoDB conserva el registro de accesos y
-sesiones. La base de objetos para los adjuntos está construida, pero los módulos que la usarán
-todavía no existen.
+El sistema es una **base de datos multibase**: cinco fuentes que cooperan y que conservan su
+autonomía.
+
+| Fuente | Qué guarda | Motor |
+|---|---|---|
+| Base distribuida | Cuentas, tutela, contenido, mensajería, moderación y ayuda | MariaDB 11.4 en cinco nodos, fragmentada por la paridad del dueño y con cortes verticales |
+| Base de objetos | Imágenes y vídeos de publicaciones, historias, comentarios, mensajes y soporte | Motor propio en Rust sobre un almacén clave-valor, con identidad por objeto y ancla a la fila |
+| Registro | Accesos, sesiones, acciones y errores | MongoDB 8 |
+| Centro de ayuda y legal | Artículos, categorías y documentos legales versionados | PostgreSQL 17 |
+| Caché y avisos | Bandeja e hilo de mensajería y avisos en vivo | Redis 7 |
 
 ## Contenido del repositorio
 
 | Carpeta | Qué hay |
 |---|---|
-| `backend/` | API en FastAPI: registro, inicio de sesión, consulta de actividad y cambio de estado |
-| `frontend/` | Pantalla de acceso en HTML, CSS y JavaScript |
-| `database/` | Esquema relacional, configuración de los nodos, SQL de la distribución y colecciones de MongoDB |
-| `logs/` | Paquete `pawspace-logs`, cliente del registro de accesos |
-| `oodb/` | Base de datos de objetos para los adjuntos |
+| `backend/` | API en FastAPI: 20 módulos de rutas, controladores, servicios y modelos |
+| `frontend/` | Aplicación de una sola página con Vite: 56 rutas, 17 módulos de servicio y sus mocks |
+| `database/` | Esquema lógico, distribución generada, migraciones, contenido editorial y validaciones |
+| `oodb/` | Base de objetos en Rust: motor, modelo, servicio HTTP y línea de comandos |
+| `logs/` | Paquete `pawspace-logs`: cliente del registro y catálogo de acciones |
+| `devops/` | Compose, configuración de motores, observabilidad, SIEM y guiones de operación |
+| `docs/` | Contrato de la API, instalación, esquema, seguridad, registro y plan |
+| `ui-ux/` | Sistema de diseño, marca y prototipos |
 | `tools/` | Plugin de DBGate para revisar la base de objetos |
-| `devops/` | Imágenes de Docker y scripts de construcción |
-| `docs/` | Guías de uso, API, requisitos y contrato del registro |
 
-## Arranque
+## Arranque en desarrollo
 
 ```bash
 cp .env.example .env
@@ -29,43 +36,63 @@ docker compose up -d
 ./devops/scripts/construir-bd.sh
 ```
 
-El primer comando levanta los contenedores. El segundo construye la base distribuida y deja la
-aplicación en marcha. Los detalles están en [`docs/instalacion.md`](docs/instalacion.md).
+Los valores de `.env.example` son **sólo para desarrollo**. En producción el archivo se genera con
+claves propias; los servicios exigen `DB_ROOT_PASSWORD`, `DB_PASSWORD`, `MONGO_ROOT_PASSWORD`,
+`REDIS_PASSWORD` y `GRAFANA_PASSWORD`, y si falta una el arranque se detiene en lugar de usar una clave
+conocida.
 
 | Servicio | Dirección |
 |---|---|
-| API | http://localhost:8000 |
-| Documentación de la API | http://localhost:8000/docs |
 | Interfaz web | http://localhost:3000 |
+| API | http://localhost:8000 |
+| Documentación interactiva | http://localhost:8000/docs |
+| Base de objetos | http://localhost:8787/salud |
 | Adminer | http://localhost:8081 |
 | DBGate | http://localhost:8082 |
-| MongoDB | `127.0.0.1:27017` |
-| Base de objetos | `127.0.0.1:8787` |
+| Prometheus y Grafana | http://localhost:9090 · http://localhost:3001 |
+| Tablero del SIEM | https://localhost:5601 |
 
-## Las dos fuentes
+Los perfiles añaden lo que no hace falta para desarrollar: `--profile observabilidad` (exportadores,
+Prometheus y Grafana) y `--profile seguridad` (Wazuh).
+
+## Cómo está repartido
 
 <details>
-<summary>MariaDB: cinco nodos y una sola conexión para la aplicación</summary>
+<summary>MariaDB: cinco nodos y una sola puerta para la aplicación</summary>
 
-La aplicación entra por un nodo de acceso que reparte las escrituras y reconstruye las lecturas. Las
-tablas de actividad se fragmentan por la paridad del dueño y cuatro cortes verticales mueven columnas
-a tablas satélite. Las réplicas dan continuidad ante la caída de un nodo, no son respaldos: replican
-también el borrado lógico. Los respaldos viven en `docs/seguridad/`.
+La aplicación entra por un nodo de acceso que reparte las escrituras por la paridad del dueño y
+reconstruye las lecturas con vistas. Cuatro cortes verticales mueven columnas a satélites 1:1. Las
+réplicas dan continuidad ante la caída de un nodo: no son respaldos, porque replican también el borrado.
+El diseño, las validaciones y los procedimientos están en `docs/seguridad/` y en `database/distribuida/`.
 </details>
 
 <details>
-<summary>MongoDB: eventos, sesiones y catálogo de acciones, sin datos de negocio</summary>
+<summary>Base de objetos: adjuntos con identidad propia</summary>
 
-Cada acceso correcto abre un documento de sesión y escribe un evento. Cada intento rechazado escribe
-un evento con el motivo y un hash del identificador, sin guardar el correo. Los documentos caducan por
-índice de retención.
+Guarda imágenes y vídeos como objetos con identidad propia, agrupados por el contenido al que cuelgan y
+anclados a la fila que los originó por pareja de tabla e identificador. Se consulta por HTTP en el puerto
+8787 y tiene línea de comandos para revisar, verificar y compactar el almacén.
 </details>
 
-## Adjuntos
+<details>
+<summary>Registro: accesos, sesiones y acciones</summary>
 
-La base de objetos guarda imágenes y vídeos anclados a la fila que los originó, por pareja de tabla e
-identificador. Está en `oodb/` y se consulta por HTTP en el puerto 8787. Para revisarla desde una
-interfaz está el plugin de DBGate en `tools/dbgate-plugin-oodb`.
+Cada acceso correcto abre un documento de sesión y escribe un evento. Cada intento rechazado escribe un
+evento con el motivo y una huella del identificador, sin guardar el correo. Los documentos caducan por
+índice de retención. El contrato está en `docs/mongo/contrato.md`.
+</details>
+
+## Pruebas y verificación
+
+```bash
+./devops/scripts/probar-api.sh        # prueba de humo sobre el contrato
+./devops/scripts/probar-contrato.py   # forma de las respuestas contra los mocks
+cd frontend && npm test               # pruebas unitarias de la interfaz
+```
+
+Las validaciones de la distribución se ejecutan archivo por archivo desde
+`database/distribuida/validaciones/`, y los ensayos de operación (respaldos, recuperación a un instante,
+promoción de una réplica) desde `devops/scripts/`.
 
 ## Documentación
 
@@ -73,7 +100,22 @@ interfaz está el plugin de DBGate en `tools/dbgate-plugin-oodb`.
 |---|---|
 | [`docs/instalacion.md`](docs/instalacion.md) | Puesta en marcha paso a paso |
 | [`docs/requisitos.md`](docs/requisitos.md) | Software, recursos y puertos |
-| [`docs/api.md`](docs/api.md) | Rutas de la API y respuestas |
+| [`docs/api.md`](docs/api.md) | Rutas de la API y forma de las respuestas |
 | [`docs/dbgate.md`](docs/dbgate.md) | Gestor de bases de datos del entorno |
 | [`docs/mongo/contrato.md`](docs/mongo/contrato.md) | Colecciones, campos y garantías del registro |
 | [`docs/esquema/README.md`](docs/esquema/README.md) | Diagramas del esquema |
+| [`docs/seguridad/`](docs/seguridad/) | Marco, espejeo, respaldos, recuperación, monitoreo, auditoría y SIEM |
+
+## Despliegue
+
+El servidor no guarda historial de versiones: el código se copia y se reconstruye. El guion hace las
+tres cosas que no se pueden olvidar, en orden, y comprueba el resultado.
+
+```bash
+cd ~/Projects/pawspace
+./devops/scripts/desplegar-cambios.sh            # migraciones, reconstrucción y comprobación
+./devops/scripts/desplegar-cambios.sh --solo-ver # sólo mirar cómo está
+```
+
+La web y la API se publican únicamente en `127.0.0.1`: la entrada pública es el túnel, no un puerto
+abierto en el servidor.
