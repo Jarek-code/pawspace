@@ -4,9 +4,9 @@ El registro crea la cuenta sin sesión; el enlace que llega por correo confirma 
 cuenta y **abre** la sesión, que es lo que dice el flujo del frontend. En la
 tabla se guarda la huella del token, nunca el token.
 
-Mientras no haya servidor de correo, el enlace se escribe en el registro del
-servicio (`docker logs pawspace-backend`) para que se pueda probar el flujo. El
-día que exista el emisor, esa línea se sustituye por el envío real.
+El envío lo hace `services/correo.py`: con `CORREO_SMTP_HOST` configurado sale
+por SMTP, y sin él el enlace se escribe en el registro del servicio
+(`docker logs pawspace-backend`) para poder cerrar el flujo a mano.
 """
 
 from __future__ import annotations
@@ -20,7 +20,9 @@ from fastapi import HTTPException, status
 from sqlalchemy import func, text
 from sqlalchemy.orm import Session
 
+from src.config.config import settings
 from src.models.USUARIO import Usuario
+from src.services import correo
 
 HORAS_DE_VIDA = 24
 MINUTOS_ENTRE_ENVIOS = 2
@@ -116,13 +118,12 @@ def solicitar(db: Session, correo: str) -> dict:
 
     if cuenta and cuenta.email_verificado_en is None:
         token = _emitir(db, cuenta)
-        # Sin emisor de correo todavía: el enlace queda en el registro del
-        # servicio para poder cerrar el flujo a mano.
-        print(
-            f"[verificacion] enlace para {cuenta.email}: "
-            f"/verificar-correo/exito?token={token}",
-            flush=True,
-        )
+        enlace = f"{settings.PUBLIC_URL.rstrip('/')}/verificar-correo/exito?token={token}"
+
+        if not correo.verificacion(cuenta.email, cuenta.nombre or "", enlace, HORAS_DE_VIDA):
+            # Sin servidor de correo, o si falló: el enlace queda en el registro
+            # del servicio para poder cerrar el flujo a mano.
+            print(f"[verificacion] enlace para {cuenta.email}: {enlace}", flush=True)
 
     return {
         "mensaje": "Si el correo está registrado, te enviamos el enlace.",
@@ -168,10 +169,10 @@ def cambiar_correo(db: Session, correo_actual: str, correo_nuevo: str) -> dict:
     db.commit()
 
     token = _emitir(db, cuenta, nuevo)
-    print(
-        f"[verificacion] enlace para {nuevo}: /verificar-correo/exito?token={token}",
-        flush=True,
-    )
+    enlace = f"{settings.PUBLIC_URL.rstrip('/')}/verificar-correo/exito?token={token}"
+
+    if not correo.verificacion(nuevo, cuenta.nombre or "", enlace, HORAS_DE_VIDA):
+        print(f"[verificacion] enlace para {nuevo}: {enlace}", flush=True)
 
     return {"mensaje": "Correo actualizado. Te enviamos el enlace al nuevo.", "email": nuevo}
 

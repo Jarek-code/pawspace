@@ -244,6 +244,18 @@ async def crear_solicitud(
     )
     db.commit()
 
+    # Acuse al correo de contacto: es la dirección que la persona escribió y
+    # donde espera la respuesta.
+    from src.services import correo
+
+    correo.acuse_soporte(
+        str(datos.correo),
+        "",
+        f"#{nuevo}",
+        datos.asunto.strip(),
+        PLAZO_HORAS,
+    )
+
     aviso = None
     adjunto = datos.adjunto or {}
 

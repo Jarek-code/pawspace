@@ -21,6 +21,16 @@ class Settings(BaseSettings):
     # Centro de ayuda y documentos legales: viven en PostgreSQL, no en MariaDB.
     AYUDA_URL: str = ""
 
+    # Correo saliente. Sin CORREO_SMTP_HOST no se envía nada: el enlace de
+    # verificación se escribe en el registro del servicio.
+    CORREO_SMTP_HOST: str = ""
+    CORREO_SMTP_PUERTO: int = 587
+    CORREO_SMTP_USUARIO: str = ""
+    CORREO_SMTP_CLAVE: str = ""
+    # "starttls" (587), "ssl" (465) o "ninguna" (un relay local).
+    CORREO_SMTP_SEGURIDAD: str = "starttls"
+    CORREO_DESDE: str = ""
+
     # Mensajeria instantanea. Sin REDIS_URL no hay cache ni avisos en vivo: el
     # backend funciona igual, solo que cada lectura va a MariaDB.
     REDIS_URL: str = ""
