@@ -11,9 +11,9 @@ Base: `http://localhost:8000/api`. Documentación interactiva: `/docs`.
 | | Rutas |
 |---|---|
 | Del contrato | 84 |
-| Funcionando hoy | 51 (todo menos ayuda, panel y dos de ajustes) |
+| Funcionando hoy | 55 (queda ayuda, soporte y el resto del panel) |
 | Existentes con otra ruta o forma | 21 (24 con `/`, `/health` y `/Usuarios`) |
-| Por implementar | 43 |
+| Por implementar | 29 |
 
 Las 21 rutas actuales **no se tiran**: buena parte de cada ruta nueva es llamar a lo que ya existe
 (`Publicacion_Servicio`, `Mascota_Servicio`, `Sesion_Servicio`, `ClienteOodb`) y a los
@@ -328,7 +328,7 @@ Todas exigen rol con `dame_rol(...)`: reportes `ADMIN|MODERADOR`, soporte `ADMIN
 
 | Método | Ruta | Respuesta | Estado |
 |---|---|---|---|
-| GET | `/admin/resumen` | `{cuenta, resumen:{total, nuevasHoy, vencen24h}, metricas, actividad, sistema}` | falta |
+| GET | `/admin/resumen` | `{resumen, metricas, sistema}` | **hay** |
 | GET | `/admin/reportes?estado&categoria&tipo&fecha&q&page` | `{reportes, total, pagina, paginaSize, abiertos, conteos}` | falta |
 | GET | `/admin/reportes/{id}` | reporte + `denunciante`, `denunciado`, `relacionados`, `metadatos`, `cronologia` | falta |
 | POST | `/admin/reportes/{id}/en-revision` | reporte | falta |
@@ -345,8 +345,8 @@ Todas exigen rol con `dame_rol(...)`: reportes `ADMIN|MODERADOR`, soporte `ADMIN
 | POST | `/admin/soporte/{id}/estado` | `{estado}` | falta |
 | GET | `/admin/usuarios?filtro&q&page` | `{usuarios, total, pagina, paginaSize, conteos}` | falta |
 | GET | `/admin/usuarios/{id}` | `{usuario, mascotas, actividad, reportes, sanciones}` | falta |
-| POST | `/admin/usuarios/{id}/suspender` | `{motivo}` | falta |
-| POST | `/admin/usuarios/{id}/reactivar` | `{usuario}` | falta |
+| POST | `/admin/usuarios/{id}/suspender` | `{motivo}` | **hay** (escribe en `SANCION`) |
+| POST | `/admin/usuarios/{id}/reactivar` | `{usuario}` | **hay** (revoca la sanción) |
 | GET | `/admin/ayuda?q&categoria&estado&page` | `{articulos, total, pagina, paginaSize}` | falta |
 | GET | `/admin/ayuda/{id}` | artículo + `categoriaNombre` | falta |
 | POST | `/admin/ayuda` | `{articulo}` (crear o actualizar) | falta |
