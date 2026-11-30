@@ -10,7 +10,10 @@ import { h } from '@/lib/dom.js';
  * publicaciones; sin pintarla, una foto comentada se guardaba y no se veía.
  */
 export function createCommentItem({ comment }) {
-  const { mascota, tiempo, texto } = comment;
+  // Un comentario sin autor (por ejemplo, de una mascota que ya no está) no
+  // puede tumbar la lista entera: se pinta con un nombre genérico.
+  const mascota = comment.mascota || { nombre: 'Mascota', handle: '' };
+  const { tiempo, texto } = comment;
   const adjuntos = (
     Array.isArray(comment.media) ? comment.media : comment.media ? [comment.media] : []
   )

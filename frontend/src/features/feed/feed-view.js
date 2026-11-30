@@ -63,6 +63,7 @@ export function createFeedContent({
   onCompose = null,
   onExplore = null,
   onOpenStory = null,
+  onCreateStory = null,
   onReposted = null,
   acciones = null,
 } = {}) {
@@ -81,7 +82,24 @@ export function createFeedContent({
 
   const feedTabs = createFeedTabs({ active: tab, onChange: onTabChange }).element;
   const composer = pet ? createComposer({ pet, onCompose }).element : null;
-  const stories = createStoryRow({ stories: data.historias, onOpen: onOpenStory }).element;
+
+  // Si la mascota activa todavía no publicó una historia, la fila empieza con
+  // «Tu historia» para poder crear la primera. Sin esto las historias sólo se
+  // veían cuando ya había alguna.
+  const historias = [...(data.historias || [])];
+
+  if (pet && !historias.some((historia) => historia.estado === 'propia')) {
+    historias.unshift({
+      mascota: { nombre: pet.nombre, handle: pet.handle, avatar: pet.avatar || null },
+      estado: 'nueva',
+    });
+  }
+
+  const stories = createStoryRow({
+    stories: historias,
+    onOpen: onOpenStory,
+    onCreate: onCreateStory,
+  }).element;
   const posts = data.publicaciones.map(
     (post) =>
       createPostCard({

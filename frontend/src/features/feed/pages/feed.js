@@ -102,6 +102,7 @@ export function createPage({ router } = {}) {
               router.navigate(
                 `/historias/${story.mascota.handle.replace(/^@/, '')}?desde=${encodeURIComponent('/inicio')}`,
               ),
+            onCreateStory: () => router.navigate('/historias/nueva'),
             onReposted: () => {
               cargar()
                 .then(renderFeed)
