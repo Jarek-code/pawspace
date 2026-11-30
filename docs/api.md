@@ -11,9 +11,9 @@ Base: `http://localhost:8000/api`. Documentación interactiva: `/docs`.
 | | Rutas |
 |---|---|
 | Del contrato | 84 |
-| Funcionando hoy | 18 (cuenta, mascotas, feed completo, ajustes de cuenta) |
+| Funcionando hoy | 23 (cuenta, mascotas, feed completo y ajustes salvo contraseña, descarga y baja) |
 | Existentes con otra ruta o forma | 21 (24 con `/`, `/health` y `/Usuarios`) |
-| Por implementar | 66 |
+| Por implementar | 61 |
 
 Las 21 rutas actuales **no se tiran**: buena parte de cada ruta nueva es llamar a lo que ya existe
 (`Publicacion_Servicio`, `Mascota_Servicio`, `Sesion_Servicio`, `ClienteOodb`) y a los
@@ -217,15 +217,20 @@ Reutiliza `Sesion_Servicio` (`listar_actividades`, `cerrar_una`, `cerrada_todas`
 |---|---|---|---|---|
 | GET | `/ajustes` | — | `{cuenta, sesiones, privacidad, filtros, reportes, bloqueados}` | **hay** |
 | PATCH | `/ajustes/cuenta` | `{nombre?, email?, telefono?, ubicacion?, bio?, usuario?, avatar?}` | `{cuenta}` | **hay** |
-| PATCH | `/ajustes/privacidad` | `{perfilPublico?, mostrarUbicacion?, mensajesDesconocidos?, compartirHistorias?}` | `{privacidad}` | falta |
-| PATCH | `/ajustes/seguridad` | `{ocultarComentariosOfensivos?, filtrarPalabrasClave?, ocultarCuentasSinFoto?}` | `{filtros}` | falta |
+| PATCH | `/ajustes/privacidad` | `{perfilPublico?, mostrarUbicacion?, mensajesDesconocidos?, compartirHistorias?}` | `{privacidad}` | **hay** |
+| PATCH | `/ajustes/seguridad` | `{ocultarComentariosOfensivos?, filtrarPalabrasClave?, ocultarCuentasSinFoto?, palabras?}` | `{filtros}` | **hay** |
 | POST | `/ajustes/contrasena` | `{actual, nueva}` | `{mensaje}`; cierra las demás sesiones | falta |
 | POST | `/ajustes/descargar` | — | `{mensaje, estado: "EN_PREPARACION"}` | falta (colección `exportaciones`) |
 | POST | `/ajustes/reportes/{id}/apelar` | `{motivo}` | `{reporte}` | falta (`REPORTE_APELACION`) |
-| DELETE | `/ajustes/sesiones/{id}` | — | `{sesiones, cerradaActual}` | **hay** como `DELETE /sesiones/{id}/una` |
-| DELETE | `/ajustes/sesiones` | — | `{sesiones}` | **hay** como `DELETE /sesiones` |
-| DELETE | `/ajustes/bloqueos/{handle}` | — | `{bloqueados}` | falta (`BLOQUEO`) |
+| DELETE | `/ajustes/sesiones/{id}` | — | `{sesiones, cerradaActual}`; 409 si es la actual | **hay** |
+| DELETE | `/ajustes/sesiones` | — | `{sesiones}` (cierra todas menos la actual) | **hay** |
+| DELETE | `/ajustes/bloqueos/{handle}` | — | `{bloqueados}`; 404 si no hay bloqueo | **hay** |
 | DELETE | `/ajustes/cuenta?handle=` | — | `{mensaje}` | falta (baja lógica en cascada) |
+
+La privacidad y los filtros son **por mascota** y se guardan al instante: `perfilPublico` mueve
+`MASCOTA.es_privada` y el resto vive en `MASCOTA_PREFERENCIAS`. Las palabras se normalizan a
+minúsculas y se deduplican. Cerrar la sesión desde la que se pide devuelve 409: para eso está el
+botón de salir.
 
 ```jsonc
 {"cuenta": {"nombre": "…", "email": "…", "telefono": "…", "ubicacion": "…", "bio": "…",
