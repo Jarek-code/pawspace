@@ -53,6 +53,9 @@ export function createPage({ router, params } = {}) {
     layout: 'wide',
     title: 'Mensajes',
     subtitle: 'Conversación',
+    // En móvil la conversación ocupa la pantalla y la barra inferior se oculta:
+    // sin esto no hay manera de volver a la bandeja.
+    backTo: '/mensajes',
     pet,
     account,
     notificationCount: 3,
