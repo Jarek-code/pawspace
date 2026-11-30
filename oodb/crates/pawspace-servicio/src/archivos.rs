@@ -10,7 +10,10 @@ use std::time::{SystemTime, UNIX_EPOCH};
 use crate::error::{Error, Resultado};
 
 /// Tamaño máximo aceptado de un archivo.
-pub const MAXIMO: usize = 25 * 1024 * 1024;
+///
+/// Las fotos llegan ya comprimidas desde el navegador (unos pocos cientos de
+/// KB), así que este tope es para los vídeos de historia, que viajan tal cual.
+pub const MAXIMO: usize = 64 * 1024 * 1024;
 
 /// Extensión con la que se guarda cada tipo admitido.
 pub fn extension(tipo: &str) -> Option<&'static str> {

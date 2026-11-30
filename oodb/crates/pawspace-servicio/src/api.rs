@@ -9,6 +9,7 @@ use axum::extract::{Path, State};
 use axum::http::{HeaderMap, StatusCode};
 use axum::response::{IntoResponse, Response};
 use axum::routing::{delete, get, post};
+use axum::extract::DefaultBodyLimit;
 use axum::{Json, Router};
 use oodb::{Db, Oid};
 use pawspace_modelo::{
@@ -90,6 +91,10 @@ pub fn router(estado: Estado) -> Router {
         .route("/revisar", post(revisar))
         .route("/verificar", post(verificar))
         .route("/compactar", post(compactar))
+        // Axum corta el cuerpo en 2 MB por defecto: sin esto, una foto de móvil
+        // o un vídeo de historia no llegaban ni al manejador y el backend recibía
+        // un 413 sin explicación.
+        .layer(DefaultBodyLimit::max(archivos::MAXIMO))
         .with_state(estado)
 }
 

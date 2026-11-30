@@ -25,9 +25,10 @@ RUTA_PUBLICA = "/api/adjuntos/archivo"
 # Fotos sueltas (avatar de la persona, foto y portada de la mascota): no cuelgan
 # de ninguna fila, así que se guardan sin ancla y se devuelve su URL.
 TIPOS_SUELTOS = ("image/jpeg", "image/png", "image/webp", "image/gif")
-# El navegador comprime las fotos antes de subirlas, así que el tope aquí es de
-# cordura (un archivo enorme sin comprimir) y no el límite de uso.
-TOPE_SUELTO = 40 * 1024 * 1024
+# El navegador comprime las fotos antes de subirlas (quedan en unos cientos de
+# KB), así que este tope es de cordura. Se queda por debajo del máximo que acepta
+# la OODB (64 MB) para no prometer lo que el almacén va a rechazar.
+TOPE_SUELTO = 20 * 1024 * 1024
 
 
 def cliente_oodb() -> ClienteOodb:
@@ -91,7 +92,7 @@ async def subir_suelto(
     if len(contenido) > TOPE_SUELTO:
         raise HTTPException(
             status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
-            detail="La imagen supera los 40 MB.",
+            detail="La imagen supera los 20 MB.",
         )
 
     try:

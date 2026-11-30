@@ -8,7 +8,7 @@ import { currentSession } from '@/services/auth.js';
 import { subirArchivo, subirImagen } from '@/services/attachments.js';
 import { createStory } from '@/services/stories.js';
 
-const MAX_SIZE = 300 * 1024 * 1024;
+const MAX_SIZE = 60 * 1024 * 1024;
 const ACCEPTED = [
   'image/jpeg',
   'image/png',
@@ -54,7 +54,7 @@ export function createPage({ router } = {}) {
     h('span', { class: 'ps-story-picker__title', text: 'Elige una foto o un video' }),
     h('span', {
       class: 'ps-story-picker__help',
-      text: 'JPG, PNG, WEBP, MP4 o WEBM. Las fotos se comprimen al subirlas.',
+      text: 'JPG, PNG, WEBP, MP4 o WEBM. Máximo 60 MB; las fotos se comprimen al subirlas.',
     }),
   );
 
@@ -148,7 +148,7 @@ export function createPage({ router } = {}) {
     }
 
     if (file.size > MAX_SIZE) {
-      alert.show('Archivo demasiado grande', 'El máximo es 300 MB.');
+      alert.show('Archivo demasiado grande', 'El máximo es 60 MB.');
       return;
     }
 
