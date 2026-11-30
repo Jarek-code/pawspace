@@ -49,11 +49,12 @@ export function createPage({ router } = {}) {
   const content = shell.querySelector('.ps-shell__content');
   const rail = shell.querySelector('.ps-rail');
 
-  // «Para ti» incluye lo propio; «Siguiendo», sólo lo de las mascotas seguidas.
-  let tab = 'para-ti';
+  // Las dos pestañas las ordena el motor de recomendación; cambia el universo:
+  // «Siguiendo», las mascotas que ya conoces; «Recomendados», todas.
+  let tab = 'siguiendo';
 
   function cargar() {
-    return loadFeed({ soloSeguidos: tab === 'siguiendo' });
+    return loadFeed({ orden: 'relevancia', alcance: tab === 'recomendados' ? 'todas' : 'conocidas' });
   }
 
   cargar()
@@ -97,6 +98,7 @@ export function createPage({ router } = {}) {
                 .catch(() => {});
             },
             onCompose: () => router.navigate('/publicar'),
+            onExplore: () => router.navigate('/explorar'),
             onOpenPost: (post) => router.navigate(`/publicacion/${post.id}`),
             onOpenStory: (story) =>
               router.navigate(

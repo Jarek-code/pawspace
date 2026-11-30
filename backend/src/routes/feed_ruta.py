@@ -83,6 +83,14 @@ async def ver_feed(
         max_length=20,
         description="cronologico (por fecha) o relevancia (lógica difusa, ventana de 7 días).",
     ),
+    alcance: str = Query(
+        "conocidas",
+        max_length=20,
+        description=(
+            "conocidas: lo propio y lo de las mascotas que sigo. "
+            "todas: cualquier mascota visible (pestaña de recomendados)."
+        ),
+    ),
     db: Session = Depends(get_db),
     contexto: dict = Depends(dame_mascota_ahorita),
     oodb: ClienteOodb = Depends(cliente_oodb),
@@ -97,6 +105,7 @@ async def ver_feed(
         solo_seguidos=solo_seguidos,
         usuario_id=contexto["usuario_id"],
         orden=orden,
+        alcance=alcance,
     )
     degradado = await feed_servicio.con_medios(oodb, datos["publicaciones"])
 

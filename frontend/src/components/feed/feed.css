@@ -315,8 +315,10 @@
 /* --- FeedTabs ----------------------------------------------------------- */
 
 .ps-feed-tabs {
+  /* Las pestañas son la forma de cambiar entre Siguiendo y Recomendados: se ven
+     en todos los anchos, no sólo en móvil. */
   padding: 0 var(--ps-space-4);
-  display: none;
+  display: block;
 }
 
 /* --- Riel --------------------------------------------------------------- */

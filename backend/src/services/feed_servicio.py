@@ -359,6 +359,7 @@ def feed(
     solo_seguidos: bool = False,
     usuario_id: Optional[int] = None,
     orden: str = "cronologico",
+    alcance: str = "conocidas",
 ) -> dict:
     """Lo mío y lo de las mascotas que sigo.
 
@@ -374,16 +375,23 @@ def feed(
 
     limite = max(1, min(limite, LIMITE_MAXIMO))
     por_relevancia = str(orden or "").strip().lower() in {"relevancia", "relevante", "para-ti"}
+    # `alcance="todas"` es la pestaña de recomendados: el motor difuso elige entre
+    # todas las mascotas, no sólo entre las que ya se siguen.
+    todas = str(alcance or "").strip().lower() in {"todas", "todo", "recomendados"}
     autores = {*_autores_que_sigo(db, mascota_activa)}
 
-    if not solo_seguidos:
+    if not solo_seguidos or todas:
         autores.add(mascota_activa)
 
     bloqueados = _bloqueos(db, mascota_activa)
 
-    consulta = _consulta_visible(db, mascota_activa).filter(
-        Publicacion.mascota_id.in_(autores)
-    )
+    consulta = _consulta_visible(db, mascota_activa)
+
+    if todas:
+        # Recomendados es para descubrir: lo propio ya se ve en el perfil.
+        consulta = consulta.filter(Publicacion.mascota_id != mascota_activa)
+    else:
+        consulta = consulta.filter(Publicacion.mascota_id.in_(autores))
 
     if bloqueados:
         consulta = consulta.filter(~Publicacion.mascota_id.in_(bloqueados))

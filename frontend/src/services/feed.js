@@ -8,9 +8,24 @@ import { del, get, patch, post } from '@/services/http.js';
  * (ver docs/API.md). La forma de respuesta es provisional y se ajustará cuando
  * el backend publique su contrato.
  */
-export async function loadFeed({ soloSeguidos = false } = {}) {
+export async function loadFeed({ soloSeguidos = false, orden = '', alcance = '' } = {}) {
+  const consulta = new URLSearchParams();
+
+  if (soloSeguidos) {
+    consulta.set('solo_seguidos', 'true');
+  }
+
+  if (orden) {
+    consulta.set('orden', orden);
+  }
+
+  if (alcance) {
+    consulta.set('alcance', alcance);
+  }
+
+  const query = consulta.toString();
   const [posts, stories, sugerencias, tendencias] = await Promise.all([
-    get(`/feed${soloSeguidos ? '?solo_seguidos=true' : ''}`),
+    get(`/feed${query ? `?${query}` : ''}`),
     get('/historias'),
     get('/sugerencias'),
     get('/tendencias'),

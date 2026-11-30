@@ -80,6 +80,36 @@ export function createAccountMenu({
       )
     : null;
 
+  // Cambiar de mascota o dar de alta otra: en escritorio está en el riel, que en
+  // móvil no se ve, así que vive aquí, en el menú de la cuenta.
+  const petsItem = pet
+    ? h(
+        'a',
+        {
+          class: 'ps-account-menu__item',
+          href: '/elegir-mascota',
+          attrs: { role: 'menuitem' },
+          onClick: () => close({ returnFocus: false }),
+        },
+        createIcon('paw-print', { size: 20 }),
+        h('span', { text: 'Cambiar de mascota' }),
+      )
+    : null;
+
+  const addPetItem = pet
+    ? h(
+        'a',
+        {
+          class: 'ps-account-menu__item',
+          href: '/onboarding/especie?nueva=1',
+          attrs: { role: 'menuitem' },
+          onClick: () => close({ returnFocus: false }),
+        },
+        createIcon('plus', { size: 20 }),
+        h('span', { text: 'Agregar una mascota' }),
+      )
+    : null;
+
   const configItem = h(
     'a',
     {
@@ -145,6 +175,9 @@ export function createAccountMenu({
       'ul',
       { class: 'ps-account-menu__list', attrs: { role: 'none' } },
       adminItem ? h('li', { attrs: { role: 'none' } }, adminItem) : null,
+      petsItem ? h('li', { attrs: { role: 'none' } }, petsItem) : null,
+      addPetItem ? h('li', { attrs: { role: 'none' } }, addPetItem) : null,
+      h('li', { class: 'ps-account-menu__divider', attrs: { role: 'none' } }),
       h('li', { attrs: { role: 'none' } }, configItem),
       h('li', { attrs: { role: 'none' } }, helpItem),
       h('li', { attrs: { role: 'none' } }, themeItem),

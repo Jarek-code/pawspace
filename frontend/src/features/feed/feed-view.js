@@ -68,14 +68,20 @@ export function createFeedContent({
   acciones = null,
 } = {}) {
   if (!data.publicaciones.length) {
+    // En «Siguiendo» lo más útil es pasar a recomendados; en recomendados, salir
+    // a explorar.
+    const enSiguiendo = tab !== 'recomendados';
+
     return createEmptyState({
       icon: 'paw-print',
-      title: 'Tu feed está vacío',
-      body: 'Sigue a más mascotas para ver sus publicaciones aquí.',
+      title: enSiguiendo ? 'Todavía no sigues a nadie' : 'No hay recomendaciones ahora',
+      body: enSiguiendo
+        ? 'En «Recomendados» tienes mascotas de toda la comunidad para descubrir.'
+        : 'Vuelve en un rato o busca mascotas por su nombre.',
       action: createButton({
-        label: 'Explorar mascotas',
+        label: enSiguiendo ? 'Ver recomendados' : 'Explorar mascotas',
         variant: 'primary',
-        onClick: onExplore,
+        onClick: enSiguiendo ? () => onTabChange?.('recomendados') : onExplore,
       }).element,
     });
   }
