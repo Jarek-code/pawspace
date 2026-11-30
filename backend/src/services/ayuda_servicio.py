@@ -12,6 +12,7 @@ contenido (`database/postgres/`).
 
 from __future__ import annotations
 
+import re
 from typing import Optional
 
 from fastapi import HTTPException, status
@@ -45,10 +46,116 @@ def _filas(consulta: str, **parametros) -> list[dict]:
         return [dict(fila._mapping) for fila in conexion.execute(text(consulta), parametros)]
 
 
-def centro(q: Optional[str] = None, categoria: Optional[str] = None) -> dict:
-    """Categorías, populares y resultados de la búsqueda, en una llamada."""
+def _sin_tildes(texto: str) -> str:
+    return (texto or "").translate(str.maketrans("áéíóúüñÁÉÍÓÚÜÑ", "aeiouunAEIOUUN"))
 
-    categorias = _filas(
+
+def _palabras(texto: str) -> list[str]:
+    """Palabras sueltas para el buscador de la propia categoría."""
+
+    limpias = []
+
+    for palabra in _sin_tildes(texto or "").lower().replace(",", " ").replace(".", " ").split():
+        if len(palabra) > 3 and palabra not in limpias:
+            limpias.append(palabra)
+
+    return limpias
+
+
+def _plano(texto: str) -> str:
+    """Quita el marcado de los enlaces: la pantalla pinta texto, no Markdown."""
+
+    return re.sub(r"\[([^\]]+)\]\(([^)]+)\)", r"\1", texto or "")
+
+
+def _id(texto: str) -> str:
+    """Ancla de sección: minúsculas, sin tildes y con guiones."""
+
+    limpio = _sin_tildes(texto or "").lower()
+    minusculas = "".join(c if c.isalnum() else "-" for c in limpio)
+
+    while "--" in minusculas:
+        minusculas = minusculas.replace("--", "-")
+
+    return minusculas.strip("-") or "seccion"
+
+
+# El icono lo pinta la interfaz con su propio registro; aquí sólo se elige cuál.
+ICONOS_CATEGORIA = {
+    "cuenta": "user",
+    "privacidad": "lock",
+    "mensajeria": "message-circle",
+    "reportes": "flag",
+    "historias": "image",
+}
+
+
+def _categoria(fila: dict) -> dict:
+    """La categoría como la pinta la rejilla del centro de ayuda."""
+
+    descripcion = fila.get("descripcion") or ""
+    nombre = fila.get("nombre") or fila.get("slug") or ""
+
+    return {
+        "id": fila.get("slug"),
+        "title": nombre,
+        "description": descripcion,
+        # El nombre corto es el que cabe en un chip: «Cuenta y acceso» → «Cuenta».
+        "shortDescription": descripcion.split(".")[0],
+        "icon": ICONOS_CATEGORIA.get(fila.get("slug"), "circle-help"),
+        "keywords": _palabras(f"{nombre} {descripcion}"),
+        "count": int(fila.get("articulos") or 0),
+    }
+
+
+def _resumen_articulo(fila: dict) -> dict:
+    """La fila de un artículo en los listados de resultados y de categoría."""
+
+    return {
+        "slug": fila["slug"],
+        "title": fila["titulo"],
+        "summary": fila.get("resumen") or "",
+        "category": fila.get("categoria"),
+        "categoryTitle": fila.get("categoria_nombre"),
+        "readingTime": int(fila.get("minutos_lectura") or 1),
+    }
+
+
+def _pregunta(fila: dict) -> dict:
+    """Una pregunta frecuente: el título del artículo y su resumen."""
+
+    return {
+        "id": fila["slug"],
+        "question": fila["titulo"],
+        "answer": fila.get("resumen") or "",
+        "slug": fila["slug"],
+    }
+
+
+def estado() -> dict:
+    """Estado del propio centro de ayuda.
+
+    No hay tabla de incidentes ni sonda de disponibilidad: si esta respuesta se
+    sirve, el contenido está en pie. Sin historial inventado.
+    """
+
+    return {
+        "estado": "operativo",
+        "title": "Centro de ayuda operativo",
+        "checked": "hace unos segundos",
+        "historial": [],
+    }
+
+
+def centro(q: Optional[str] = None, categoria: Optional[str] = None) -> dict:
+    """El centro de ayuda entero en una llamada.
+
+    Sin `q` ni `categoria` llegan las categorías, los temas populares, las guías
+    y las preguntas frecuentes. Con `q` llega además `resultados`; con
+    `categoria`, la categoría abierta y sus artículos.
+    """
+
+    filas_categorias = _filas(
         """
         SELECT c.slug, c.nombre, c.descripcion,
                (SELECT COUNT(*) FROM ayuda_articulo a
@@ -59,58 +166,165 @@ def centro(q: Optional[str] = None, categoria: Optional[str] = None) -> dict:
         """
     )
 
-    populares = _filas(
+    categorias = [_categoria(fila) for fila in filas_categorias]
+
+    publicados = _filas(
         """
-        SELECT a.slug, a.titulo
+        SELECT a.slug, a.titulo, a.resumen, a.minutos_lectura,
+               c.slug AS categoria, c.nombre AS categoria_nombre,
+               (SELECT COUNT(*) FROM ayuda_articulo_util u
+                 WHERE u.articulo_id = a.id AND u.util) AS utiles
           FROM ayuda_articulo a
+          JOIN ayuda_categoria c ON c.id = a.categoria_id
          WHERE a.estado = 'PUBLICADO'
-         ORDER BY a.orden, a.slug
-         LIMIT 6
+         ORDER BY utiles DESC, c.orden, a.orden, a.slug
         """
     )
 
-    resultados = []
+    # Los temas populares son las categorías con su nombre corto: es lo que
+    # cabe en un chip y lo que la búsqueda entiende.
+    populares = [
+        {"label": fila["nombre"].split(" y ")[0], "query": fila["nombre"]}
+        for fila in filas_categorias[:5]
+    ]
 
-    if q and len((q or "").strip()) >= 2:
-        resultados = _filas(
-            """
-            SELECT a.slug, a.titulo, a.resumen, c.slug AS categoria,
-                   ts_rank(a.busqueda, plainto_tsquery('spanish', :q)) AS relevancia
-              FROM ayuda_articulo a
-              JOIN ayuda_categoria c ON c.id = a.categoria_id
-             WHERE a.estado = 'PUBLICADO'
-               AND a.busqueda @@ plainto_tsquery('spanish', :q)
-               AND (:categoria = '' OR c.slug = :categoria)
-             ORDER BY relevancia DESC, a.orden
-             LIMIT 20
-            """,
-            q=q.strip(),
-            categoria=(categoria or "").strip(),
-        )
-
-    elif categoria:
-        resultados = _filas(
-            """
-            SELECT a.slug, a.titulo, a.resumen, c.slug AS categoria, 0 AS relevancia
-              FROM ayuda_articulo a
-              JOIN ayuda_categoria c ON c.id = a.categoria_id
-             WHERE a.estado = 'PUBLICADO' AND c.slug = :categoria
-             ORDER BY a.orden, a.slug
-            """,
-            categoria=categoria.strip(),
-        )
-
-    return {
+    respuesta = {
         "categorias": categorias,
         "populares": populares,
-        # La pantalla pinta una lista de preguntas frecuentes y el estado del
-        # servicio; se devuelven con el nombre que usa.
-        "preguntas": populares,
-        "preguntasFrecuentes": populares,
-        "estado": {"servicio": "operativo"},
-        "resultados": resultados,
-        "total": len(resultados),
+        "preguntasFrecuentes": [_pregunta(fila) for fila in publicados[:4]],
+        "guias": [
+            {
+                "slug": fila["slug"],
+                "title": fila["titulo"],
+                "readingTime": int(fila["minutos_lectura"] or 1),
+            }
+            for fila in publicados[:4]
+        ],
+        "estado": estado(),
+        "sugerencias": [fila["nombre"].lower() for fila in filas_categorias[:3]],
     }
+
+    consulta = (q or "").strip()
+
+    if len(consulta) >= 2:
+        # `tsvector` cubre las palabras completas y sus familias; el `LIKE` de
+        # respaldo deja encontrar mientras se escribe («contrase» → contraseña).
+        articulos = [
+            _resumen_articulo(fila)
+            for fila in _filas(
+                """
+                SELECT a.slug, a.titulo, a.resumen, a.minutos_lectura,
+                       c.slug AS categoria, c.nombre AS categoria_nombre,
+                       ts_rank(a.busqueda, plainto_tsquery('spanish', :q)) AS relevancia
+                  FROM ayuda_articulo a
+                  JOIN ayuda_categoria c ON c.id = a.categoria_id
+                 WHERE a.estado = 'PUBLICADO'
+                   AND (a.busqueda @@ plainto_tsquery('spanish', :q)
+                        OR translate(a.titulo, 'áéíóúüñÁÉÍÓÚÜÑ', 'aeiouunAEIOUUN') ILIKE :aguja
+                        OR translate(coalesce(a.resumen, ''), 'áéíóúüñÁÉÍÓÚÜÑ',
+                                     'aeiouunAEIOUUN') ILIKE :aguja)
+                 ORDER BY relevancia DESC, a.orden
+                 LIMIT 20
+                """,
+                q=consulta,
+                aguja=f"%{_sin_tildes(consulta).lower()}%",
+            )
+        ]
+        encontradas = [
+            item
+            for item in categorias
+            if any(
+                trozo in _sin_tildes(item["title"]).lower()
+                or trozo in _sin_tildes(item["description"]).lower()
+                for trozo in [_sin_tildes(consulta).lower()]
+            )
+        ]
+        respuesta["resultados"] = {
+            "query": consulta,
+            "articulos": articulos,
+            "categorias": encontradas,
+            # Las preguntas frecuentes salen de los artículos, así que aquí
+            # repetirían lo mismo: el listado de artículos ya las incluye.
+            "preguntas": [],
+            "total": len(articulos) + len(encontradas),
+        }
+        return respuesta
+
+    if categoria:
+        abierta = next((item for item in categorias if item["id"] == categoria.strip()), None)
+
+        if abierta is None:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="No encontramos esa categoría.",
+            )
+
+        respuesta["categoriaActiva"] = abierta
+        respuesta["articulos"] = [
+            _resumen_articulo(fila)
+            for fila in publicados
+            if fila["categoria"] == abierta["id"]
+        ]
+        return respuesta
+
+    return respuesta
+
+
+def _secciones(contenido: str) -> tuple[str, list[dict]]:
+    """Markdown sencillo a las secciones que pinta el artículo.
+
+    El contenido editorial usa `## Título`, listas numeradas y viñetas. Cada
+    bloque se convierte en un paso con su título y su detalle: la primera frase
+    va en negrita y lo que sigue, en gris. Un párrafo suelto entra igual, para
+    no perder nada de lo escrito.
+    """
+
+    intro: list[str] = []
+    secciones: list[dict] = []
+    actual: Optional[dict] = None
+
+    for linea in (contenido or "").splitlines():
+        limpia = linea.strip()
+
+        if not limpia:
+            continue
+
+        if limpia.startswith("## "):
+            actual = {"id": _id(limpia[3:]), "title": limpia[3:].strip(), "steps": []}
+            secciones.append(actual)
+            continue
+
+        texto = limpia
+
+        if texto[:1].isdigit():
+            # «1. Abre PawSpace» → el número no se guarda: la lista ya numera.
+            punto = texto.find(". ")
+
+            if 0 < punto < 4:
+                texto = texto[punto + 2 :].strip()
+
+        elif texto.startswith(("- ", "* ")):
+            texto = texto[2:].strip()
+
+        texto = _plano(texto)
+
+        if actual is None:
+            intro.append(texto)
+        else:
+            actual["steps"].append(_paso(texto))
+
+    return " ".join(intro), secciones
+
+
+def _paso(texto: str) -> dict:
+    """Título y detalle de un paso: la primera frase manda."""
+
+    corte = texto.find(". ")
+
+    if 0 < corte <= 90:
+        return {"title": texto[: corte + 1], "body": texto[corte + 2 :].strip()}
+
+    return {"title": texto, "body": ""}
 
 
 def articulo(db, slug: str, mascota_id: Optional[int]) -> dict:
@@ -119,7 +333,8 @@ def articulo(db, slug: str, mascota_id: Optional[int]) -> dict:
     filas = _filas(
         """
         SELECT a.id, a.slug, a.titulo, a.resumen, a.contenido, a.minutos_lectura,
-               a.actualizado_en, c.slug AS categoria, c.nombre AS categoria_nombre
+               a.actualizado_en, c.slug AS categoria, c.nombre AS categoria_nombre,
+               c.descripcion AS categoria_descripcion
           FROM ayuda_articulo a
           JOIN ayuda_categoria c ON c.id = a.categoria_id
          WHERE a.slug = :slug AND a.estado = 'PUBLICADO'
@@ -135,17 +350,21 @@ def articulo(db, slug: str, mascota_id: Optional[int]) -> dict:
 
     dato = filas[0]
 
-    relacionados = _filas(
-        """
-        SELECT a.slug, a.titulo
-          FROM ayuda_articulo a
-          JOIN ayuda_categoria c ON c.id = a.categoria_id
-         WHERE a.estado = 'PUBLICADO' AND c.slug = :categoria AND a.slug <> :slug
-         ORDER BY a.orden LIMIT 4
-        """,
-        categoria=dato["categoria"],
-        slug=slug,
-    )
+    relacionados = [
+        _resumen_articulo(fila)
+        for fila in _filas(
+            """
+            SELECT a.slug, a.titulo, a.resumen, a.minutos_lectura,
+                   c.slug AS categoria, c.nombre AS categoria_nombre
+              FROM ayuda_articulo a
+              JOIN ayuda_categoria c ON c.id = a.categoria_id
+             WHERE a.estado = 'PUBLICADO' AND c.slug = :categoria AND a.slug <> :slug
+             ORDER BY a.orden, a.slug LIMIT 4
+            """,
+            categoria=dato["categoria"],
+            slug=slug,
+        )
+    ]
 
     feedback = None
 
@@ -155,22 +374,38 @@ def articulo(db, slug: str, mascota_id: Optional[int]) -> dict:
             id=dato["id"],
             mascota=mascota_id,
         )
-        feedback = ("SI" if util[0]["util"] else "NO") if util else None
+        feedback = ("si" if util[0]["util"] else "no") if util else None
+
+    from src.services.feed_servicio import hace_texto
+
+    intro, secciones = _secciones(dato["contenido"] or "")
+    actualizado = dato["actualizado_en"]
 
     return {
         "articulo": {
             "slug": dato["slug"],
-            "titulo": dato["titulo"],
-            "resumen": dato["resumen"],
-            "contenido": dato["contenido"],
-            "minutosLectura": dato["minutos_lectura"],
-            "actualizadoEn": (
-                dato["actualizado_en"].isoformat() if dato["actualizado_en"] else None
-            ),
-            "categoria": {"slug": dato["categoria"], "nombre": dato["categoria_nombre"]},
+            "category": dato["categoria"],
+            "title": dato["titulo"],
+            "summary": dato["resumen"] or "",
+            "updated": hace_texto(actualizado.replace(tzinfo=None) if actualizado else None),
+            "readingTime": int(dato["minutos_lectura"] or 1),
+            "keywords": _palabras(f"{dato['titulo']} {dato['resumen'] or ''}"),
+            # Lo que va antes del primer `##`; si no hay, el resumen del artículo.
+            "intro": intro or (dato["resumen"] or ""),
+            "sections": secciones,
+            "related": [item["slug"] for item in relacionados],
         },
+        "categoria": _categoria(
+            {
+                "slug": dato["categoria"],
+                "nombre": dato["categoria_nombre"],
+                "descripcion": dato["categoria_descripcion"],
+                "articulos": len(relacionados) + 1,
+            }
+        ),
         "relacionados": relacionados,
         "feedback": feedback,
+        "estado": estado(),
     }
 
 
@@ -198,6 +433,12 @@ def registrar_feedback(articulo_slug: str, mascota_id: int, valor: str) -> dict:
 
     articulo_id = filas[0]["id"]
 
+    previo = _filas(
+        "SELECT util FROM ayuda_articulo_util WHERE articulo_id = :id AND mascota_id = :mascota",
+        id=articulo_id,
+        mascota=mascota_id,
+    )
+
     with motor().begin() as conexion:
         conexion.execute(
             text(
@@ -210,7 +451,8 @@ def registrar_feedback(articulo_slug: str, mascota_id: int, valor: str) -> dict:
             {"articulo": articulo_id, "mascota": mascota_id, "util": limpio == "SI"},
         )
 
-    return {"feedback": limpio, "yaEnviado": False}
+    # La pantalla compara contra «si» y «no» en minúsculas: es como lo pinta.
+    return {"feedback": limpio.lower(), "yaEnviado": bool(previo)}
 
 
 # PANEL EDITORIAL
