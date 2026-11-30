@@ -89,7 +89,11 @@ export function createPostCard({
 
   header.append(menu.element);
 
-  const repostedBanner = post.repostDe
+  // La API llama `republicacion` a la publicación citada; el mock la llamaba
+  // `repostDe`. Sin aceptar las dos, una republicación se pintaba en blanco.
+  const originalDe = post.repostDe || post.republicacion || null;
+
+  const repostedBanner = originalDe
     ? h(
         'p',
         { class: 'ps-post-card__reposted' },
@@ -98,28 +102,32 @@ export function createPostCard({
       )
     : null;
 
-  const quote = post.repostDe
+  const quote = originalDe
     ? h(
         'div',
         { class: 'ps-post-card__quote' },
         h(
           'div',
           { class: 'ps-post-card__quote-author' },
-          createAvatar({ name: post.repostDe.mascota?.nombre || '', size: 'sm' }),
+          createAvatar({
+            name: originalDe.mascota?.nombre || '',
+            src: originalDe.mascota?.avatar || null,
+            size: 'sm',
+          }),
           h('span', {
             class: 'ps-post-card__quote-name',
-            text: `${post.repostDe.mascota?.nombre || ''} · ${post.repostDe.mascota?.handle || ''}`,
+            text: `${originalDe.mascota?.nombre || ''} · ${originalDe.mascota?.handle || ''}`,
           }),
         ),
-        post.repostDe.texto
-          ? h('p', { class: 'ps-post-card__text', text: post.repostDe.texto })
+        originalDe.texto
+          ? h('p', { class: 'ps-post-card__text', text: originalDe.texto })
           : null,
-        post.repostDe.media?.caption
+        originalDe.media?.caption
           ? h(
               'span',
               { class: 'ps-post-card__quote-media' },
               createIcon('image', { size: 18 }),
-              h('span', { text: post.repostDe.media.caption }),
+              h('span', { text: originalDe.media.caption }),
             )
           : null,
       )
@@ -139,7 +147,7 @@ export function createPostCard({
   const esVideo = String(adjunto?.tipo || '').toUpperCase() === 'VIDEO';
 
   const media =
-    !post.repostDe && adjunto?.url
+    !originalDe && adjunto?.url
       ? h(
           'button',
           {

@@ -921,6 +921,11 @@
   color: var(--ps-text);
 }
 
+/* Con foto, la burbuja se ensancha y el pie de hora queda debajo de la imagen. */
+.ps-message--attachment {
+  max-width: min(88%, 320px);
+}
+
 /* Sólo el archivo sin vista previa (icono + nombre) lleva fondo y relleno. */
 .ps-message__attachment:not(:has(.ps-message__attachment-image)) {
   padding: var(--ps-space-2);

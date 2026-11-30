@@ -30,17 +30,21 @@ export function createMessageBubble({ mensaje, onRetry = null, onDelete = null }
               { class: 'ps-message__attachment-icon', 'aria-hidden': 'true' },
               createIcon('image', { size: 24 }),
             ),
-        h(
-          'span',
-          { class: 'ps-message__attachment-info' },
-          h('span', {
-            class: 'ps-message__attachment-name',
-            text: adjunto.nombre || (adjunto.tipo === 'image' ? 'Foto' : 'Archivo'),
-          }),
-          adjunto.tamano
-            ? h('span', { class: 'ps-message__attachment-size', text: adjunto.tamano })
-            : null,
-        ),
+        // La foto se basta sola; el pie con el nombre sólo tiene sentido cuando
+        // el adjunto no trae vista previa.
+        adjunto.tipo === 'image' && adjunto.url
+          ? null
+          : h(
+              'span',
+              { class: 'ps-message__attachment-info' },
+              h('span', {
+                class: 'ps-message__attachment-name',
+                text: adjunto.nombre || 'Archivo',
+              }),
+              adjunto.tamano
+                ? h('span', { class: 'ps-message__attachment-size', text: adjunto.tamano })
+                : null,
+            ),
       )
     : null;
 
