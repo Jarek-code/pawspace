@@ -182,7 +182,7 @@ def _como_publicacion(fila, contadores: dict, originales: dict) -> dict:
         },
         "tiempo": hace(publicacion.creado_en),
         "creadoEn": publicacion.creado_en.isoformat() if publicacion.creado_en else None,
-        "texto": texto,
+        "texto": texto or None,
         "media": None,
         "likes": contadores["gusta"].get(publicacion.id, 0),
         "comentarios": contadores["comentarios"].get(publicacion.id, 0),
@@ -337,6 +337,7 @@ def comentarios(db: Session, publi_id: int) -> list[dict]:
             "creadoEn": (
                 comentario.creado_en.isoformat() if comentario.creado_en else None
             ),
+            "comentario_padre_id": comentario.comentario_padre_id,
             "texto": comentario.texto,
         }
         for comentario, mascota, perfil in filas
