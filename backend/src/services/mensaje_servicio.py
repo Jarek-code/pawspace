@@ -736,3 +736,65 @@ async def alternar_silencio(
         "handle": _handle(otro),
         "silenciada": bool(participante.silenciada_en),
     }
+
+
+async def alternar_bloqueo(
+    db: Session, contexto: dict, handle: str, cache: Cache
+) -> dict:
+    """Bloquea o desbloquea a la otra mascota desde la conversación.
+
+    Se apoya en el servicio de seguimiento: bloquear corta el seguimiento y el
+    envío, y desbloquear no devuelve lo que ya estaba cortado.
+    """
+
+    from src.controllers.seguimiento_controlador import Seguimiento_Controlador
+
+    otro = dame_mascota(db, handle)
+    bloqueado = _bloqueo_entre(db, contexto["mascota_id"], otro.id)
+
+    if bloqueado:
+        Seguimiento_Controlador.desbloquear_mascota(
+            mascota_id=otro.id, contexto=contexto, db=db
+        )
+    else:
+        Seguimiento_Controlador.bloquear_mascota(
+            mascota_id=otro.id, contexto=contexto, db=db
+        )
+
+    await cache.olvidar(
+        cache_mod.clave_bandeja(contexto["mascota_id"]),
+        cache_mod.clave_bandeja(otro.id),
+        cache_mod.clave_hilo(contexto["mascota_id"], otro.id),
+        cache_mod.clave_hilo(otro.id, contexto["mascota_id"]),
+    )
+    await cache.publicar(
+        {
+            "tipo": "conversacion.actualizada",
+            "de": contexto["mascota_id"],
+            "para": otro.id,
+        }
+    )
+
+    return {"handle": _handle(otro), "bloqueada": not bloqueado}
+
+
+async def reportar(
+    db: Session,
+    mascota_id: int,
+    handle: str,
+    categoria: str,
+    detalle: Optional[str],
+) -> dict:
+    """Reporta a la otra mascota; el reporte entra en `REPORTE` como cualquier otro."""
+
+    from src.services import perfil_servicio
+
+    otro = dame_mascota(db, handle)
+
+    return perfil_servicio.reportar(
+        db=db,
+        mascota=otro,
+        reportante_id=mascota_id,
+        categoria=categoria,
+        detalle=detalle,
+    )

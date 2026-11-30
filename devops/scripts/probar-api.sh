@@ -498,6 +498,24 @@ comprobar "aceptar una solicitud de una mascota inexistente" 404 "$CODIGO"
 pide POST "/api/mensajes/solicitudes/${USUARIO}b/aceptar"
 comprobar "aceptar una solicitud que no me enviaron" 404 "$CODIGO"
 
+pide POST "/api/mensajes/${USUARIO}b/bloquear"
+comprobar "bloquear desde la conversación" "True" "$(campo bloqueada)"
+
+pide POST "/api/mensajes/${USUARIO}b"
+pide POST "/api/mensajes/${USUARIO}b" '{"texto":"hola"}'
+comprobar "escribir a quien bloqueé" 403 "$CODIGO"
+
+pide POST "/api/mensajes/${USUARIO}b/bloquear"
+comprobar "desbloquear desde la conversación" "False" "$(campo bloqueada)"
+
+# Los perfiles ya reportaron a esta mascota: reportar desde la conversación el
+# mismo caso tiene que avisar, no duplicar.
+pide POST "/api/mensajes/${USUARIO}b/reportar" '{"categoria":"ACOSO","detalle":"Reporte de humo."}'
+comprobar "reportar la conversación repite el reporte abierto" 409 "$CODIGO"
+
+pide POST "/api/mensajes/${USUARIO}b/reportar" '{"categoria":"INVENTADA"}'
+comprobar "categoría de reporte inexistente" 422 "$CODIGO"
+
 pide GET "/api/mensajes/eventos"
 comprobar "el canal de avisos exige token" 401 "$CODIGO"
 

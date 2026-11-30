@@ -15,6 +15,7 @@ from sqlalchemy.orm import Session
 from src.config.database import get_db
 from src.middleware.chequea_medio import dame_mascota_ahorita
 from src.models.scheme_mensaje import MensajeNuevo
+from src.models.scheme_perfil import ReportarPerfil as ReporteConversacion
 from src.routes.adjuntos import cliente_oodb
 from src.services import mensaje_servicio
 from src.services.cache import CACHE
@@ -191,4 +192,35 @@ async def silenciar(
 ) -> dict:
     return await mensaje_servicio.alternar_silencio(
         db, contexto["mascota_id"], _limpia(handle), CACHE
+    )
+
+
+@router.post("/{handle}/bloquear")
+async def bloquear(
+    handle: str,
+    db: Session = Depends(get_db),
+    contexto: dict = Depends(dame_mascota_ahorita),
+) -> dict:
+    """Interruptor de bloqueo desde la conversación."""
+
+    return await mensaje_servicio.alternar_bloqueo(
+        db, contexto, _limpia(handle), CACHE
+    )
+
+
+@router.post("/{handle}/reportar", status_code=status.HTTP_201_CREATED)
+async def reportar(
+    handle: str,
+    datos: ReporteConversacion,
+    db: Session = Depends(get_db),
+    contexto: dict = Depends(dame_mascota_ahorita),
+) -> dict:
+    """Reporta la conversación; queda en `REPORTE` para el panel."""
+
+    return await mensaje_servicio.reportar(
+        db=db,
+        mascota_id=contexto["mascota_id"],
+        handle=_limpia(handle),
+        categoria=datos.categoria,
+        detalle=datos.detalle,
     )
