@@ -12,7 +12,7 @@ from pawspace_logs import ClienteLogs
 # el tag sirve para agrupar todas las rutas al momento de ver el docs de fastapi
 router = APIRouter(prefix="/api/usuarios",tags=["Usuarios"])
 
-@router.post("/registro")
+@router.post("/registro", status_code=status.HTTP_201_CREATED)
 
 #define los datos que se van a registrar y manda a llamar al controlador para que registre al usuario
 async def ruta_reg_usuario(usuario_in: UsuarioCrear, db: Session = Depends(get_db)):
