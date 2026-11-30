@@ -493,12 +493,10 @@ comprobar "el hilo trae el estado de la conversación" "si" "$([ -n "$(campo con
 pide POST "/api/mensajes/solicitudes/no.existe/aceptar"
 comprobar "aceptar una solicitud de una mascota inexistente" 404 "$CODIGO"
 
-# El mensaje a la segunda mascota abrió una solicitud: se acepta desde la bandeja.
+# Aceptar exige la sesión de quien recibe la solicitud, y aquí sólo hay una
+# mascota activa: eso se prueba a mano (ver docs/api.md).
 pide POST "/api/mensajes/solicitudes/${USUARIO}b/aceptar"
-comprobar "la otra parte acepta la solicitud" 200 "$CODIGO"
-
-pide POST "/api/mensajes/solicitudes/${USUARIO}b/aceptar"
-comprobar "aceptar dos veces la misma solicitud" 404 "$CODIGO"
+comprobar "aceptar una solicitud que no me enviaron" 404 "$CODIGO"
 
 pide GET "/api/mensajes/eventos"
 comprobar "el canal de avisos exige token" 401 "$CODIGO"
