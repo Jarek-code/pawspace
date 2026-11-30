@@ -101,7 +101,7 @@ Reutiliza `Publicacion_Servicio` (`crear_publicacion_db`, `obtener_muro_mascota`
 
 | Método | Ruta | Cuerpo | Respuesta | Estado |
 |---|---|---|---|---|
-| GET | `/feed?cursor&limite&solo_seguidos` | — | `{publicaciones:[Publicacion], next_cursor, has_more, degradado, aviso}` | **hay** |
+| GET | `/feed?cursor&limite&solo_seguidos&orden` | — | `{publicaciones:[Publicacion], next_cursor, has_more, degradado, aviso}` | **hay** |
 | POST | `/feed` | `{texto?, media?}` (al menos uno) | `{publicacion, aviso}` | **hay** |
 | PATCH | `/feed/{id}` | `{texto}` | `{publicacion}` | **hay** |
 | DELETE | `/feed/{id}` | — | `{id, mensaje}`; borrado lógico, los medios se conservan | **hay** |
@@ -111,7 +111,7 @@ Reutiliza `Publicacion_Servicio` (`crear_publicacion_db`, `obtener_muro_mascota`
 | POST | `/feed/{id}/guardar` | — | `{guardado, publicacion_id}`; alterna | **hay** (`PUBLICACION_GUARDADA`) |
 | POST | `/feed/{id}/reportar` | `{categoria?, detalle?}` | `{reporte, categoria, mensaje}`; 409 si ya hay uno abierto | **hay** (`REPORTE`) |
 | POST | `/feed/{id}/republicar` | `{texto?}` | `{publicacion, origen}` | **hay** |
-| GET | `/sugerencias?limite` | — | `{sugerencias:[{id, nombre, handle, especie, avatar, seguidores}]}` | **hay** |
+| GET | `/sugerencias?limite` | — | `{sugerencias:[{id, nombre, handle, especie, avatar, seguidores, relevancia}]}`; el orden lo pone el motor difuso | **hay** |
 | GET | `/tendencias?limite&dias` | — | `{tendencias:[{tag, total, count}]}` | **hay** (`HASHTAG` + `PUBLICACION_HASHTAG`) |
 
 ```jsonc
@@ -130,6 +130,10 @@ Reutiliza `Publicacion_Servicio` (`crear_publicacion_db`, `obtener_muro_mascota`
 `guardado` dice si la cuenta que mira tiene la publicación en guardados; la tarjeta lo pinta con
 `aria-pressed` y el menú de la publicación ofrece guardar, compartir, copiar el enlace, editar,
 eliminar (las dos últimas sólo en lo propio) y reportar.
+
+Con `orden=relevancia` el feed devuelve las publicaciones de los últimos siete días ordenadas por el
+motor difuso (`docs/recomendacion.md`), cada una con su `relevancia` entre 0 y 1, y sin cursor: en ese
+modo `next_cursor` llega en nulo porque el orden no es cronológico.
 
 `media` es una lista. `post-card.js` pinta el primer adjunto con su `url`
 (`Array.isArray(post.media) ? post.media[0] : post.media`), y usa `alt` como pie; ya no depende de

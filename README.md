@@ -82,6 +82,17 @@ evento con el motivo y una huella del identificador, sin guardar el correo. Los 
 índice de retención. El contrato está en `docs/mongo/contrato.md`.
 </details>
 
+## Recomendación
+
+Las sugerencias de seguimiento y el orden de las publicaciones los decide un motor de lógica difusa:
+afinidad de especie y raza, actividad, popularidad y trato previo, con doce reglas y salida en cuatro
+niveles. El diseño, las reglas y sus límites están en [`docs/recomendacion.md`](docs/recomendacion.md).
+
+```bash
+GET /api/sugerencias                      # ordenado por relevancia
+GET /api/feed?orden=relevancia            # publicaciones de los últimos 7 días, por relevancia
+```
+
 ## Pruebas y verificación
 
 ```bash
