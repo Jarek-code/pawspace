@@ -520,6 +520,16 @@ comprobar "categoría de reporte inexistente" 422 "$CODIGO"
 pide GET "/api/mensajes/eventos"
 comprobar "el canal de avisos exige token" 401 "$CODIGO"
 
+echo "### 16. apelaciones y panel"
+pide GET /api/admin/resumen
+comprobar "el panel exige rol" 403 "$CODIGO"
+
+pide POST "/api/ajustes/reportes/99999999/apelar" '{"motivo":"no"}'
+comprobar "apelar un reporte inexistente" 404 "$CODIGO"
+
+pide POST "/api/ajustes/reportes/99999999/apelar" '{"motivo":""}'
+comprobar "apelar sin motivo" 422 "$CODIGO"
+
 echo "### 16. cierre"
 
 echo "### 6. borrado"

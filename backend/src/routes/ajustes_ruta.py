@@ -20,6 +20,7 @@ from src.middleware.chequea_medio import (
 )
 from src.models.USUARIO import Usuario
 from src.models.scheme_ajustes import (
+    Apelacion,
     ContrasenaCambiar,
     CuentaActualizar,
     FiltrosActualizar,
@@ -216,3 +217,22 @@ async def eliminar_cuenta(
         "mensaje": "Tu cuenta fue eliminada.",
         **resultado,
     }
+
+
+@router.post("/reportes/{reporte_id}/apelar")
+def apelar_reporte(
+    reporte_id: int,
+    datos: Apelacion,
+    db: Session = Depends(get_db),
+    contexto: dict = Depends(dame_mascota_ahorita),
+) -> dict:
+    """Apela una decisión de moderación; una sola por reporte y dentro de 30 días."""
+
+    from src.services import panel_servicio
+
+    return panel_servicio.apelar_reporte(
+        db=db,
+        mascota_id=contexto["mascota_id"],
+        reporte_id=reporte_id,
+        motivo=datos.motivo,
+    )

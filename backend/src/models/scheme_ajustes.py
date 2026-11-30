@@ -81,3 +81,7 @@ class ContrasenaCambiar(BaseModel):
             raise ValueError("La contraseña nueva no puede estar vacía.")
 
         return valor
+
+
+class Apelacion(BaseModel):
+    motivo: str = Field(..., min_length=1, max_length=2000)
