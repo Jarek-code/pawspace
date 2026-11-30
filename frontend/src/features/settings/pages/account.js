@@ -45,21 +45,29 @@ function createAccountContent({ data, refresh, router, onDeleted, onLoggedOut })
     size: 'lg',
   });
 
+  // `name` y `required` no son decorativos: las etiquetas dicen «(obligatorio)»
+  // y los campos deben decirlo también al navegador y a quien los rellene con
+  // gestores de contraseñas o lectores de pantalla.
   const nombre = createField({
+    name: 'nombre',
     label: 'Nombre',
     value: cuenta.nombre,
     autocomplete: 'name',
+    required: true,
     requiredMark: true,
   });
   const email = createField({
+    name: 'email',
     label: 'Correo electrónico',
     type: 'email',
     value: cuenta.email,
     autocomplete: 'email',
     inputmode: 'email',
+    required: true,
     requiredMark: true,
   });
   const telefono = createField({
+    name: 'telefono',
     label: 'Teléfono',
     type: 'tel',
     value: cuenta.telefono,
@@ -67,6 +75,7 @@ function createAccountContent({ data, refresh, router, onDeleted, onLoggedOut })
     inputmode: 'tel',
   });
   const ubicacion = createField({
+    name: 'ubicacion',
     label: 'Ubicación',
     value: cuenta.ubicacion,
     autocomplete: 'address-level2',
