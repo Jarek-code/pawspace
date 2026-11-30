@@ -504,7 +504,8 @@ def listar_articulos(
         f"""
         SELECT a.id, a.slug, a.titulo, a.resumen, a.estado, a.orden,
                a.minutos_lectura, a.actualizado_en, c.slug AS categoria,
-               c.nombre AS categoria_nombre
+               c.nombre AS categoria_nombre, a.contenido, a.publicado_en,
+               c.id AS categoria_pk
           FROM ayuda_articulo a
           JOIN ayuda_categoria c ON c.id = a.categoria_id
           {where}
@@ -516,29 +517,47 @@ def listar_articulos(
         salto=(pagina - 1) * por_pagina,
     )
 
-    return _paginar(
-        total,
-        pagina,
-        por_pagina,
-        "articulos",
-        [
+    conteos = {
+        "publicados": int(
+            _filas("SELECT COUNT(*) AS n FROM ayuda_articulo WHERE estado = 'PUBLICADO'")[0]["n"]
+        ),
+        "borradores": int(
+            _filas("SELECT COUNT(*) AS n FROM ayuda_articulo WHERE estado = 'BORRADOR'")[0]["n"]
+        ),
+        "retirados": int(
+            _filas("SELECT COUNT(*) AS n FROM ayuda_articulo WHERE estado = 'RETIRADO'")[0]["n"]
+        ),
+    }
+
+    return {
+        "articulos": [
             {
                 "id": str(fila["id"]),
                 "slug": fila["slug"],
                 "titulo": fila["titulo"],
+                "categoriaId": str(fila["categoria_pk"]),
+                "categoriaSlug": fila["categoria"],
+                "categoriaNombre": fila["categoria_nombre"],
                 "resumen": fila["resumen"],
+                "contenido": fila["contenido"] or "",
+                "minutos": int(fila["minutos_lectura"] or 1),
                 "estado": fila["estado"],
                 "orden": fila["orden"],
-                "minutosLectura": fila["minutos_lectura"],
-                "actualizadoEn": (
-                    fila["actualizado_en"].isoformat() if fila["actualizado_en"] else None
-                ),
-                "categoria": fila["categoria"],
-                "categoriaNombre": fila["categoria_nombre"],
+                "actualizado": fila["actualizado_en"].strftime("%d %b %Y")
+                if fila["actualizado_en"]
+                else None,
+                "creado": fila["publicado_en"].strftime("%d %b %Y")
+                if fila["publicado_en"]
+                else None,
             }
             for fila in filas
         ],
-    )
+        "total": total,
+        "pagina": pagina,
+        "paginaSize": por_pagina,
+        "conteos": conteos,
+        "categorias": listar_categorias()["categorias"],
+    }
 
 
 def dame_articulo(articulo_id: int) -> dict:
@@ -546,7 +565,7 @@ def dame_articulo(articulo_id: int) -> dict:
         """
         SELECT a.id, a.slug, a.titulo, a.resumen, a.contenido, a.estado, a.orden,
                a.minutos_lectura, a.actualizado_en, c.slug AS categoria,
-               c.nombre AS categoria_nombre
+               c.nombre AS categoria_nombre, a.publicado_en, c.id AS categoria_pk
           FROM ayuda_articulo a
           JOIN ayuda_categoria c ON c.id = a.categoria_id
          WHERE a.id = :id
@@ -566,11 +585,20 @@ def dame_articulo(articulo_id: int) -> dict:
         "id": str(fila["id"]),
         "slug": fila["slug"],
         "titulo": fila["titulo"],
+        "categoriaId": str(fila["categoria_pk"]),
+        "categoriaSlug": fila["categoria"],
+        "categoriaNombre": fila["categoria_nombre"],
         "resumen": fila["resumen"],
         "contenido": fila["contenido"],
-        "estado": fila["estado"],
+        "minutos": int(fila["minutos_lectura"] or 1),
         "orden": fila["orden"],
-        "minutosLectura": fila["minutos_lectura"],
+        "estado": fila["estado"],
+        "actualizado": fila["actualizado_en"].strftime("%d %b %Y")
+        if fila["actualizado_en"]
+        else None,
+        "creado": fila["publicado_en"].strftime("%d %b %Y") if fila["publicado_en"] else None,
+        # Claves anteriores: hay quien ya las lee.
+        "minutosLectura": int(fila["minutos_lectura"] or 1),
         "actualizadoEn": (
             fila["actualizado_en"].isoformat() if fila["actualizado_en"] else None
         ),
@@ -584,8 +612,10 @@ def guardar_articulo(datos: dict, autor_usuario_id: Optional[int] = None) -> dic
 
     slug = (datos.get("slug") or "").strip().lower()
     titulo = (datos.get("titulo") or "").strip()
-    categoria = (datos.get("categoria") or "").strip()
+    # El editor del panel manda `categoriaId`; la API también acepta el slug.
+    categoria = str(datos.get("categoriaId") or datos.get("categoria") or "").strip()
     estado = (datos.get("estado") or "BORRADOR").strip().upper()
+    minutos = datos.get("minutos") or datos.get("minutos_lectura") or 2
 
     if len(slug) < 3:
         raise HTTPException(
@@ -605,7 +635,10 @@ def guardar_articulo(datos: dict, autor_usuario_id: Optional[int] = None) -> dic
             detail="Ese estado de artículo no existe.",
         )
 
-    categorias = _filas("SELECT id FROM ayuda_categoria WHERE slug = :slug", slug=categoria)
+    categorias = _filas(
+        "SELECT id FROM ayuda_categoria WHERE CAST(id AS text) = :clave OR slug = :clave",
+        clave=categoria,
+    )
 
     if not categorias:
         raise HTTPException(
@@ -639,7 +672,7 @@ def guardar_articulo(datos: dict, autor_usuario_id: Optional[int] = None) -> dic
                 "titulo": titulo[:200],
                 "resumen": (datos.get("resumen") or "").strip()[:500] or None,
                 "contenido": (datos.get("contenido") or "").strip(),
-                "minutos": int(datos.get("minutos_lectura") or 2),
+                "minutos": max(1, int(minutos)),
                 "estado": estado,
                 "orden": int(datos.get("orden") or 0),
                 "autor": autor_usuario_id,
@@ -702,8 +735,9 @@ def listar_categorias() -> dict:
                 "nombre": fila["nombre"],
                 "descripcion": fila["descripcion"],
                 "orden": fila["orden"],
-                "activo": bool(fila["activo"]),
+                "activa": bool(fila["activo"]),
                 "articulos": int(fila["articulos"]),
+                "activo": bool(fila["activo"]),
             }
             for fila in filas
         ]
@@ -711,8 +745,12 @@ def listar_categorias() -> dict:
 
 
 def guardar_categoria(datos: dict) -> dict:
+    """Crea o edita una categoría; el panel manda `activa` y el `id` al editar."""
+
     slug = (datos.get("slug") or "").strip().lower()
     nombre = (datos.get("nombre") or "").strip()
+    categoria_id = datos.get("id")
+    activa = datos.get("activa", datos.get("activo", True))
 
     if len(slug) < 3 or not nombre:
         raise HTTPException(
@@ -721,24 +759,50 @@ def guardar_categoria(datos: dict) -> dict:
         )
 
     with motor().begin() as conexion:
-        conexion.execute(
-            text(
-                """
-                INSERT INTO ayuda_categoria (slug, nombre, descripcion, orden, activo)
-                VALUES (:slug, :nombre, :descripcion, :orden, :activo)
-                ON CONFLICT (slug) DO UPDATE
-                   SET nombre = EXCLUDED.nombre, descripcion = EXCLUDED.descripcion,
-                       orden = EXCLUDED.orden, activo = EXCLUDED.activo
-                """
-            ),
-            {
-                "slug": slug,
-                "nombre": nombre[:120],
-                "descripcion": (datos.get("descripcion") or "").strip()[:255] or None,
-                "orden": int(datos.get("orden") or 0),
-                "activo": bool(datos.get("activo", True)),
-            },
-        )
+        if categoria_id:
+            resultado = conexion.execute(
+                text(
+                    """
+                    UPDATE ayuda_categoria
+                       SET slug = :slug, nombre = :nombre, descripcion = :descripcion,
+                           orden = :orden, activo = :activo
+                     WHERE id = :id
+                    """
+                ),
+                {
+                    "id": int(categoria_id),
+                    "slug": slug,
+                    "nombre": nombre[:120],
+                    "descripcion": (datos.get("descripcion") or "").strip()[:255] or None,
+                    "orden": int(datos.get("orden") or 0),
+                    "activo": bool(activa),
+                },
+            )
+
+            if resultado.rowcount == 0:
+                raise HTTPException(
+                    status_code=status.HTTP_404_NOT_FOUND,
+                    detail="Esa categoría no existe.",
+                )
+        else:
+            conexion.execute(
+                text(
+                    """
+                    INSERT INTO ayuda_categoria (slug, nombre, descripcion, orden, activo)
+                    VALUES (:slug, :nombre, :descripcion, :orden, :activo)
+                    ON CONFLICT (slug) DO UPDATE
+                       SET nombre = EXCLUDED.nombre, descripcion = EXCLUDED.descripcion,
+                           orden = EXCLUDED.orden, activo = EXCLUDED.activo
+                    """
+                ),
+                {
+                    "slug": slug,
+                    "nombre": nombre[:120],
+                    "descripcion": (datos.get("descripcion") or "").strip()[:255] or None,
+                    "orden": int(datos.get("orden") or 0),
+                    "activo": bool(activa),
+                },
+            )
 
     return listar_categorias()
 

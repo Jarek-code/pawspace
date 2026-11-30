@@ -19,12 +19,17 @@ ROLES_AYUDA = ("ADMIN", "EDITOR")
 
 
 class ArticuloEntrada(BaseModel):
+    """Los nombres son los que manda el editor del panel (`categoriaId`,
+    `minutos`); el slug de la categoría también se acepta."""
+
     slug: str = Field(..., min_length=3, max_length=120)
     titulo: str = Field(..., min_length=3, max_length=200)
-    categoria: str = Field(..., min_length=3, max_length=60)
+    categoriaId: Optional[str] = Field(None, max_length=60)
+    categoria: Optional[str] = Field(None, max_length=60)
     resumen: Optional[str] = Field(None, max_length=500)
     contenido: str = Field("", max_length=20000)
     estado: Optional[str] = Field(None, max_length=20)
+    minutos: Optional[int] = Field(None, ge=1, le=30)
     minutos_lectura: Optional[int] = Field(None, ge=1, le=30)
     orden: Optional[int] = Field(None, ge=0)
 
@@ -34,11 +39,13 @@ class EstadoArticulo(BaseModel):
 
 
 class CategoriaEntrada(BaseModel):
+    id: Optional[str] = Field(None, max_length=20)
     slug: str = Field(..., min_length=3, max_length=60)
     nombre: str = Field(..., min_length=3, max_length=120)
     descripcion: Optional[str] = Field(None, max_length=255)
     orden: Optional[int] = Field(None, ge=0)
-    activo: bool = True
+    activa: bool = True
+    activo: Optional[bool] = None
 
 
 class Movimiento(BaseModel):
