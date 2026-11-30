@@ -11,7 +11,7 @@ Base: `http://localhost:8000/api`. Documentación interactiva: `/docs`.
 | | Rutas |
 |---|---|
 | Del contrato | 84 |
-| Funcionando hoy | 49 (cuenta, verificación, mascotas, perfiles, feed, historias, mensajería y ajustes salvo descarga y apelar) |
+| Funcionando hoy | 51 (todo menos ayuda, panel y dos de ajustes) |
 | Existentes con otra ruta o forma | 21 (24 con `/`, `/health` y `/Usuarios`) |
 | Por implementar | 43 |
 
