@@ -34,7 +34,7 @@ procedimientos que ya genera la distribución (`sp_publicacion_crear`, `sp_me_gu
 | Fechas en historias | `creadoEn` y `fecha` ya vienen en palabras (“hace 3 h”); el instante exacto va en `creado` | `story-card.js` y el visor imprimen esos dos campos tal cual |
 | Paginación de feed e historias | cursor opaco: `next_cursor` + `has_more` | `Publicacion_Servicio.codificar_cursor` ya lo hace |
 | Paginación de panel y listados | `pagina`, `paginaSize`, `total`, `conteos` | forma que ya esperan las páginas de `features/admin/*` |
-| Medios | `media: [{tipo: "IMAGEN"\|"VIDEO", url, alt, posicion, duracion}] \| null`, con `url` servida por `/api/adjuntos/archivo/...` | los archivos viven en la OODB, anclados por `(tabla, id)` |
+| Medios | `media: [{tipo: "IMAGEN"\|"VIDEO", url, alt, posicion, duracion}] \| null`, con `url` relativa (`/api/adjuntos/archivo/...`) | los archivos viven en la OODB, anclados por `(tabla, id)`; la URL es relativa para que la resuelva el mismo origen que sirve la aplicación |
 
 ## 1. Cuenta y sesión
 
@@ -58,13 +58,19 @@ no cruza tablas.
 Reutiliza `Mascota_Servicio`, `MascotaSeleccion`, los modelos `Mascota`, `MascotaPerfil`,
 `UsuarioMascota`, `MascotaPreferencias` y el procedimiento `sp_mascota_crear`.
 
+La especie y la raza se pueden mandar por **nombre** (`especie`, `raza`): si no están en el catálogo,
+`catalogo_servicio` las crea al vuelo, así que nadie tiene que esperar a que moderación agregue
+«ajolote» o «gallo bantam» para registrar a su mascota.
+
 | Método | Ruta | Cuerpo | Respuesta | Estado |
 |---|---|---|---|---|
 | GET | `/mascotas` | — | `{mascotas:[{id, nombre, usuario, handle, especie, raza, sexo, fechaNacimiento, bio, avatar, privacidad}]}` | **hay** |
-| POST | `/mascotas` | `{nombre, nombre_usuario, especie_id, raza_id?, sexo?, fecha_nacimiento?, biografia?, privacidad?}` | `{mascota}` | **hay** |
+| POST | `/mascotas` | `{nombre, nombre_usuario, especie_id o especie, raza o raza_id?, sexo?, fecha_nacimiento?, biografia?, foto_perfil_url?, foto_portada_url?}` | `{mascota}` | **hay** |
 | POST | `/mascotas/{id}/seleccionar` | — | `{mascota_activa:{id, nombre, nombre_usuario, handle}}` | **hay** |
+| GET | `/especies` | — | `{especies:[{id, nombre, razas:[nombre]}]}`; sin sesión | **hay** |
+| POST | `/especies` | `{nombre, raza?}` | `{especie:{id, nombre, raza, raza_id, creada}}`; crea la especie y su primera raza | **hay** |
 | GET | `/perfiles/mios` | — | `Perfil` propio + `sugerencias` | **hay** |
-| PATCH | `/perfiles/mios` | `{nombre?, usuario?, bio?, especie_id?, raza_id?, sexo?, fechaNacimiento?, privacidad?, avatar?, portada?, sitio_web?}` | `Perfil` | **hay** |
+| PATCH | `/perfiles/mios` | `{nombre?, usuario?, bio?, especie_id? o especie?, raza_id? o raza?, sexo?, fechaNacimiento?, privacidad?, avatar?, portada?, sitio_web?}` | `Perfil` | **hay** |
 | GET | `/perfiles/{handle}` | — | `Perfil` + `sugerencias`; privado sin seguir ⇒ `contenidoBloqueado` | **hay** |
 | POST | `/perfiles/{handle}/seguir` | — | `{handle, siguiendo, pendiente}`; interruptor | **hay** |
 | POST | `/perfiles/{handle}/reportar` | `{categoria, detalle}` | `{id, categoria, reportado}`; 409 si ya hay uno abierto | **hay** |
@@ -109,6 +115,7 @@ Reutiliza `Publicacion_Servicio` (`crear_publicacion_db`, `obtener_muro_mascota`
 | POST | `/feed/{id}/comentarios` | `{texto?, media?, comentario_padre_id?}` (texto o imagen) | `{comentario, comentarios, aviso}`; el comentario viene con la forma de la lista (`mascota`, `tiempo`) | **hay** |
 | POST | `/feed/{id}/me-gusta` | — | `{id, meGusta, likes}` | **hay** (`sp_me_gusta_publicacion`) |
 | POST | `/feed/{id}/guardar` | — | `{guardado, publicacion_id}`; alterna | **hay** (`PUBLICACION_GUARDADA`) |
+| GET | `/feed/guardados` | — | `{publicaciones:[Publicacion]}` de la cuenta, de la más reciente a la más vieja | **hay** |
 | POST | `/feed/{id}/reportar` | `{categoria?, detalle?}` | `{reporte, categoria, mensaje}`; 409 si ya hay uno abierto | **hay** (`REPORTE`) |
 | POST | `/feed/{id}/republicar` | `{texto?}` | `{publicacion, origen}` | **hay** |
 | GET | `/sugerencias?limite` | — | `{sugerencias:[{id, nombre, handle, especie, avatar, seguidores, relevancia}]}`; el orden lo pone el motor difuso | **hay** |
@@ -226,7 +233,8 @@ Reutiliza `CONVERSACION`, `CONVERSACION_PARTICIPANTE`, `MENSAJE`, `MENSAJE_LECTU
 |---|---|---|---|---|
 | GET | `/mensajes` | — | `{conversaciones, solicitudes, totales, sugerencias}`; cacheado 30 s en Redis | **hay** |
 | GET | `/mensajes/{handle}` | — | `{conversacion, mensajes:[Mensaje]}`; 409 si la solicitud sigue pendiente; abrir marca leído | **hay** |
-| POST | `/mensajes/{handle}` | `{texto?, adjunto?, adjuntos?, clave_cliente?}` | `{mensaje, conversacion, repetido, aviso}` | **hay** |
+| POST | `/mensajes/{handle}` | `{texto?, adjuntos:[{tipo, url, posicion, duracion?}], clave_cliente?}` | `{mensaje, conversacion, repetido, aviso}` | **hay** |
+| DELETE | `/mensajes/{id}` | — | `{id, eliminado: true}`; sólo el mensaje propio (403 si es ajeno) | **hay** |
 | POST | `/mensajes/solicitudes/{handle}/aceptar` | — | `{handle, conversacion}` | **hay** |
 | POST | `/mensajes/solicitudes/{handle}/ignorar` | — | `{handle, ignorada}` | **hay** |
 | POST | `/mensajes/{handle}/silenciar` | — | `{handle, silenciada}`; interruptor | **hay** |
@@ -256,10 +264,12 @@ puntero `leido_hasta` del participante.
 
 | Método | Ruta | Respuesta |
 |---|---|---|
-| GET | `/mensajes/eventos?token=…` | flujo `text/event-stream` con `event: mensaje.nuevo` y `event: conversacion.actualizada` |
+| GET | `/mensajes/eventos` | flujo `text/event-stream` con `event: mensaje.nuevo` y `event: conversacion.actualizada` |
 
-`EventSource` no puede mandar cabeceras, así que **este único endpoint** acepta el token en la
-consulta; el resto lo exige en `Authorization`. El aviso lleva identificadores (`conversacion`, `de`,
+`EventSource` no puede mandar cabeceras. El login deja una cookie **HttpOnly** (`pawspace_eventos`)
+con el token, limitada a esta ruta (`Path=/api/mensajes/eventos`), y el navegador la envía sola: el
+token no aparece en la URL, ni en los registros del proxy, ni en el historial. El resto de la API
+sigue exigiendo `Authorization: Bearer`. El aviso lleva identificadores (`conversacion`, `de`,
 `para`, `mensaje`), nunca el texto: el cliente lo pide al hilo. Se manda un latido cada 20 s para que
 nginx no cierre la conexión (`X-Accel-Buffering: no`).
 
@@ -475,6 +485,7 @@ Mongo y todavía no se lee desde aquí.
 | `services/publicacion_servicio.py` | alta con `sp_publicacion_crear`, muro con cursor, permisos por visibilidad, borrado lógico | §3 completo |
 | `services/mascota_servicio.py` | alta con `sp_mascota_crear`, vínculo tutor–mascota, selección de mascota activa | §2 |
 | `services/sesion_servicio.py` | listar, cerrar una, cerrar todas, con eventos en Mongo | §8 |
+| `services/catalogo_servicio.py` | resolver especie y raza por nombre, creándolas si faltan | §2 |
 | `services/check_this.py` | alta de cuenta con `sp_usuario_crear`, verificación de contraseña, emisión del token | §1 |
 | `services/oodb.py` | subir, anclar, colgar, borrar en la OODB | medios de §3, §4, §7 y §9 |
 | `middleware/chequea_medio.py` | `dame_usuario_ahorita`, `dame_mascota_ahorita`, `pasen_contexto_opcional` | todas |

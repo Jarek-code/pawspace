@@ -294,7 +294,11 @@ services:
       - ayuda_data:/var/lib/postgresql/data
       - ./database/postgres:/docker-entrypoint-initdb.d:ro
     ports:
-      - "127.0.0.1:5432:5432"
+      # El contenedor siempre escucha en 5432; el puerto del host se elige con
+      # PG_PUERTO_PUBLICO. En producción vive en 15432 (lo fija el .env del
+      # servidor) para no chocar con un PostgreSQL del propio host; en local, el
+      # valor por defecto es 5432.
+      - "127.0.0.1:${PG_PUERTO_PUBLICO:-5432}:5432"
     networks:
       - pawspace-net
     healthcheck:
