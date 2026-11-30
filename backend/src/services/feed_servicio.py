@@ -360,6 +360,27 @@ def _puede_ver(db: Session, publicacion: Publicacion, mascota_activa: Optional[i
     return bool(sigue)
 
 
+def publicaciones_de_mascota(
+    db: Session,
+    mascota_id: int,
+    viewer_mascota_id: Optional[int] = None,
+    limite: int = 12,
+) -> list[dict]:
+    """La rejilla del perfil, con la misma tarjeta que el feed."""
+
+    limite = max(1, min(limite, LIMITE_MAXIMO))
+
+    filas = (
+        _consulta_visible(db, viewer_mascota_id)
+        .filter(Publicacion.mascota_id == mascota_id)
+        .order_by(Publicacion.creado_en.desc(), Publicacion.id.desc())
+        .limit(limite)
+        .all()
+    )
+
+    return _armar(db, filas, viewer_mascota_id)
+
+
 def detalle(db: Session, publi_id: int, mascota_activa: Optional[int]) -> dict:
     """Una publicación con sus comentarios; 404 si no existe o no se puede ver."""
 
