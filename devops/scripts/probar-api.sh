@@ -1,0 +1,243 @@
+#!/usr/bin/env bash
+# Prueba de humo de la API: recorre las rutas del contrato que ya están
+# implementadas (docs/api.md) y comprueba código y forma de la respuesta.
+#
+#     ./devops/scripts/probar-api.sh
+#     API_URL=http://otro-host:8000 ./devops/scripts/probar-api.sh
+#
+# Crea su propia cuenta y su propia mascota en cada pasada, con un sufijo de
+# tiempo, así que se puede repetir sin limpiar nada. No borra datos: deja lo
+# mismo que dejaría un usuario real.
+
+set -uo pipefail
+
+API="${API_URL:-http://localhost:8000}"
+MARCA="$(date +%s)"
+CORREO="humo.${MARCA}@example.com"
+CLAVE="secreto12345"
+USUARIO="humo${MARCA}"
+TOKEN=""
+CUERPO=""
+CODIGO=""
+
+pruebas=0
+fallos=0
+
+comprobar() {
+    local nombre="$1" esperado="$2" obtenido="$3"
+    pruebas=$((pruebas + 1))
+
+    if [ "$esperado" = "$obtenido" ]; then
+        printf '  ok    %-56s %s\n' "$nombre" "$obtenido"
+    else
+        printf '  FALLA %-56s esperado [%s], obtenido [%s]\n' "$nombre" "$esperado" "$obtenido"
+        fallos=$((fallos + 1))
+    fi
+}
+
+# pide METODO RUTA [CUERPO] -> deja el cuerpo en $CUERPO y el código en $CODIGO
+pide() {
+    local metodo="$1" ruta="$2" datos="${3:-}" respuesta
+    local -a extra=()
+
+    if [ -n "$TOKEN" ]; then
+        extra+=(-H "Authorization: Bearer $TOKEN")
+    fi
+
+    if [ -n "$datos" ]; then
+        extra+=(-H 'Content-Type: application/json' -d "$datos")
+    fi
+
+    respuesta=$(mktemp)
+    CODIGO=$(curl -s -o "$respuesta" -w '%{http_code}' -X "$metodo" "$API$ruta" "${extra[@]}")
+    CUERPO=$(<"$respuesta")
+    rm -f "$respuesta"
+}
+
+# campo RUTA -> valor del JSON de $CUERPO ("a.b.0.c"); "lista:N" cuenta elementos
+campo() {
+    printf '%s' "$CUERPO" | python3 -c '
+import json, sys
+
+ruta = sys.argv[1]
+dato = json.load(sys.stdin)
+
+if ruta.startswith("lista:"):
+    for parte in ruta[6:].split("."):
+        dato = dato[int(parte)] if parte.isdigit() else dato[parte]
+    print(len(dato))
+    raise SystemExit
+
+for parte in ruta.split("."):
+    dato = dato[int(parte)] if parte.isdigit() else dato[parte]
+
+print("" if dato is None else dato)
+' "$1" 2>/dev/null
+}
+
+echo "### 1. salud y sesión"
+pide GET /health
+comprobar "GET /health" 200 "$CODIGO"
+
+pide POST /api/usuarios/registro "{\"nombre\":\"Humo QA\",\"email\":\"$CORREO\",\"contrasena\":\"$CLAVE\"}"
+comprobar "POST /api/usuarios/registro" 201 "$CODIGO"
+
+pide POST /api/usuarios/registro "{\"nombre\":\"Humo QA\",\"email\":\"$CORREO\",\"contrasena\":\"$CLAVE\"}"
+comprobar "registro con el correo repetido" 400 "$CODIGO"
+
+pide POST /api/usuarios/login "{\"email\":\"$CORREO\",\"contrasena\":\"$CLAVE\"}"
+comprobar "POST /api/usuarios/login" 200 "$CODIGO"
+TOKEN=$(campo token_acceso)
+comprobar "el token viaja como token_acceso" "si" "$([ -n "$TOKEN" ] && echo si || echo no)"
+comprobar "el token viaja como access_token" "si" "$([ -n "$(campo access_token)" ] && echo si || echo no)"
+comprobar "el rol de una cuenta nueva" "TUTOR" "$(campo rol)"
+
+pide POST /api/usuarios/login "{\"email\":\"$CORREO\",\"contrasena\":\"otra-cosa\"}"
+comprobar "login con contraseña incorrecta" 401 "$CODIGO"
+
+echo "### 2. mascotas"
+pide POST /api/mascotas "{\"nombre\":\"Humo\",\"nombre_usuario\":\"$USUARIO\",\"especie_id\":2,\"sexo\":\"H\",\"biografia\":\"Mascota de prueba.\"}"
+comprobar "POST /api/mascotas" 201 "$CODIGO"
+MASCOTA=$(campo mascota.id)
+comprobar "la ficha trae el handle" "@$USUARIO" "$(campo mascota.handle)"
+comprobar "la ficha trae la biografía" "Mascota de prueba." "$(campo mascota.bio)"
+comprobar "la ficha trae la especie" "Gato" "$(campo mascota.especie)"
+
+pide POST /api/mascotas "{\"nombre\":\"Otra\",\"nombre_usuario\":\"$USUARIO\",\"especie_id\":2}"
+comprobar "mascota con el nombre de usuario repetido" 400 "$CODIGO"
+
+pide POST /api/mascotas "{\"nombre\":\"Sin especie\",\"nombre_usuario\":\"${USUARIO}b\",\"especie_id\":999}"
+comprobar "mascota con especie inexistente" 400 "$CODIGO"
+
+pide GET /api/mascotas
+comprobar "GET /api/mascotas" 200 "$CODIGO"
+comprobar "la cuenta ve sus mascotas" "1" "$(campo lista:mascotas)"
+
+pide POST "/api/mascotas/$MASCOTA/seleccionar"
+comprobar "POST /api/mascotas/{id}/seleccionar" 200 "$CODIGO"
+comprobar "la mascota activa queda fijada" "$MASCOTA" "$(campo mascota_activa.id)"
+
+pide POST "/api/mascotas/99999999/seleccionar"
+comprobar "seleccionar una mascota inexistente" 404 "$CODIGO"
+
+echo "### 3. feed y publicaciones"
+pide GET /api/feed
+comprobar "GET /api/feed" 200 "$CODIGO"
+comprobar "el feed arranca vacío" "0" "$(campo lista:publicaciones)"
+
+pide POST /api/feed "{\"texto\":\"Primera publicación de humo #humo\"}"
+comprobar "POST /api/feed sólo texto" 201 "$CODIGO"
+PUBLICACION=$(campo publicacion.id)
+comprobar "la tarjeta trae la mascota" "@$USUARIO" "$(campo publicacion.mascota.handle)"
+comprobar "la tarjeta trae el tiempo" "ahora" "$(campo publicacion.tiempo)"
+comprobar "la publicación nueva no está editada" "False" "$(campo publicacion.editada)"
+
+pide POST /api/feed "{\"media\":[{\"tipo\":\"IMAGEN\",\"url\":\"$API/api/adjuntos/archivo/humo.jpg\"}]}"
+comprobar "POST /api/feed sólo medios" 201 "$CODIGO"
+SOLO_MEDIOS=$(campo publicacion.id)
+comprobar "la publicación sin texto devuelve nulo" "" "$(campo publicacion.texto)"
+comprobar "los medios vuelven anclados" "1" "$(campo lista:publicacion.media)"
+
+pide POST /api/feed "{}"
+comprobar "publicación vacía" 422 "$CODIGO"
+
+pide POST /api/feed "{\"texto\":\"x\",\"media\":[{\"tipo\":\"VIDEO\",\"url\":\"$API/api/adjuntos/archivo/humo.mp4\"}]}"
+comprobar "vídeo sin duración" 422 "$CODIGO"
+
+pide GET "/api/feed/$PUBLICACION"
+comprobar "GET /api/feed/{id}" 200 "$CODIGO"
+comprobar "el detalle arranca sin comentarios" "0" "$(campo lista:comentarios)"
+comprobar "una publicación de texto no lleva medios" "" "$(campo publicacion.media)"
+
+pide GET /api/feed/99999999
+comprobar "detalle inexistente" 404 "$CODIGO"
+
+pide GET "/api/feed?cursor=basura"
+comprobar "cursor inválido" 400 "$CODIGO"
+
+pide GET "/api/feed?limite=0"
+comprobar "límite fuera de rango" 422 "$CODIGO"
+
+pide POST "/api/feed/$PUBLICACION/comentarios" '{"texto":"Un comentario"}'
+comprobar "POST /api/feed/{id}/comentarios" 201 "$CODIGO"
+COMENTARIO=$(campo comentario.id)
+comprobar "el contador de comentarios" "1" "$(campo comentarios)"
+
+pide POST "/api/feed/$PUBLICACION/comentarios" "{\"texto\":\"Una respuesta\",\"comentario_padre_id\":$COMENTARIO}"
+comprobar "respuesta a un comentario" 201 "$CODIGO"
+comprobar "la respuesta apunta a su padre" "$COMENTARIO" "$(campo comentario.comentario_padre_id)"
+
+pide POST "/api/feed/$PUBLICACION/comentarios" '{"texto":"   "}'
+comprobar "comentario vacío" 422 "$CODIGO"
+
+pide POST "/api/feed/$PUBLICACION/comentarios" '{"texto":"x","comentario_padre_id":99999999}'
+comprobar "padre inexistente" 404 "$CODIGO"
+
+pide POST "/api/feed/$PUBLICACION/me-gusta"
+comprobar "me gusta" "True" "$(campo meGusta)"
+comprobar "el contador sube" "1" "$(campo likes)"
+
+pide POST "/api/feed/$PUBLICACION/me-gusta"
+comprobar "el segundo me gusta lo quita" "False" "$(campo meGusta)"
+comprobar "el contador baja" "0" "$(campo likes)"
+
+pide PATCH "/api/feed/$PUBLICACION" '{"texto":"Editada #otra"}'
+comprobar "PATCH /api/feed/{id}" 200 "$CODIGO"
+comprobar "el texto queda editado" "Editada #otra" "$(campo publicacion.texto)"
+comprobar "la publicación queda marcada como editada" "True" "$(campo publicacion.editada)"
+
+pide POST "/api/feed/$PUBLICACION/republicar" '{}'
+comprobar "POST /api/feed/{id}/republicar" 201 "$CODIGO"
+comprobar "la republicación cita el original" "$PUBLICACION" "$(campo origen.id)"
+REPUBLICACION=$(campo publicacion.id)
+
+echo "### 4. atajos del feed"
+pide GET /api/sugerencias
+comprobar "GET /api/sugerencias" 200 "$CODIGO"
+
+pide GET /api/tendencias
+comprobar "GET /api/tendencias" 200 "$CODIGO"
+comprobar "las etiquetas salen de las publicaciones" "#otra" "$(campo tendencias.0.tag)"
+comprobar "la etiqueta cuenta su uso" "1" "$(campo tendencias.0.total)"
+
+echo "### 5. adjuntos y OODB"
+pide GET /api/adjuntos/salud
+comprobar "GET /api/adjuntos/salud" 200 "$CODIGO"
+
+pide GET "/api/adjuntos/PUBLICACION/$SOLO_MEDIOS"
+comprobar "la publicación con medios quedó anclada" "PUBLICACION:$SOLO_MEDIOS" "$(campo ancla)"
+comprobar "el ancla trae su adjunto" "1" "$(campo lista:adjuntos)"
+
+pide GET "/api/adjuntos/PUBLICACION/$PUBLICACION"
+comprobar "la publicación de texto no tiene ancla" 404 "$CODIGO"
+
+echo "### 6. borrado"
+pide DELETE "/api/feed/$PUBLICACION"
+comprobar "DELETE /api/feed/{id}" 200 "$CODIGO"
+
+pide GET "/api/feed/$PUBLICACION"
+comprobar "la publicación borrada ya no se lee" 404 "$CODIGO"
+
+pide PATCH "/api/feed/$PUBLICACION" '{"texto":"tarde"}'
+comprobar "editar una publicación borrada" 404 "$CODIGO"
+
+pide DELETE "/api/feed/$PUBLICACION"
+comprobar "borrar dos veces la misma publicación" 404 "$CODIGO"
+
+pide DELETE "/api/feed/$REPUBLICACION"
+comprobar "la republicación se borra aparte" 200 "$CODIGO"
+
+TOKEN=""
+pide GET /api/feed
+comprobar "feed sin token" 401 "$CODIGO"
+pide GET /api/tendencias
+comprobar "tendencias sin token" 401 "$CODIGO"
+
+echo
+if [ "$fallos" -eq 0 ]; then
+    echo "$pruebas comprobaciones, todas correctas."
+    exit 0
+fi
+
+echo "$pruebas comprobaciones, $fallos con fallo."
+exit 1
