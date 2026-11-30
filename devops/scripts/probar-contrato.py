@@ -15,7 +15,8 @@ esperada, campo por campo, en vez de comprobar sólo el código HTTP:
 Necesita una cuenta con mascota activa (`CONTRATO_EMAIL` y `CONTRATO_CLAVE`) y,
 para las rutas del panel, una cuenta con rol (`CONTRATO_ADMIN_EMAIL` y
 `CONTRATO_ADMIN_CLAVE`). Sin las credenciales de administración esas rutas se
-omiten y el guion lo dice.
+omiten y el guion lo dice, igual que las que necesitan datos que la base no
+tenga (una historia viva, por ejemplo).
 
 Las claves se comparan por presencia y por tipo, nunca por valor: la base de
 una instalación no tiene por qué parecerse a la de otra.
@@ -84,12 +85,12 @@ def _entrar(email: str, clave: str) -> str:
     return datos["token_acceso"]
 
 
-def _activar_mascota(token: str) -> None:
+def _activar_mascota(token: str) -> str:
     codigo, datos = _pedir("/api/mascotas", token)
     mascotas = (datos or {}).get("mascotas") or []
 
     if codigo != 200 or not mascotas:
-        return
+        return ""
 
     peticion = urllib.request.Request(
         f"{API}/api/mascotas/{mascotas[0]['id']}/seleccionar",
@@ -102,6 +103,8 @@ def _activar_mascota(token: str) -> None:
         urllib.request.urlopen(peticion, timeout=20).read()
     except urllib.error.HTTPError:
         pass
+
+    return mascotas[0]["usuario"]
 
 
 def _tipo_real(valor) -> str:
@@ -157,7 +160,14 @@ def _comparar(esperado, real, ruta: str, problemas: list[str]) -> None:
         problemas.append(f"{ruta}: se esperaba {esperado} y llega {tipo}")
 
 
-def comprobar(nombre: str, ruta: str, forma, token: str, codigo_esperado: int = 200) -> None:
+def comprobar(
+    nombre: str,
+    ruta: str,
+    forma,
+    token: str,
+    codigo_esperado: int = 200,
+    hay_muestra=None,
+) -> None:
     global pruebas, fallos
 
     pruebas += 1
@@ -167,6 +177,10 @@ def comprobar(nombre: str, ruta: str, forma, token: str, codigo_esperado: int = 
         fallos += 1
         print(f"  FALLA {nombre}: {codigo} en {ruta} (se esperaba {codigo_esperado})")
         print(f"        {str(datos)[:200]}")
+        return
+
+    if hay_muestra is not None and not hay_muestra(datos):
+        omitir(nombre, "la cuenta de prueba no tiene datos de este tipo")
         return
 
     problemas: list[str] = []
@@ -528,7 +542,7 @@ def main() -> int:
         return 2
 
     token = _entrar(email, clave)
-    _activar_mascota(token)
+    handle = _activar_mascota(token)
     admin = _entrar(admin_email, admin_clave) if admin_email and admin_clave else ""
 
     print(f"Contrato de las pantallas contra {API}\n")
@@ -539,6 +553,52 @@ def main() -> int:
             continue
 
         comprobar(nombre, ruta, forma, admin if pide_rol else token)
+
+    # El visor necesita una mascota con historias vivas: se toma la primera del
+    # riel. Si no hay ninguna, la forma de la historia no se puede comprobar.
+    _, riel = _pedir("/api/historias", token)
+    con_historias = [
+        grupo.get("mascota", {}).get("handle", "").lstrip("@")
+        for grupo in (riel or {}).get("historias") or []
+    ]
+
+    if con_historias:
+        handle = con_historias[0]
+        comprobar(
+            "historias: el visor con sus grupos",
+            f"/api/historias/{handle}",
+            {
+                "inicio": NUMERO,
+                "grupos": [
+                    {
+                        "handle": TEXTO,
+                        "nombre": TEXTO,
+                        "avatar": NULO,
+                        "propia": BOOLEANO,
+                        "stories": [
+                            {
+                                "id": ID,
+                                "creadoEn": TEXTO,
+                                "fecha": TEXTO,
+                                "vistas": NUMERO,
+                                "likes": NUMERO,
+                                "meGusta": BOOLEANO,
+                                "propia": BOOLEANO,
+                                "media": {
+                                    "type": TEXTO,
+                                    "url": TEXTO,
+                                    "alt": TEXTO,
+                                },
+                            }
+                        ],
+                    }
+                ],
+            },
+            token,
+            hay_muestra=lambda datos: bool((datos or {}).get("grupos")),
+        )
+    else:
+        omitir("historias: el visor con sus grupos", "no hay historias vivas en la base")
 
     print()
 
