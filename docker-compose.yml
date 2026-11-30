@@ -15,7 +15,7 @@ services:
     hostname: nodo-spider
     restart: unless-stopped
     environment:
-      MARIADB_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:-rootpass}
+      MARIADB_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:?falta DB_ROOT_PASSWORD en .env}
     volumes:
       - spider_data:/var/lib/mysql
       - auditoria_spider:/var/log/mysql
@@ -42,7 +42,7 @@ services:
     hostname: nodo-dn-a
     restart: unless-stopped
     environment:
-      MARIADB_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:-rootpass}
+      MARIADB_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:?falta DB_ROOT_PASSWORD en .env}
     volumes:
       - dn_a_data:/var/lib/mysql
       - auditoria_dn_a:/var/log/mysql
@@ -63,7 +63,7 @@ services:
     hostname: nodo-dn-b
     restart: unless-stopped
     environment:
-      MARIADB_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:-rootpass}
+      MARIADB_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:?falta DB_ROOT_PASSWORD en .env}
     volumes:
       - dn_b_data:/var/lib/mysql
       - ./database/conf/dn_b.cnf:/etc/mysql/conf.d/zz-nodo.cnf:ro
@@ -80,7 +80,7 @@ services:
     hostname: nodo-rep-a
     restart: unless-stopped
     environment:
-      MARIADB_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:-rootpass}
+      MARIADB_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:?falta DB_ROOT_PASSWORD en .env}
     volumes:
       - rep_a_data:/var/lib/mysql
       - ./database/conf/rep_a.cnf:/etc/mysql/conf.d/zz-nodo.cnf:ro
@@ -97,7 +97,7 @@ services:
     hostname: nodo-rep-b
     restart: unless-stopped
     environment:
-      MARIADB_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:-rootpass}
+      MARIADB_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:?falta DB_ROOT_PASSWORD en .env}
     volumes:
       - rep_b_data:/var/lib/mysql
       - ./database/conf/rep_b.cnf:/etc/mysql/conf.d/zz-nodo.cnf:ro
@@ -126,7 +126,7 @@ services:
       DB_NAME: ${DB_NAME:-pawspace}
       DB_USER: ${DB_USER:-pawuser}
       DB_PASSWORD: ${DB_PASSWORD:-pawpass}
-      DB_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:-rootpass}
+      DB_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:?falta DB_ROOT_PASSWORD en .env}
       # Logs de acciones y sesiones. Sin MONGO_URL el cliente queda deshabilitado
       # y el login no deja rastro en MongoDB. La instancia exige autenticación
       # (database/mongo/initdb/00-usuario-aplicacion.js), así que la cadena lleva
@@ -162,7 +162,8 @@ services:
       # REDIS_URL el backend sigue funcionando, sólo que sin caché ni SSE.
       REDIS_URL: redis://:${REDIS_PASSWORD:-redispass}@redis:6379/0
     ports:
-      - "8000:8000"
+      # Sólo en loopback: la única entrada pública es el túnel de Cloudflare.
+      - "127.0.0.1:8000:8000"
     depends_on:
       spider:
         condition: service_healthy
@@ -247,7 +248,8 @@ services:
     container_name: pawspace-frontend
     restart: unless-stopped
     ports:
-      - "3000:80"
+      # Sólo en loopback: nginx se alcanza por el túnel, no desde la red del host.
+      - "127.0.0.1:3000:80"
     depends_on:
       - backend
     networks:
@@ -309,7 +311,7 @@ services:
     restart: unless-stopped
     profiles: ["observabilidad"]
     environment:
-      MYSQLD_EXPORTER_PASSWORD: ${DB_OPERADOR_PASSWORD:-operadorpass}
+      MYSQLD_EXPORTER_PASSWORD: ${DB_OPERADOR_PASSWORD:?falta DB_OPERADOR_PASSWORD}
     command:
       - --mysqld.address=dn_a:3306
       - --mysqld.username=operador
@@ -373,7 +375,7 @@ services:
     restart: unless-stopped
     profiles: ["observabilidad"]
     command:
-      - --mongodb.uri=mongodb://${MONGO_ROOT_USER:-root}:${MONGO_ROOT_PASSWORD:-rootpass}@mongo:27017/?authSource=admin
+      - --mongodb.uri=mongodb://${MONGO_ROOT_USER:-root}:${MONGO_ROOT_PASSWORD:?falta MONGO_ROOT_PASSWORD}@mongo:27017/?authSource=admin
       - --collect-all
     networks:
       - pawspace-net
@@ -409,7 +411,7 @@ services:
     restart: unless-stopped
     profiles: ["observabilidad"]
     environment:
-      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_PASSWORD:-admin}
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_PASSWORD:?falta GRAFANA_PASSWORD}
       GF_USERS_ALLOW_SIGN_UP: "false"
       # Lectura anónima para poder capturar el tablero desde un navegador sin
       # sesión. No permite editar nada.
@@ -567,7 +569,7 @@ services:
     command: ["mongod", "--auth"]
     environment:
       MONGO_INITDB_ROOT_USERNAME: ${MONGO_ROOT_USER:-root}
-      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_ROOT_PASSWORD:-rootpass}
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_ROOT_PASSWORD:?falta MONGO_ROOT_PASSWORD}
       MONGO_INITDB_DATABASE: ${MONGO_BD:-pawspace_logs}
       # Cuenta de la aplicacion: solo escribe en la base del registro.
       MONGO_APP_USER: ${MONGO_APP_USER:-pawlogs}

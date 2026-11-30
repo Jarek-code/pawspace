@@ -160,6 +160,80 @@ def _comparar(esperado, real, ruta: str, problemas: list[str]) -> None:
         problemas.append(f"{ruta}: se esperaba {esperado} y llega {tipo}")
 
 
+def _enviar(ruta: str, token: str, cuerpo: dict) -> tuple[int, object]:
+    datos = json.dumps(cuerpo).encode("utf-8")
+    peticion = urllib.request.Request(f"{API}{ruta}", data=datos, method="POST")
+    peticion.add_header("Content-Type", "application/json")
+    peticion.add_header("Accept", "application/json")
+
+    if token:
+        peticion.add_header("Authorization", f"Bearer {token}")
+
+    try:
+        with urllib.request.urlopen(peticion, timeout=20) as respuesta:
+            return respuesta.status, json.loads(respuesta.read() or b"null")
+    except urllib.error.HTTPError as error:
+        cuerpo_error = error.read()
+
+        try:
+            return error.code, json.loads(cuerpo_error or b"null")
+        except json.JSONDecodeError:
+            return error.code, None
+
+
+def comprobar_guardado(token: str) -> None:
+    """Guardar una publicación tiene que sobrevivir a la recarga.
+
+    La tarjeta pintaba el botón sin memoria: cambiaba de estado y volvía a
+    apagado al recargar. Se comprueba el ciclo completo (guardar, leer, quitar)
+    y se deja la publicación como estaba.
+    """
+
+    global pruebas, fallos
+
+    codigo, datos = _pedir("/api/feed", token)
+    publicaciones = (datos or {}).get("publicaciones") or []
+
+    if codigo != 200 or not publicaciones:
+        omitir("guardado: la publicación se queda guardada", "la cuenta no tiene publicaciones")
+        return
+
+    publicacion = publicaciones[0]
+    ruta = f"/api/feed/{publicacion['id']}/guardar"
+
+    pruebas += 1
+    codigo, alta = _enviar(ruta, token, {})
+
+    if codigo != 200 or not isinstance(alta, dict) or "guardado" not in alta:
+        fallos += 1
+        print(f"  FALLA guardado: la alta respondió {codigo} en {ruta}")
+        return
+
+    esperado = not publicacion.get("guardado")
+
+    if bool(alta.get("guardado")) != esperado:
+        fallos += 1
+        print("  FALLA guardado: el estado devuelto no es el contrario del que tenía")
+        return
+
+    pruebas += 1
+    _, despues = _pedir("/api/feed", token)
+    fila = next(
+        (p for p in (despues or {}).get("publicaciones") or [] if p.get("id") == publicacion["id"]),
+        None,
+    )
+
+    if fila is None or bool(fila.get("guardado")) != esperado:
+        fallos += 1
+        print("  FALLA guardado: el feed no refleja lo que se guardó")
+        return
+
+    print("  ok    guardado: la publicación se queda guardada")
+
+    # Se deja como estaba.
+    _enviar(ruta, token, {})
+
+
 def comprobar(
     nombre: str,
     ruta: str,
@@ -696,6 +770,8 @@ def main() -> int:
     admin = _entrar(admin_email, admin_clave) if admin_email and admin_clave else ""
 
     print(f"Contrato de las pantallas contra {API}\n")
+
+    comprobar_guardado(token)
 
     for ruta, nombre, forma, pide_rol in RUTAS:
         if pide_rol and not admin:
