@@ -22,7 +22,7 @@ from sqlalchemy.orm import Session
 
 from src.config.config import settings
 from src.models.USUARIO import Usuario
-from src.services import correo
+from src.services import correo as emisor
 
 HORAS_DE_VIDA = 24
 MINUTOS_ENTRE_ENVIOS = 2
@@ -120,7 +120,7 @@ def solicitar(db: Session, correo: str) -> dict:
         token = _emitir(db, cuenta)
         enlace = f"{settings.PUBLIC_URL.rstrip('/')}/verificar-correo/exito?token={token}"
 
-        if not correo.verificacion(cuenta.email, cuenta.nombre or "", enlace, HORAS_DE_VIDA):
+        if not emisor.verificacion(cuenta.email, cuenta.nombre or "", enlace, HORAS_DE_VIDA):
             # Sin servidor de correo, o si falló: el enlace queda en el registro
             # del servicio para poder cerrar el flujo a mano.
             print(f"[verificacion] enlace para {cuenta.email}: {enlace}", flush=True)
@@ -171,7 +171,7 @@ def cambiar_correo(db: Session, correo_actual: str, correo_nuevo: str) -> dict:
     token = _emitir(db, cuenta, nuevo)
     enlace = f"{settings.PUBLIC_URL.rstrip('/')}/verificar-correo/exito?token={token}"
 
-    if not correo.verificacion(nuevo, cuenta.nombre or "", enlace, HORAS_DE_VIDA):
+    if not emisor.verificacion(nuevo, cuenta.nombre or "", enlace, HORAS_DE_VIDA):
         print(f"[verificacion] enlace para {nuevo}: {enlace}", flush=True)
 
     return {"mensaje": "Correo actualizado. Te enviamos el enlace al nuevo.", "email": nuevo}
