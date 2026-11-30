@@ -2,7 +2,7 @@ import { createAvatar } from '@/components/primitives/avatar.js';
 import { createButton } from '@/components/primitives/button.js';
 import { createIcon } from '@/components/primitives/icon.js';
 import { h } from '@/lib/dom.js';
-import { formatAge, formatCount } from '@/lib/format.js';
+import { formatAge, formatCount, formatCountNoun } from '@/lib/format.js';
 import { normalizeTutors, tutorSummary } from '@/lib/tutors.js';
 import { createFollowButton } from './follow-button.js';
 
@@ -148,8 +148,15 @@ export function createProfileHeader({
     h(
       'ul',
       { class: 'ps-profile__stats' },
-      stat('Publicaciones', formatCount(profile.stats?.publicaciones)),
-      stat('Seguidores', formatCount(profile.stats?.seguidores)),
+      // El rótulo concuerda con la cifra: «1 seguidor», «2 seguidores».
+      stat(
+        formatCountNoun(profile.stats?.publicaciones, 'Publicación', 'Publicaciones'),
+        formatCount(profile.stats?.publicaciones),
+      ),
+      stat(
+        formatCountNoun(profile.stats?.seguidores, 'Seguidor', 'Seguidores'),
+        formatCount(profile.stats?.seguidores),
+      ),
       stat('Siguiendo', formatCount(profile.stats?.siguiendo)),
     ),
   );

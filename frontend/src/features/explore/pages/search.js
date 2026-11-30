@@ -9,6 +9,7 @@ import { showToast } from '@/components/primitives/toast.js';
 import { createPetCard } from '@/components/explore/pet-card.js';
 import { createSearchFilters } from '@/components/explore/search-filters.js';
 import { createPostCard } from '@/components/feed/post-card.js';
+import { formatCountNoun } from '@/lib/format.js';
 import { h } from '@/lib/dom.js';
 import { currentSession, logout } from '@/services/auth.js';
 import { getCurrentPet, listPets } from '@/services/pets.js';
@@ -393,7 +394,10 @@ function tagGrid(tags, router, q) {
         },
         h('span', { class: 'ps-tag-card__hash', 'aria-hidden': 'true' }, '#'),
         h('span', { class: 'ps-tag-card__label', text: tag.tag }),
-        h('span', { class: 'ps-tag-card__count', text: `${tag.count} publicaciones` }),
+        h('span', {
+          class: 'ps-tag-card__count',
+          text: formatCountNoun(tag.count, 'publicación', 'publicaciones'),
+        }),
       ),
     ),
     q ? null : null,

@@ -11,6 +11,7 @@ import {
   createNotificationSummary,
   createPetSuggestions,
 } from '@/components/messaging/messaging-rail.js';
+import { formatCountNoun } from '@/lib/format.js';
 import { h } from '@/lib/dom.js';
 import { currentSession, logout } from '@/services/auth.js';
 import { getCurrentPet, listPets } from '@/services/pets.js';
@@ -92,7 +93,7 @@ export function createPage({ router } = {}) {
       }
 
       if (total > 0) {
-        return `${total} ${total === 1 ? 'aviso' : 'avisos'} · ${semana} esta semana`;
+        return `${formatCountNoun(total, 'aviso', 'avisos')} · ${semana} esta semana`;
       }
 
       return 'Sin avisos nuevos';

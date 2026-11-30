@@ -4,6 +4,7 @@ import { createRail } from '@/components/feed/rail.js';
 import { createButton } from '@/components/primitives/button.js';
 import { createEmptyState } from '@/components/primitives/empty-state.js';
 import { createSkeleton } from '@/components/primitives/skeleton.js';
+import { formatCountNoun } from '@/lib/format.js';
 import { h } from '@/lib/dom.js';
 import { currentSession, logout } from '@/services/auth.js';
 import { loadFeed, loadSaved, toggleLike } from '@/services/feed.js';
@@ -78,7 +79,7 @@ export function createPage({ router } = {}) {
         { class: 'ps-feed' },
         h('p', {
           class: 'ps-saved__count',
-          text: publicaciones.length === 1 ? '1 publicación' : `${publicaciones.length} publicaciones`,
+          text: formatCountNoun(publicaciones.length, 'publicación', 'publicaciones'),
         }),
         ...publicaciones.map(
           (post) =>

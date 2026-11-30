@@ -1,7 +1,7 @@
 import { createAvatar } from '@/components/primitives/avatar.js';
 import { createButton } from '@/components/primitives/button.js';
 import { h } from '@/lib/dom.js';
-import { formatAge, formatCount } from '@/lib/format.js';
+import { formatAge, formatCount, formatCountNoun } from '@/lib/format.js';
 import { shortPersonName } from '@/lib/people.js';
 import { normalizeTutors, tutorSummary } from '@/lib/tutors.js';
 import { MAX_TUTORS } from '@/services/tutors.js';
@@ -218,7 +218,7 @@ function infoCard(profile) {
     ),
     h('p', {
       class: 'ps-info-list__footnote',
-      text: `${formatCount(profile.stats?.seguidores)} seguidores · ${formatCount(profile.stats?.publicaciones)} publicaciones`,
+      text: `${formatCountNoun(profile.stats?.seguidores, 'seguidor', 'seguidores')} · ${formatCountNoun(profile.stats?.publicaciones, 'publicación', 'publicaciones')}`,
     }),
   );
 }

@@ -2,7 +2,7 @@ import { createAvatar } from '@/components/primitives/avatar.js';
 import { createIcon } from '@/components/primitives/icon.js';
 import { createFollowButton } from '@/components/profile/follow-button.js';
 import { h } from '@/lib/dom.js';
-import { formatCount, speciesIcon } from '@/lib/format.js';
+import { formatCountNoun, speciesIcon } from '@/lib/format.js';
 
 /**
  * CMP-73 — PetResultCard de exploración y búsqueda.
@@ -52,7 +52,7 @@ export function createPetCard({ pet, onOpen = null, onFollow = null, onFollowErr
       }),
       h('p', {
         class: 'ps-pet-card__followers',
-        text: `${formatCount(pet.seguidores)} seguidores`,
+        text: formatCountNoun(pet.seguidores, 'seguidor', 'seguidores'),
       }),
       pet.bio ? h('p', { class: 'ps-pet-card__bio', text: pet.bio }) : null,
     ),

@@ -19,6 +19,21 @@ export function formatCount(value) {
   return NUMBER.format(number);
 }
 
+/**
+ * Concuerda el número con su sustantivo: «1 seguidor», «2 seguidores».
+ *
+ * El plural español se forma con «-s» sobre el singular (seguidor → seguidores)
+ * y con «-es» tras consonante final distinta de «s» (mes → meses). El número
+ * sale ya formateado, así que 1.200 sigue siendo plural.
+ */
+export function formatCountNoun(value, singular, plural = '') {
+  const number = Number(value || 0);
+  const texto = formatCount(number);
+  const forma = Math.abs(number) === 1 ? singular : plural || `${singular}s`;
+
+  return `${texto} ${forma}`;
+}
+
 export function formatAge(fechaNacimiento) {
   if (!fechaNacimiento) {
     return 'Edad no indicada';
