@@ -20,6 +20,22 @@ def seguir_mascota( mascota_id:int, db: Session = Depends(get_db), contexto: dic
     )
 
 
+@router.delete(
+    "/{mascota_id}/dejar-de-seguir",
+    status_code=status.HTTP_200_OK,
+)
+def dejar_de_seguir(
+    mascota_id: int,
+    db: Session = Depends(get_db),
+    contexto: dict = Depends(dame_mascota_ahorita),
+):
+    """Quita el seguimiento; el frontend lo usa como interruptor."""
+
+    return Seguimiento_Controlador.dejar_de_seguir(
+        mascota_id=mascota_id, contexto=contexto, db=db
+    )
+
+
 @router.patch(
     "/seguimientos/solicitudes/{seguidor_id}/aceptar", 
     response_model=seguimiento_respuesta,status_code=status.HTTP_200_OK)

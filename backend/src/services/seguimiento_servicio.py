@@ -107,6 +107,36 @@ class Seguimiento_Servicio:
         return nuevo_seguimiento
 
     @staticmethod
+    def dejar_de_seguir_db(db: Session, seguido_id: int, contexto: dict) -> Seguimiento:
+        """Quita el seguimiento, sea aceptado o una solicitud pendiente."""
+
+        seguidor_id = contexto["mascota_id"]
+
+        if seguidor_id == seguido_id:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="No puedes dejar de seguirte a ti mismo.")
+
+        relacion = (
+            db.query(Seguimiento)
+            .filter(
+                Seguimiento.seguidor_id == seguidor_id,
+                Seguimiento.seguido_id == seguido_id,
+            )
+            .first()
+        )
+
+        if not relacion:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="No sigues a esta mascota.")
+
+        db.delete(relacion)
+        db.flush()
+
+        return relacion
+
+    @staticmethod
     def aceptar_solicitud_db( db: Session, seguidor_id: int, contexto: dict,) -> Seguimiento:
         seguido_id  = contexto["mascota_id"]
         usuario_id  = contexto["usuario_id"]

@@ -56,6 +56,33 @@ class Seguimiento_Controlador:
             )
 
     @staticmethod
+    def dejar_de_seguir(mascota_id: int, contexto: dict, db: Session) -> dict:
+
+        try:
+            Seguimiento_Servicio.dejar_de_seguir_db(
+                db=db, seguido_id=mascota_id, contexto=contexto
+            )
+
+            db.commit()
+
+            return {
+                "seguidor_id": contexto["mascota_id"],
+                "seguido_id": mascota_id,
+                "siguiendo": False,
+                "mensaje": "Has dejado de seguir a esta mascota.",
+            }
+
+        except HTTPException:
+            db.rollback()
+            raise
+        except Exception as e:
+            db.rollback()
+            raise HTTPException(
+                status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+                detail=f"Error interno al dejar de seguir: {str(e)}",
+            )
+
+    @staticmethod
     def aceptar_solicitud( seguidor_id: int, contexto: dict, db: Session) -> dict:
         try:
             seguimiento = Seguimiento_Servicio.aceptar_solicitud_db(
