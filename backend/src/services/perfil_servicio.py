@@ -124,6 +124,64 @@ def _stats(db: Session, mascota_id: int) -> dict:
     }
 
 
+def lista_de_seguimiento(db: Session, mascota, sentido: str) -> dict:
+    """Quiénes siguen a la mascota o a quiénes sigue, con su ficha de tarjeta.
+
+    Es lo que abren los números del perfil: al tocar «Seguidores» se ve la lista
+    y al tocar «Siguiendo», la otra.
+    """
+
+    sigue_a = str(sentido or "").strip().lower() in {"siguiendo", "following"}
+
+    if sigue_a:
+        consulta = (
+            db.query(Mascota)
+            .join(Seguimiento, Seguimiento.seguido_id == Mascota.id)
+            .filter(
+                Seguimiento.seguidor_id == mascota.id,
+                Seguimiento.estado == "ACEPTADO",
+                Mascota.eliminada_en.is_(None),
+            )
+        )
+    else:
+        consulta = (
+            db.query(Mascota)
+            .join(Seguimiento, Seguimiento.seguidor_id == Mascota.id)
+            .filter(
+                Seguimiento.seguido_id == mascota.id,
+                Seguimiento.estado == "ACEPTADO",
+                Mascota.eliminada_en.is_(None),
+            )
+        )
+
+    filas = (
+        consulta.outerjoin(
+            MascotaPerfil, MascotaPerfil.mascota_id == Mascota.id
+        )
+        .add_columns(MascotaPerfil)
+        .order_by(Mascota.nombre.asc())
+        .limit(200)
+        .all()
+    )
+
+    return {
+        "handle": f"@{mascota.nombre_usuario}",
+        "sentido": "siguiendo" if sigue_a else "seguidores",
+        "mascotas": [
+            {
+                "id": fila[0].id,
+                "nombre": fila[0].nombre,
+                "handle": f"@{fila[0].nombre_usuario}",
+                "avatar": fila[1].foto_perfil_url if fila[1] else None,
+                "portada": fila[1].foto_portada_url if fila[1] else None,
+                "bio": fila[1].biografia if fila[1] else None,
+                "siguiendo": sigue_a,
+            }
+            for fila in filas
+        ],
+    }
+
+
 def _relacion(db: Session, mascota_id: int, viewer: Optional[int]) -> dict:
     if viewer is None:
         return {"siguiendo": False, "pendiente": False, "bloqueado": False}

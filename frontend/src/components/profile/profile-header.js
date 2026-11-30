@@ -12,6 +12,7 @@ import { createFollowButton } from './follow-button.js';
  * cuando existe; si no, muestra el bloque neutro.
  */
 export function createProfileHeader({
+  onOpenPeople = null,
   profile,
   variant = 'own',
   readOnly = false,
@@ -159,20 +160,43 @@ export function createProfileHeader({
         formatCountNoun(profile.stats?.publicaciones, 'Publicación', 'Publicaciones'),
         formatCount(profile.stats?.publicaciones),
       ),
+      // Seguidores y Siguiendo abren sus listas; publicaciones baja a la rejilla.
       stat(
         formatCountNoun(profile.stats?.seguidores, 'Seguidor', 'Seguidores'),
         formatCount(profile.stats?.seguidores),
+        { onClick: () => onOpenPeople?.('seguidores', profile), etiqueta: 'Ver seguidores' },
       ),
-      stat('Siguiendo', formatCount(profile.stats?.siguiendo)),
+      stat('Siguiendo', formatCount(profile.stats?.siguiendo), {
+        onClick: () => onOpenPeople?.('siguiendo', profile),
+        etiqueta: 'Ver a quiénes sigue',
+      }),
     ),
   );
 }
 
-function stat(label, value) {
+function stat(label, value, { onClick = null, etiqueta = '' } = {}) {
+  if (!onClick) {
+    return h(
+      'li',
+      { class: 'ps-profile__stat' },
+      h('span', { class: 'ps-profile__stat-value', text: value }),
+      h('span', { class: 'ps-profile__stat-label', text: label }),
+    );
+  }
+
   return h(
     'li',
     { class: 'ps-profile__stat' },
-    h('span', { class: 'ps-profile__stat-value', text: value }),
-    h('span', { class: 'ps-profile__stat-label', text: label }),
+    h(
+      'button',
+      {
+        class: 'ps-profile__stat-button',
+        type: 'button',
+        attrs: { 'aria-label': `${etiqueta || label}: ${value}` },
+        onClick,
+      },
+      h('span', { class: 'ps-profile__stat-value', text: value }),
+      h('span', { class: 'ps-profile__stat-label', text: label }),
+    ),
   );
 }

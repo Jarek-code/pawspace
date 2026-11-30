@@ -19,6 +19,18 @@ export async function updateOwnProfile(data) {
   return patch('/perfiles/mios', data);
 }
 
+/** Quiénes siguen a una mascota. */
+export async function loadFollowers(handle) {
+  const clean = String(handle || '').replace(/^@/, '');
+  return get(`/perfiles/${encodeURIComponent(clean)}/seguidores`);
+}
+
+/** A quiénes sigue una mascota. */
+export async function loadFollowing(handle) {
+  const clean = String(handle || '').replace(/^@/, '');
+  return get(`/perfiles/${encodeURIComponent(clean)}/siguiendo`);
+}
+
 export async function toggleFollow(handle) {
   const clean = String(handle || '').replace(/^@/, '');
   return post(`/perfiles/${encodeURIComponent(clean)}/seguir`);

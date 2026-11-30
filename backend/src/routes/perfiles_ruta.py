@@ -7,7 +7,7 @@ privados y notificaciones) y el reporte escribe en `REPORTE`.
 
 from typing import Optional
 
-from fastapi import APIRouter, Depends, status
+from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 
 from src.config.database import get_db
@@ -88,6 +88,38 @@ async def ver_perfil(
     await feed_servicio.con_medios(oodb, datos["publicaciones"])
 
     return datos
+
+
+@router.get("/{handle}/seguidores")
+def ver_seguidores(
+    handle: str,
+    db: Session = Depends(get_db),
+    contexto: Optional[dict] = Depends(pasen_contexto_opcional),
+) -> dict:
+    """Quién sigue a esa mascota."""
+
+    if not contexto:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Token invalido o expirado")
+
+    mascota = perfil_servicio.por_handle(db, _limpia(handle))
+
+    return perfil_servicio.lista_de_seguimiento(db, mascota, "seguidores")
+
+
+@router.get("/{handle}/siguiendo")
+def ver_siguiendo(
+    handle: str,
+    db: Session = Depends(get_db),
+    contexto: Optional[dict] = Depends(pasen_contexto_opcional),
+) -> dict:
+    """A quiénes sigue esa mascota."""
+
+    if not contexto:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Token invalido o expirado")
+
+    mascota = perfil_servicio.por_handle(db, _limpia(handle))
+
+    return perfil_servicio.lista_de_seguimiento(db, mascota, "siguiendo")
 
 
 @router.post("/{handle}/seguir")

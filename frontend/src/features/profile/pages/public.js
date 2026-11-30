@@ -5,6 +5,7 @@ import { createIcon } from '@/components/primitives/icon.js';
 import { createModal } from '@/components/primitives/modal.js';
 import { showToast } from '@/components/primitives/toast.js';
 import { createPostGrid } from '@/components/profile/post-grid.js';
+import { abrirListaDePersonas } from '@/components/profile/people-dialog.js';
 import { createProfileHeader } from '@/components/profile/profile-header.js';
 import { createProfileRail } from '@/components/profile/profile-rail.js';
 import { createProfileTabs } from '@/components/profile/profile-tabs.js';
@@ -79,6 +80,8 @@ export function createPage({ router, params } = {}) {
     }
 
     const header = createProfileHeader({
+      onOpenPeople: (sentido, perfil) =>
+        abrirListaDePersonas({ sentido, profile: perfil, router }),
       profile,
       variant: 'public',
       onFollow: () => toggleFollow(profile.handle),

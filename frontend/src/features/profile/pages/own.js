@@ -3,6 +3,7 @@ import { createEmptyState } from '@/components/primitives/empty-state.js';
 import { createButton } from '@/components/primitives/button.js';
 import { showToast } from '@/components/primitives/toast.js';
 import { createPostGrid } from '@/components/profile/post-grid.js';
+import { abrirListaDePersonas } from '@/components/profile/people-dialog.js';
 import { createProfileHeader } from '@/components/profile/profile-header.js';
 import { createProfileRail } from '@/components/profile/profile-rail.js';
 import { createProfileTabs } from '@/components/profile/profile-tabs.js';
@@ -75,6 +76,8 @@ export function createPage({ router } = {}) {
 
   function render(profile) {
     const header = createProfileHeader({
+      onOpenPeople: (sentido, perfil) =>
+        abrirListaDePersonas({ sentido, profile: perfil, router }),
       profile,
       variant: 'own',
       readOnly,
