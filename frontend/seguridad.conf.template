@@ -4,8 +4,10 @@
 # La política de contenido deja `unsafe-inline` en los estilos porque la
 # interfaz pinta atributos `style` (tamaños de avatar, barras de progreso) y
 # `blob:` en imágenes y vídeos porque la vista previa de un archivo se muestra
-# antes de subirlo.
-add_header Content-Security-Policy "default-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'" always;
+# antes de subirlo. `${MEDIA_ORIGEN}` es el origen absoluto con el que el backend
+# anuncia las fotos (`PUBLIC_URL`): en producción coincide con el sitio y `self`
+# bastaría, pero en desarrollo la API vive en otro puerto.
+add_header Content-Security-Policy "default-src 'self'; img-src 'self' data: blob: ${MEDIA_ORIGEN}; media-src 'self' blob: ${MEDIA_ORIGEN}; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'" always;
 add_header X-Frame-Options "DENY" always;
 add_header Referrer-Policy "strict-origin-when-cross-origin" always;
 add_header Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=()" always;

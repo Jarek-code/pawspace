@@ -171,27 +171,6 @@ class ClienteOodb:
         return await self._pedir("POST", "/compactar", administracion=True)
 
 
-def ruta_publica(url: Optional[str]) -> Optional[str]:
-    """Deja la URL de un adjunto relativa al sitio.
-
-    Los adjuntos viejos se guardaron con la URL absoluta de `PUBLIC_URL`. Si el
-    navegador abre la aplicación desde otro origen (desarrollo) esa URL apunta a
-    otro sitio, y con la política de contenido activa la imagen ni siquiera
-    carga. Devolviéndola relativa siempre se resuelve contra el origen que sirve
-    la aplicación.
-    """
-
-    if not url:
-        return url
-
-    base = (settings.PUBLIC_URL or "").rstrip("/")
-
-    if base and str(url).startswith(base + "/"):
-        return str(url)[len(base) :]
-
-    return url
-
-
 def _validar(tabla: str, registro_id: int) -> None:
     if tabla.upper() not in TABLAS:
         raise OodbError(f"tabla desconocida «{tabla}»")

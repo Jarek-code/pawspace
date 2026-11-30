@@ -16,10 +16,10 @@ router = APIRouter(prefix="/api/adjuntos", tags=["adjuntos"])
 
 # Ruta pública con la que el frontend pide los archivos al backend.
 #
-# Se devuelve relativa a propósito: el navegador la resuelve contra el mismo
-# origen que sirve la aplicación, así que la foto funciona igual en desarrollo
-# (proxy de Vite o nginx) y en producción, y no hay peticiones entre orígenes que
-# la política de contenido tenga que permitir.
+# La URL que se devuelve es absoluta (`PUBLIC_URL` + esta ruta): la OODB exige
+# `http://` o `https://` al anclar un adjunto, así que no puede guardarse una
+# ruta relativa. El origen que se anuncia aquí es el que la política de
+# contenido del frontend permite para las imágenes.
 RUTA_PUBLICA = "/api/adjuntos/archivo"
 
 # Fotos sueltas (avatar de la persona, foto y portada de la mascota): no cuelgan
@@ -98,7 +98,7 @@ async def subir_suelto(
         raise _traducir(error) from error
 
     return {
-        "url": f"{RUTA_PUBLICA}/{subido['nombre']}",
+        "url": f"{settings.PUBLIC_URL.rstrip('/')}{RUTA_PUBLICA}/{subido['nombre']}",
         "nombre": subido["nombre"],
         "tipo": subido.get("tipo"),
         "bytes": len(contenido),
@@ -131,7 +131,7 @@ async def subir(
     contenido = await archivo.read()
     try:
         subido = await oodb.subir(contenido, archivo.content_type or "")
-        url = f"{RUTA_PUBLICA}/{subido['nombre']}"
+        url = f"{settings.PUBLIC_URL.rstrip('/')}{RUTA_PUBLICA}/{subido['nombre']}"
         if subido.get("tipo") == "VIDEO":
             if duracion is None:
                 raise HTTPException(

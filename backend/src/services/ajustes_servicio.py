@@ -29,7 +29,6 @@ from src.models.SESION import Sesion
 from src.models.SEGUIMIENTO import Bloqueo
 from src.models.USUARIO import Usuario, Usuario_Credenciales, UsuarioPerfil
 from src.services.feed_servicio import hace
-from src.services.oodb import ruta_publica
 from src.services.sesion_servicio import Sesion_Servicio
 
 HANDLE = re.compile(r"^[A-Za-z0-9._]{3,30}$")
@@ -89,7 +88,7 @@ def cuenta(db: Session, usuario: Usuario) -> dict:
             perfil.ubicacion_pais if perfil else None,
         ),
         "bio": perfil.biografia if perfil else None,
-        "avatar": ruta_publica(perfil.foto_perfil_url) if perfil else None,
+        "avatar": perfil.foto_perfil_url if perfil else None,
         "miembroDesde": mes_legible(usuario.creado_en),
         "rol": usuario.rol,
         "esAdmin": usuario.rol in ("ADMIN", "MODERADOR", "SOPORTE", "EDITOR"),

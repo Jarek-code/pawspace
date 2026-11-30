@@ -29,7 +29,6 @@ from src.models.PUBLICACION import Publicacion
 from src.models.SEGUIMIENTO import Bloqueo, Seguimiento
 from src.models.USUARIO import Usuario
 from src.services import feed_servicio
-from src.services.oodb import ruta_publica
 from src.services.mascota_servicio import sexo_a_texto
 from src.services.ajustes_servicio import unir_ubicacion
 
@@ -200,8 +199,8 @@ def ficha(
             mascota.fecha_nacimiento.isoformat() if mascota.fecha_nacimiento else None
         ),
         "bio": perfil.biografia if perfil else None,
-        "avatar": ruta_publica(perfil.foto_perfil_url) if perfil else None,
-        "portada": ruta_publica(perfil.foto_portada_url) if perfil else None,
+        "avatar": perfil.foto_perfil_url if perfil else None,
+        "portada": perfil.foto_portada_url if perfil else None,
         "sitioWeb": perfil.sitio_web if perfil else None,
         "ubicacion": ubicacion,
         "privacidad": "privado" if mascota.es_privada else "publico",

@@ -613,9 +613,7 @@ comprobar "perfil inexistente" 404 "$CODIGO"
 pide PATCH /api/perfiles/mios "{\"bio\":\"Bio del perfil.\",\"portada\":\"$API/api/adjuntos/archivo/portada.jpg\"}"
 comprobar "PATCH /api/perfiles/mios" 200 "$CODIGO"
 comprobar "la biografía se guarda" "Bio del perfil." "$(campo bio)"
-# Los adjuntos se devuelven relativos al sitio: el navegador los resuelve contra
-# el mismo origen que sirve la aplicación.
-comprobar "la portada se guarda" "/api/adjuntos/archivo/portada.jpg" "$(campo portada)"
+comprobar "la portada se guarda" "$API/api/adjuntos/archivo/portada.jpg" "$(campo portada)"
 
 pide PATCH /api/perfiles/mios '{"fechaNacimiento":"2099-01-01"}'
 comprobar "fecha de nacimiento futura" 422 "$CODIGO"

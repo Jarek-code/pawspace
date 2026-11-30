@@ -247,6 +247,11 @@ services:
       dockerfile: Dockerfile
     container_name: pawspace-frontend
     restart: unless-stopped
+    environment:
+      # El entrypoint de nginx sustituye `${MEDIA_ORIGEN}` en las cabeceras y deja
+      # el archivo en /etc/nginx/seguridad.conf, que es donde se incluye.
+      NGINX_ENVSUBST_OUTPUT_DIR: /etc/nginx
+      MEDIA_ORIGEN: ${PUBLIC_URL:-http://localhost:8000}
     ports:
       # Sólo en loopback: nginx se alcanza por el túnel, no desde la red del host.
       - "127.0.0.1:3000:80"

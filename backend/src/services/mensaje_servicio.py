@@ -32,7 +32,7 @@ from src.models.SEGUIMIENTO import Bloqueo, Seguimiento
 from src.services import cache as cache_mod
 from src.services import feed_servicio
 from src.services.cache import Cache
-from src.services.oodb import ClienteOodb, OodbError, ruta_publica
+from src.services.oodb import ClienteOodb, OodbError
 
 
 def _ahora() -> datetime:
@@ -220,7 +220,7 @@ def _adjunto_desde(adjuntos: list[dict]) -> Optional[dict]:
 
     return {
         "tipo": "image" if str(primero.get("tipo", "")).upper() == "IMAGEN" else "video",
-        "url": ruta_publica(primero.get("url")),
+        "url": primero.get("url"),
         "nombre": "Foto" if str(primero.get("tipo", "")).upper() == "IMAGEN" else "Vídeo",
         "duracion": primero.get("duracion"),
     }
