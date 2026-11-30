@@ -21,8 +21,10 @@ class Settings(BaseSettings):
     # Centro de ayuda y documentos legales: viven en PostgreSQL, no en MariaDB.
     AYUDA_URL: str = ""
 
-    # Correo saliente. Sin CORREO_SMTP_HOST no se envía nada: el enlace de
-    # verificación se escribe en el registro del servicio.
+    # Correo saliente. Con `CORREO_BREVO_CLAVE` se manda por la API de Brevo;
+    # si no, por SMTP con los `CORREO_SMTP_*`. Sin ninguno de los dos no se
+    # envía nada: el enlace de verificación se escribe en el registro.
+    CORREO_BREVO_CLAVE: str = ""
     CORREO_SMTP_HOST: str = ""
     CORREO_SMTP_PUERTO: int = 587
     CORREO_SMTP_USUARIO: str = ""

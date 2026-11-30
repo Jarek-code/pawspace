@@ -11,8 +11,11 @@ marca, porque el correo no puede compartir la hoja de estilos de la aplicación.
 
 from __future__ import annotations
 
+import json
 import smtplib
 import ssl
+import urllib.error
+import urllib.request
 from dataclasses import dataclass
 from email.message import EmailMessage
 from email.utils import formataddr
@@ -57,8 +60,16 @@ def ajustes() -> Optional[Ajustes]:
     )
 
 
+def _api_brevo() -> Optional[str]:
+    """La clave de la API de Brevo, si está puesta."""
+
+    clave = (settings.CORREO_BREVO_CLAVE or "").strip()
+
+    return clave or None
+
+
 def configurado() -> bool:
-    return ajustes() is not None
+    return _api_brevo() is not None or ajustes() is not None
 
 
 def enviar(destino: str, asunto: str, texto: str, html: str) -> bool:
@@ -72,6 +83,11 @@ def enviar(destino: str, asunto: str, texto: str, html: str) -> bool:
 
     if not destino:
         return False
+
+    clave_brevo = _api_brevo()
+
+    if clave_brevo:
+        return _enviar_brevo(clave_brevo, destino, asunto, texto, html)
 
     datos = ajustes()
 
@@ -110,6 +126,49 @@ def enviar(destino: str, asunto: str, texto: str, html: str) -> bool:
                 smtp.send_message(mensaje)
 
         return True
+    except Exception as error:  # noqa: BLE001 — el correo nunca rompe el flujo
+        print(f"[correo] no se pudo enviar a {destino}: {error}", flush=True)
+        return False
+
+
+def _enviar_brevo(clave: str, destino: str, asunto: str, texto: str, html: str) -> bool:
+    """La API HTTP de Brevo: una llamada, sin puertos SMTP de por medio."""
+
+    remitente = (settings.CORREO_DESDE or "").strip()
+
+    if not remitente:
+        print("[correo] falta CORREO_DESDE para enviar por Brevo", flush=True)
+        return False
+
+    cuerpo = json.dumps(
+        {
+            "sender": {"email": remitente, "name": "PawSpace"},
+            "to": [{"email": destino}],
+            "subject": asunto,
+            "htmlContent": html,
+            "textContent": texto,
+        }
+    ).encode("utf-8")
+
+    peticion = urllib.request.Request(
+        "https://api.brevo.com/v3/smtp/email",
+        data=cuerpo,
+        headers={
+            "api-key": clave,
+            "Content-Type": "application/json",
+            "Accept": "application/json",
+        },
+        method="POST",
+    )
+
+    try:
+        with urllib.request.urlopen(peticion, timeout=20) as respuesta:
+            respuesta.read()
+        return True
+    except urllib.error.HTTPError as error:
+        detalle = error.read()[:300]
+        print(f"[correo] Brevo rechazó el envío a {destino}: {error.code} {detalle!r}", flush=True)
+        return False
     except Exception as error:  # noqa: BLE001 — el correo nunca rompe el flujo
         print(f"[correo] no se pudo enviar a {destino}: {error}", flush=True)
         return False

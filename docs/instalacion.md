@@ -46,6 +46,34 @@ tocar los datos:
 docker compose down
 ```
 
+### Correo saliente (verificación y soporte)
+
+Sin configurar, el enlace de verificación se escribe en el registro del servicio
+(`docker logs pawspace-backend`). Para que salga de verdad hay dos caminos, en el `.env`:
+
+```bash
+# API de Brevo (recomendado: una llamada HTTP, sin puertos SMTP)
+CORREO_BREVO_CLAVE=xkeysib-...
+CORREO_DESDE=no-responder@tudominio.com
+
+# o un relay SMTP cualquiera
+CORREO_SMTP_HOST=smtp.ejemplo.com
+CORREO_SMTP_PUERTO=587
+CORREO_SMTP_USUARIO=...
+CORREO_SMTP_CLAVE=...
+CORREO_SMTP_SEGURIDAD=starttls   # o ssl / ninguna
+CORREO_DESDE=no-responder@tudominio.com
+```
+
+Con Brevo hay que **autenticar el dominio** para poder firmar con DKIM: su panel da los
+registros (dos CNAME `brevo1/brevo2._domainkey`, un TXT `brevo-code`, un TXT `_dmarc`) y
+conviene añadir `v=spf1 include:spf.brevo.com ~all`. El remitente de `CORREO_DESDE` tiene
+que ser de ese dominio.
+
+`PUBLIC_URL` es el dominio público del sitio: se usa en los enlaces del correo y en las
+direcciones de los adjuntos. Si queda en `http://localhost:8000`, los enlaces llegan
+apuntando a la máquina.
+
 ## 3. Comprobar que responde
 
 ```bash
