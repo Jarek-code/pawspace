@@ -16,6 +16,7 @@ from src.routes.ajustes_ruta import router as ajustes_ruta
 from src.routes.perfiles_ruta import router as perfiles_ruta
 from src.routes.verificacion_ruta import router as verificacion_ruta
 from src.routes.historias_ruta import router as historias_ruta
+from src.routes.mensajes_ruta import router as mensajes_ruta
 from src.routes.comentario_ruta import router as comentario_ruta
 from pawspace_logs import ClienteLogs
 from pawspace_logs.middleware import MiddlewareLogs
@@ -36,12 +37,21 @@ async def lifespan(app):
     #En esta parte arranca el servicio y ayuda atravez de una pausa a que todos los datos esten listos 
     #para el momento en que la aplicacion este encendida
     await logs.iniciar()
+
+    # Mensajería: caché y bus de avisos. Si Redis no responde el backend sigue,
+    # sólo que cada lectura irá a MariaDB y no habrá avisos en vivo.
+    from src.services.cache import CACHE
+
+    await CACHE.iniciar()
     #Guarda los log del sistema 
     app.state.logs = logs
     #La funcion yield es un pausa indefinida que nos permite seguir capturando los datos y sirve para que la aplicacion siga
     # funcionando y solo este esperando 
     yield
     #Cuando se detiene el servicion se ejecuta para que se cierre corectamente los archivos
+    from src.services.cache import CACHE
+
+    await CACHE.cerrar()
     await logs.cerrar()
 
 
@@ -93,6 +103,9 @@ app.include_router(verificacion_ruta)
 
 # Rutas del contrato (docs/api.md): /api/historias
 app.include_router(historias_ruta)
+
+# Rutas del contrato (docs/api.md): /api/mensajes
+app.include_router(mensajes_ruta)
 
 app.include_router(adjunto)
 
