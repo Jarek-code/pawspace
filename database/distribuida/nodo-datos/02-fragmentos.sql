@@ -7,7 +7,7 @@ USE pawspace;
 --   PRIMARY KEY (id)  ->  PRIMARY KEY (id, mascota_id)
 -- ---------------------------------------------------------------------------
 
-CREATE TABLE ME_GUSTA_PUBLICACION (
+CREATE TABLE IF NOT EXISTS ME_GUSTA_PUBLICACION (
     id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
     publicacion_id BIGINT UNSIGNED NOT NULL,
     mascota_id BIGINT UNSIGNED NOT NULL,
@@ -36,7 +36,7 @@ CREATE TABLE ME_GUSTA_PUBLICACION (
 --   PRIMARY KEY (id)  ->  PRIMARY KEY (id, mascota_id)
 -- ---------------------------------------------------------------------------
 
-CREATE TABLE ME_GUSTA_COMENTARIO (
+CREATE TABLE IF NOT EXISTS ME_GUSTA_COMENTARIO (
     id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
     comentario_id BIGINT UNSIGNED NOT NULL,
     mascota_id BIGINT UNSIGNED NOT NULL,
@@ -65,7 +65,7 @@ CREATE TABLE ME_GUSTA_COMENTARIO (
 --   PRIMARY KEY (id)  ->  PRIMARY KEY (id, mascota_id)
 -- ---------------------------------------------------------------------------
 
-CREATE TABLE ME_GUSTA_HISTORIA (
+CREATE TABLE IF NOT EXISTS ME_GUSTA_HISTORIA (
     id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
     historia_id BIGINT UNSIGNED NOT NULL,
     mascota_id BIGINT UNSIGNED NOT NULL,
@@ -94,7 +94,7 @@ CREATE TABLE ME_GUSTA_HISTORIA (
 --   la PK original (historia_id, mascota_id) ya incluye mascota_id: no cambia
 -- ---------------------------------------------------------------------------
 
-CREATE TABLE HISTORIA_VISTA (
+CREATE TABLE IF NOT EXISTS HISTORIA_VISTA (
     historia_id BIGINT UNSIGNED NOT NULL,
     mascota_id BIGINT UNSIGNED NOT NULL,
     vista_en DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -120,7 +120,7 @@ CREATE TABLE HISTORIA_VISTA (
 --   la PK original (mensaje_id, mascota_id) ya incluye mascota_id: no cambia
 -- ---------------------------------------------------------------------------
 
-CREATE TABLE MENSAJE_LECTURA (
+CREATE TABLE IF NOT EXISTS MENSAJE_LECTURA (
     mensaje_id BIGINT UNSIGNED NOT NULL,
     mascota_id BIGINT UNSIGNED NOT NULL,
     leido_en DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -146,7 +146,7 @@ CREATE TABLE MENSAJE_LECTURA (
 --   PRIMARY KEY (id)  ->  PRIMARY KEY (id, destinatario_id)
 -- ---------------------------------------------------------------------------
 
-CREATE TABLE NOTIFICACION (
+CREATE TABLE IF NOT EXISTS NOTIFICACION (
     id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
     destinatario_id BIGINT UNSIGNED NOT NULL,
     actor_id BIGINT UNSIGNED NULL,

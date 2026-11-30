@@ -5,7 +5,7 @@ USE pawspace;
 
 DELIMITER //
 
-CREATE TRIGGER trg_me_gusta_publicacion_impar_insert
+CREATE TRIGGER IF NOT EXISTS trg_me_gusta_publicacion_impar_insert
 BEFORE INSERT ON ME_GUSTA_PUBLICACION
 FOR EACH ROW
 BEGIN
@@ -20,7 +20,7 @@ BEGIN
     END IF;
 END//
 
-CREATE TRIGGER trg_me_gusta_publicacion_impar_update
+CREATE TRIGGER IF NOT EXISTS trg_me_gusta_publicacion_impar_update
 BEFORE UPDATE ON ME_GUSTA_PUBLICACION
 FOR EACH ROW
 BEGIN
@@ -35,7 +35,7 @@ BEGIN
     END IF;
 END//
 
-CREATE TRIGGER trg_me_gusta_comentario_impar_insert
+CREATE TRIGGER IF NOT EXISTS trg_me_gusta_comentario_impar_insert
 BEFORE INSERT ON ME_GUSTA_COMENTARIO
 FOR EACH ROW
 BEGIN
@@ -50,7 +50,7 @@ BEGIN
     END IF;
 END//
 
-CREATE TRIGGER trg_me_gusta_comentario_impar_update
+CREATE TRIGGER IF NOT EXISTS trg_me_gusta_comentario_impar_update
 BEFORE UPDATE ON ME_GUSTA_COMENTARIO
 FOR EACH ROW
 BEGIN
@@ -65,7 +65,7 @@ BEGIN
     END IF;
 END//
 
-CREATE TRIGGER trg_me_gusta_historia_impar_insert
+CREATE TRIGGER IF NOT EXISTS trg_me_gusta_historia_impar_insert
 BEFORE INSERT ON ME_GUSTA_HISTORIA
 FOR EACH ROW
 BEGIN
@@ -80,7 +80,7 @@ BEGIN
     END IF;
 END//
 
-CREATE TRIGGER trg_me_gusta_historia_impar_update
+CREATE TRIGGER IF NOT EXISTS trg_me_gusta_historia_impar_update
 BEFORE UPDATE ON ME_GUSTA_HISTORIA
 FOR EACH ROW
 BEGIN
@@ -95,7 +95,7 @@ BEGIN
     END IF;
 END//
 
-CREATE TRIGGER trg_historia_vista_impar_insert
+CREATE TRIGGER IF NOT EXISTS trg_historia_vista_impar_insert
 BEFORE INSERT ON HISTORIA_VISTA
 FOR EACH ROW
 BEGIN
@@ -110,7 +110,7 @@ BEGIN
     END IF;
 END//
 
-CREATE TRIGGER trg_historia_vista_impar_update
+CREATE TRIGGER IF NOT EXISTS trg_historia_vista_impar_update
 BEFORE UPDATE ON HISTORIA_VISTA
 FOR EACH ROW
 BEGIN
@@ -125,7 +125,7 @@ BEGIN
     END IF;
 END//
 
-CREATE TRIGGER trg_mensaje_lectura_impar_insert
+CREATE TRIGGER IF NOT EXISTS trg_mensaje_lectura_impar_insert
 BEFORE INSERT ON MENSAJE_LECTURA
 FOR EACH ROW
 BEGIN
@@ -140,7 +140,7 @@ BEGIN
     END IF;
 END//
 
-CREATE TRIGGER trg_mensaje_lectura_impar_update
+CREATE TRIGGER IF NOT EXISTS trg_mensaje_lectura_impar_update
 BEFORE UPDATE ON MENSAJE_LECTURA
 FOR EACH ROW
 BEGIN
@@ -155,7 +155,7 @@ BEGIN
     END IF;
 END//
 
-CREATE TRIGGER trg_notificacion_impar_insert
+CREATE TRIGGER IF NOT EXISTS trg_notificacion_impar_insert
 BEFORE INSERT ON NOTIFICACION
 FOR EACH ROW
 BEGIN
@@ -170,7 +170,7 @@ BEGIN
     END IF;
 END//
 
-CREATE TRIGGER trg_notificacion_impar_update
+CREATE TRIGGER IF NOT EXISTS trg_notificacion_impar_update
 BEFORE UPDATE ON NOTIFICACION
 FOR EACH ROW
 BEGIN

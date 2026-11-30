@@ -258,7 +258,7 @@ def filas_vertical(padre, satelite, columnas, motor, comentario=None, con_fk=Tru
     return "\n".join(l) + ";"
 
 
-PLANTILLA_DISPARADOR = """CREATE TRIGGER {trigger}
+PLANTILLA_DISPARADOR = """CREATE TRIGGER IF NOT EXISTS {trigger}
 BEFORE {evento} ON {tabla}
 FOR EACH ROW
 BEGIN
@@ -628,7 +628,7 @@ def main():
         q = quitadas.get(n, [])
         if q:
             l.append("-- %s: sin %s (viven en el satelite vertical)" % (n, ", ".join(q)))
-        l.append(emitir("CREATE TABLE %s (" % n, tablas[n].sin_columnas(q),
+        l.append(emitir("CREATE TABLE IF NOT EXISTS %s (" % n, tablas[n].sin_columnas(q),
                         tablas[n].cola))
         l.append("")
     for padre, sat, cols, motivo in CORTES:
@@ -656,7 +656,7 @@ def main():
             l.append("--   PRIMARY KEY (%s)  ->  PRIMARY KEY (%s)"
                      % (", ".join(pk), ", ".join(pk + [dueno])))
         l += ["-- ---------------------------------------------------------------------------", "",
-              emitir("CREATE TABLE %s (" % n, tablas[n].pk_ampliada(dueno),
+              emitir("CREATE TABLE IF NOT EXISTS %s (" % n, tablas[n].pk_ampliada(dueno),
                      tablas[n].cola),
               ""]
     escribir("nodo-datos/02-fragmentos.sql", "\n".join(l))
@@ -686,7 +686,7 @@ def main():
         q = quitadas.get(n, [])
         if q:
             l.append("-- %s: sin %s (viven en el satelite vertical)" % (n, ", ".join(q)))
-        l.append(emitir("CREATE TABLE %s (" % n, tablas[n].solo_columnas_y_pk(q),
+        l.append(emitir("CREATE TABLE IF NOT EXISTS %s (" % n, tablas[n].solo_columnas_y_pk(q),
                         ") ENGINE=SPIDER", comentario='wrapper "mysql", srv "dn_a"'))
         l.append("")
     escribir("nodo-spider/01-esquema-spider.sql", "\n".join(l))
