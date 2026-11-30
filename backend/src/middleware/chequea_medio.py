@@ -24,6 +24,27 @@ def credenciales_invalidas() -> HTTPException:
         status_code=status.HTTP_401_UNAUTHORIZED, 
         detail="Token invalido o expirado")
 
+def dame_sesion_ahorita(token: str = Depends(oauth2_scheme)) -> str:
+    """Devuelve el `sid` del token.
+
+    Lo que identifica la fila de SESION no hace falta decodificarlo en cada
+    ruta: se pide aquí y se valida igual que en `dame_usuario_ahorita`.
+    """
+
+    try:
+        payload = jwt.decode(token, Llave_super_secreta, algorithms=[Algoritmo_Cifrador])
+    except Exception:
+        raise credenciales_invalidas()
+
+    sesion_id = payload.get("sid")
+
+    if not sesion_id:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Token sin sesion.")
+
+    return sesion_id
+
 def dame_usuario_ahorita(token:str = Depends(oauth2_scheme), db: Session = Depends(get_db)) -> int:
     
 
