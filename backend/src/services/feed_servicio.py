@@ -12,7 +12,7 @@ la publicación se devuelve sin medios y la respuesta lo avisa en `degradado`.
 from __future__ import annotations
 
 import asyncio
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from typing import Any, Optional
 
 from fastapi import HTTPException, status
@@ -20,7 +20,8 @@ from sqlalchemy import func, or_, text, tuple_
 from sqlalchemy.orm import Session
 
 from src.models.COMENTARIO import Comentario
-from src.models.MASCOTA import Mascota, MascotaPerfil
+from src.models.HASHTAG import Hashtag, PublicacionHashtag
+from src.models.MASCOTA import Especie, Mascota, MascotaPerfil
 from src.models.ME_GUSTA import Me_gusta_publicacion
 from src.models.PUBLICACION import Publicacion, Publicacion_texto
 from src.models.SEGUIMIENTO import Bloqueo, Seguimiento
@@ -474,6 +475,79 @@ def alternar_me_gusta(db: Session, publi_id: int, mascota_activa: int) -> dict:
     )
 
     return {"id": publi_id, "meGusta": me_gusta, "likes": int(likes or 0)}
+
+
+def sugerencias(db: Session, mascota_activa: int, limite: int = 10) -> dict:
+    """Mascotas públicas que no sigo, de las más seguidas a las menos."""
+
+    limite = max(1, min(limite, 20))
+    excluir = {mascota_activa, *_autores_que_sigo(db, mascota_activa), *_bloqueos(db, mascota_activa)}
+
+    seguidores = dict(
+        db.query(Seguimiento.seguido_id, func.count())
+        .filter(Seguimiento.estado.in_(ESTADOS_QUE_VEN))
+        .group_by(Seguimiento.seguido_id)
+        .all()
+    )
+
+    filas = (
+        db.query(Mascota, MascotaPerfil, Especie.nombre)
+        .outerjoin(MascotaPerfil, MascotaPerfil.mascota_id == Mascota.id)
+        .outerjoin(Especie, Especie.id == Mascota.especie_id)
+        .filter(Mascota.eliminada_en.is_(None), Mascota.es_privada.is_(False))
+        .all()
+    )
+
+    candidatas = [
+        {
+            "id": mascota.id,
+            "nombre": mascota.nombre,
+            "handle": _handle(mascota.nombre_usuario),
+            "especie": especie,
+            "avatar": perfil.foto_perfil_url if perfil else None,
+            "seguidores": seguidores.get(mascota.id, 0),
+        }
+        for mascota, perfil, especie in filas
+        if mascota.id not in excluir
+    ]
+
+    candidatas.sort(key=lambda item: (-item["seguidores"], item["nombre"].lower()))
+
+    return {"sugerencias": candidatas[:limite]}
+
+
+def tendencias(db: Session, limite: int = 10, dias: int = 7) -> dict:
+    """Etiquetas más usadas en publicaciones vivas de los últimos días."""
+
+    limite = max(1, min(limite, 20))
+    desde = datetime.now(timezone.utc).replace(tzinfo=None) - timedelta(days=dias)
+
+    usos = func.count(PublicacionHashtag.publicacion_id)
+
+    filas = (
+        db.query(Hashtag.texto, usos)
+        .join(PublicacionHashtag, PublicacionHashtag.hashtag_id == Hashtag.id)
+        .join(Publicacion, Publicacion.id == PublicacionHashtag.publicacion_id)
+        .filter(
+            Publicacion.eliminado_en.is_(None),
+            Publicacion.creado_en >= desde,
+        )
+        .group_by(Hashtag.texto)
+        .order_by(usos.desc(), Hashtag.texto.asc())
+        .limit(limite)
+        .all()
+    )
+
+    return {
+        "tendencias": [
+            {
+                "tag": f"#{texto}",
+                "total": int(total),
+                "count": f"{int(total)} publicación" if int(total) == 1 else f"{int(total)} publicaciones",
+            }
+            for texto, total in filas
+        ]
+    }
 
 
 async def con_medios(oodb: ClienteOodb, publicaciones: list[dict]) -> bool:
