@@ -4,11 +4,17 @@ from sqlalchemy.orm import Session
 from sqlalchemy.exc import IntegrityError
 from src.models.scheme_comentario import comentario_crear
 from src.services.comentario_servicio import Comentario_Servicio
+from src.services.oodb import ClienteOodb, OodbError
 
 class Comentario_Controlador:
 
     @staticmethod
-    def crear_comentario( publicacion_id:int, datos: comentario_crear, contexto: dict, db:Session
+    async def crear_comentario(
+        publicacion_id: int,
+        datos: comentario_crear,
+        contexto: dict,
+        db: Session,
+        oodb: Optional[ClienteOodb] = None,
     ) -> dict:
 
         try:
@@ -21,7 +27,31 @@ class Comentario_Controlador:
             db.commit()
             db.refresh(comentario)
 
+            # Los adjuntos se cuelgan después de la fila: el ancla de la OODB es
+            # (tabla, id). Si el almacén no responde, el comentario ya está
+            # guardado y la respuesta lo dice en `aviso`.
+            adjuntos, aviso = [], None
+
+            if datos.media and oodb is not None:
+                try:
+                    await oodb.anclar("COMENTARIO", comentario.id, datos.texto)
+
+                    for adjunto in datos.media:
+                        await oodb.adjuntar(
+                            "COMENTARIO",
+                            comentario.id,
+                            adjunto.tipo,
+                            adjunto.url,
+                            adjunto.posicion,
+                            None,
+                        )
+                    adjuntos = [adjunto.model_dump() for adjunto in datos.media]
+                except OodbError as error:
+                    aviso = f"El comentario se guardó, pero la imagen no: {error}"
+
             return{
+                "adjuntos": adjuntos,
+                "aviso": aviso,
                 "id":comentario.id,
                 "publicacion_id": comentario.publicacion_id,
                 "mascota_id": comentario.mascota_id,
