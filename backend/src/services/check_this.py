@@ -1,3 +1,4 @@
+import re
 import uuid
 import jwt
 from sqlalchemy.orm import Session
@@ -13,6 +14,19 @@ from pymongo.database import Database
 contra_encrip = CryptContext(schemes=["argon2"], deprecated="auto")
 Llave_super_secreta ="odio israel"
 Algoritmo_Cifrador = "HS256"
+
+
+def handle_libre(base: str, ident: int) -> str:
+    """Handle de la persona a partir del correo, con el id de sufijo.
+
+    El id es único, así que el resultado también; y así el handle no choca con
+    el de una mascota, que vive en otra tabla y no se puede comprobar con un
+    UNIQUE. El mismo criterio usa la migración para las cuentas viejas.
+    """
+
+    limpio = re.sub(r"[^a-z0-9._]", "", (base or "").split("@")[0].lower())[:40]
+
+    return f"{limpio or 'tutor'}.{ident}"
 
 
 class Check_This:
@@ -51,6 +65,18 @@ class Check_This:
 
         if not nuevo_id:
             raise RuntimeError("No se devolvio un id")
+
+        # El handle se elige en Ajustes; hasta entonces queda uno derivado del
+        # correo para que la interfaz tenga siempre un @ que mostrar.
+        db.execute(
+            text("""
+                UPDATE USUARIO
+                   SET nombre_usuario = :handle
+                 WHERE id = :id
+                   AND (nombre_usuario IS NULL OR nombre_usuario = '')
+            """),
+            {"handle": handle_libre(usuario.email, nuevo_id), "id": nuevo_id},
+        )
 
         return nuevo_id
 class Cuenta:
