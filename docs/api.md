@@ -101,7 +101,7 @@ Reutiliza `Publicacion_Servicio` (`crear_publicacion_db`, `obtener_muro_mascota`
 
 | Método | Ruta | Cuerpo | Respuesta | Estado |
 |---|---|---|---|---|
-| GET | `/feed?cursor&limite` | — | `{publicaciones:[Publicacion], next_cursor, has_more, degradado, aviso}` | **hay** |
+| GET | `/feed?cursor&limite&solo_seguidos` | — | `{publicaciones:[Publicacion], next_cursor, has_more, degradado, aviso}` | **hay** |
 | POST | `/feed` | `{texto?, media?}` (al menos uno) | `{publicacion, aviso}` | **hay** |
 | PATCH | `/feed/{id}` | `{texto}` | `{publicacion}` | **hay** |
 | DELETE | `/feed/{id}` | — | `{id, mensaje}`; borrado lógico, los medios se conservan | **hay** |
@@ -213,7 +213,7 @@ Reutiliza `CONVERSACION`, `CONVERSACION_PARTICIPANTE`, `MENSAJE`, `MENSAJE_LECTU
 
 | Método | Ruta | Cuerpo | Respuesta | Estado |
 |---|---|---|---|---|
-| GET | `/mensajes` | — | `{conversaciones, solicitudes, totales}`; cacheado 30 s en Redis | **hay** |
+| GET | `/mensajes` | — | `{conversaciones, solicitudes, totales, sugerencias}`; cacheado 30 s en Redis | **hay** |
 | GET | `/mensajes/{handle}` | — | `{conversacion, mensajes:[Mensaje]}`; 409 si la solicitud sigue pendiente; abrir marca leído | **hay** |
 | POST | `/mensajes/{handle}` | `{texto?, adjunto?, adjuntos?, clave_cliente?}` | `{mensaje, conversacion, repetido, aviso}` | **hay** |
 | POST | `/mensajes/solicitudes/{handle}/aceptar` | — | `{handle, conversacion}` | **hay** |
@@ -223,8 +223,8 @@ Reutiliza `CONVERSACION`, `CONVERSACION_PARTICIPANTE`, `MENSAJE`, `MENSAJE_LECTU
 | POST | `/mensajes/{handle}/reportar` | `{categoria, detalle}` | `{handle, reportado: true}` | falta (`REPORTE`) |
 
 ```jsonc
-// Conversacion
-{"id": 9, "mascota": {"nombre": "Milo", "handle": "@milo", "especie": "Gato", "avatar": null},
+// Conversacion (la misma forma en la bandeja y en el hilo)
+{"id": 9, "mascota": {"nombre": "Milo", "handle": "@milo", "especie": "Gato", "raza": null, "avatar": null},
  "enLinea": true, "ultimoMensaje": "…", "tiempo": "10:42", "noLeidos": 2,
  "silenciada": false, "bloqueada": false,
  "archivos": [{"id": "a1", "tipo": "image", "nombre": "Foto", "fecha": "Hace 2 días"}]}
@@ -232,6 +232,11 @@ Reutiliza `CONVERSACION`, `CONVERSACION_PARTICIPANTE`, `MENSAJE`, `MENSAJE_LECTU
 {"id": 41, "propia": true, "texto": "…", "hora": "10:42", "fecha": "Hoy",
  "estado": "enviado", "adjunto": null}
 ```
+
+`sugerencias` son las mismas mascotas del riel del feed, con su ficha (`feed_servicio.ficha_resumida`):
+es la lista del botón «Nuevo mensaje» y de la tarjeta de sugerencias de la bandeja. La pestaña del feed
+viaja como `solo_seguidos`: deja fuera lo que publica la propia mascota activa. La bandeja y el hilo se
+cachean 30 s en Redis, así que un cambio de forma tarda medio minuto en verse.
 
 Abrir el hilo marca leído: inserta en `MENSAJE_LECTURA` (con `sp_mensaje_lectura`) y mueve el
 puntero `leido_hasta` del participante.
@@ -316,7 +321,7 @@ el token de verdad lo emite la confirmación.
 | POST | `/verificacion/reenviar` | `{email}` (sin auth) | `{mensaje, reenviado_en}`; 429 si se pide dos veces en dos minutos | **hay** |
 | POST | `/verificacion/cambiar-correo` | `{email_actual, email_nuevo}` (sin auth) | `{mensaje, email}`; 400 sin verificación pendiente, 409 correo ocupado, 422 mismo correo | **hay** |
 | GET | `/verificacion/confirmar?token=` | — (sin auth) | `{nombre, email, verificado, token_acceso, token_tipo, sesion_id}`; 400 inválido o ya usado, 410 vencido | **hay** |
-| GET | `/legal/{documento}` | — (sin auth) | documento con `documento{slug,titulo,descripcion}` y `temas[]` anidados | falta (PostgreSQL, `seguridad/u4`) |
+| GET | `/legal/{documento}` | — (sin auth) | `{documento, temas[]}` con tres niveles: tema (`##`), subtema (`###`) y apartados | **hay** (PostgreSQL) |
 
 Ya funciona con `CORREO_VERIFICACION` (huella del token, 24 h de vida, un solo enlace vivo por cuenta) y
 `USUARIO.email_verificado_en`. **Mientras no haya servidor de correo**, el enlace se escribe en el
@@ -324,6 +329,21 @@ registro del servicio (`docker logs pawspace-backend`) para poder cerrar el fluj
 exista el emisor se sustituye esa línea por el envío real. El alta **no** manda el enlace: lo pide la
 pantalla `/verificar-correo`, que es lo que hace el frontend al terminar el registro, y el login de una
 cuenta sin confirmar responde 403 con el motivo `sin_verificar` en el registro de auditoría.
+
+El documento legal se arma desde el Markdown de `documento_legal_version`: cada `##` es un tema, cada
+`###` un subtema. **El `slug` del subtema sale de su propio título y es único dentro del tema**: si
+todos compartieran uno, el índice marcaría varios a la vez y sólo se podría abrir el primero de la
+sección. El cuerpo del subtema va en un apartado sin título (su nombre ya es el `h1` de la página), y
+`lead` lleva la primera frase como entradilla.
+
+```jsonc
+{"documento": {"slug": "terminos", "titulo": "…", "version": 1, "huella": "…"},
+ "temas": [{"slug": "1-quienes-somos-y-que-es-el-servicio", "titulo": "…", "intro": "…",
+            "apartados": [{"slug": "…", "titulo": "", "parrafos": [], "lista": [], "tablas": []}],
+            "subtemas": [{"slug": "quien-opera-el-servicio", "titulo": "Quién opera el servicio",
+                          "lead": "…", "apartados": [{"slug": "quien-opera-el-servicio", "titulo": "",
+                                                      "parrafos": [], "lista": [], "tablas": []}]}]}]}
+```
 
 ## 9. Centro de ayuda y soporte
 
