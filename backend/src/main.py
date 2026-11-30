@@ -7,6 +7,7 @@ from src.routes.usuario_ruta import router as usuario_ruta
 from src.routes.mascota_ruta import router as mascota_ruta
 from src.routes.mascotas_ruta import router as mascotas_ruta
 from src.routes.publicacion_ruta import router as publicacion_ruta
+from src.routes.feed_ruta import atajos as feed_atajos
 from src.routes.feed_ruta import router as feed_ruta
 from src.routes.sesion_ruta import router as sesion_ruta
 from src.routes.adjuntos import router as adjunto
@@ -69,6 +70,7 @@ app.include_router(publicacion_ruta)
 
 # Rutas del contrato (docs/api.md): /api/feed
 app.include_router(feed_ruta)
+app.include_router(feed_atajos)
 
 app.include_router(adjunto)
 

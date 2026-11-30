@@ -17,12 +17,19 @@ from src.middleware.chequea_medio import (
     dame_mascota_ahorita,
     pasen_contexto_opcional,
 )
-from src.models.scheme_publicacion import publicacion_crear
+from src.models.scheme_publicacion import (
+    publicacion_compartir,
+    publicacion_crear,
+    publicacion_editar,
+)
 from src.routes.adjuntos import cliente_oodb
 from src.services import feed_servicio
 from src.services.oodb import ClienteOodb
 
 router = APIRouter(prefix="/api/feed", tags=["Feed"])
+
+# Atajos del feed que no cuelgan de una publicación.
+atajos = APIRouter(prefix="/api", tags=["Feed"])
 
 AVISO_MEDIOS = (
     "Las publicaciones se cargaron, pero el servicio de adjuntos no respondió: "
@@ -137,3 +144,92 @@ def dar_me_gusta(
     db.commit()
 
     return resultado
+
+
+@router.patch("/{publi_id}")
+async def editar_publicacion(
+    publi_id: int,
+    datos: publicacion_editar,
+    db: Session = Depends(get_db),
+    contexto: dict = Depends(dame_mascota_ahorita),
+    oodb: ClienteOodb = Depends(cliente_oodb),
+) -> dict:
+    """Sólo la mascota que publicó puede editar su texto."""
+
+    Controlador_Publicacion.editar_publi(
+        db=db, publi_id=publi_id, datos=datos, contexto=contexto
+    )
+
+    detalle = feed_servicio.detalle(
+        db=db, publi_id=publi_id, mascota_activa=contexto["mascota_id"]
+    )
+    await feed_servicio.con_medios(oodb, [detalle["publicacion"]])
+
+    return {"publicacion": detalle["publicacion"]}
+
+
+@router.delete("/{publi_id}")
+def borrar_publicacion(
+    publi_id: int,
+    db: Session = Depends(get_db),
+    contexto: dict = Depends(dame_mascota_ahorita),
+) -> dict:
+    """Borrado lógico: los archivos se quedan en la OODB.
+
+    La fila se puede restaurar, así que los adjuntos no se borran aquí; la
+    limpieza de lo que ya no cuelga de nada es trabajo de `/revisar`.
+    """
+
+    return Controlador_Publicacion.elimar_publi(
+        db=db, publi_id=publi_id, contexto=contexto
+    )
+
+
+@router.post("/{publi_id}/republicar", status_code=status.HTTP_201_CREATED)
+async def republicar(
+    publi_id: int,
+    datos: publicacion_compartir = Body(default_factory=publicacion_compartir),
+    db: Session = Depends(get_db),
+    contexto: dict = Depends(dame_mascota_ahorita),
+    oodb: ClienteOodb = Depends(cliente_oodb),
+) -> dict:
+    """Comparte la publicación citando el original, como ya hacía /compartir."""
+
+    creada = Controlador_Publicacion.compartir_publi(
+        publicacion_origen_id=publi_id, datos=datos, contexto=contexto, db=db
+    )
+
+    detalle = feed_servicio.detalle(
+        db=db, publi_id=creada["id"], mascota_activa=contexto["mascota_id"]
+    )
+    await feed_servicio.con_medios(oodb, [detalle["publicacion"]])
+
+    return {
+        "publicacion": detalle["publicacion"],
+        "origen": detalle["publicacion"]["republicacion"],
+    }
+
+
+@atajos.get("/sugerencias")
+def ver_sugerencias(
+    limite: int = Query(10, ge=1, le=20),
+    db: Session = Depends(get_db),
+    contexto: dict = Depends(dame_mascota_ahorita),
+) -> dict:
+    """Mascotas públicas que la mascota activa todavía no sigue."""
+
+    return feed_servicio.sugerencias(
+        db=db, mascota_activa=contexto["mascota_id"], limite=limite
+    )
+
+
+@atajos.get("/tendencias")
+def ver_tendencias(
+    limite: int = Query(10, ge=1, le=20),
+    dias: int = Query(7, ge=1, le=30),
+    db: Session = Depends(get_db),
+    _: dict = Depends(dame_mascota_ahorita),
+) -> dict:
+    """Etiquetas más usadas en los últimos días."""
+
+    return feed_servicio.tendencias(db=db, limite=limite, dias=dias)
