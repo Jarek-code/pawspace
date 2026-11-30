@@ -123,9 +123,13 @@ pub fn como_contenido(objeto: &dyn Objeto) -> Option<&dyn Contenido> {
         Some(publicacion)
     } else if let Some(historia) = any.downcast_ref::<Historia>() {
         Some(historia)
+    } else if let Some(comentario) = any.downcast_ref::<Comentario>() {
+        Some(comentario)
+    } else if let Some(mensaje) = any.downcast_ref::<Mensaje>() {
+        Some(mensaje)
     } else {
-        any.downcast_ref::<Comentario>()
-            .map(|c| c as &dyn Contenido)
+        any.downcast_ref::<TicketSoporte>()
+            .map(|t| t as &dyn Contenido)
     }
 }
 
@@ -143,6 +147,14 @@ pub fn como_contenido_mut(objeto: &mut dyn Objeto) -> Option<&mut dyn Contenido>
         "Comentario" => objeto
             .as_any_mut()
             .downcast_mut::<Comentario>()
+            .map(|c| c as &mut dyn Contenido),
+        "Mensaje" => objeto
+            .as_any_mut()
+            .downcast_mut::<Mensaje>()
+            .map(|c| c as &mut dyn Contenido),
+        "TicketSoporte" => objeto
+            .as_any_mut()
+            .downcast_mut::<TicketSoporte>()
             .map(|c| c as &mut dyn Contenido),
         _ => None,
     }
@@ -387,6 +399,53 @@ impl Objeto for Mensaje {
 }
 
 impl Contenido for Mensaje {
+    fn base(&self) -> &DatosContenido {
+        &self.base
+    }
+    fn base_mut(&mut self) -> &mut DatosContenido {
+        &mut self.base
+    }
+}
+
+/// Solicitud de soporte anclada a `TICKET_SOPORTE.id`.
+///
+/// El texto de la solicitud vive en MariaDB; aquí sólo las capturas.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct TicketSoporte {
+    #[serde(flatten)]
+    base: DatosContenido,
+}
+
+impl TicketSoporte {
+    /// Solicitud anclada a `TICKET_SOPORTE.id`.
+    pub fn nueva(ancla: Ancla) -> Resultado<Self> {
+        exigir_tabla(&ancla, Tabla::TicketSoporte)?;
+        Ok(TicketSoporte {
+            base: DatosContenido::nuevo(ancla),
+        })
+    }
+}
+
+#[typetag::serde]
+impl Objeto for TicketSoporte {
+    fn as_any(&self) -> &dyn std::any::Any {
+        self
+    }
+    fn as_any_mut(&mut self) -> &mut dyn std::any::Any {
+        self
+    }
+    fn clase(&self) -> &'static str {
+        "TicketSoporte"
+    }
+    fn claves(&self) -> Vec<(&'static str, String)> {
+        self.base.claves()
+    }
+    fn referencias(&self) -> Vec<Oid> {
+        self.base.referencias()
+    }
+}
+
+impl Contenido for TicketSoporte {
     fn base(&self) -> &DatosContenido {
         &self.base
     }

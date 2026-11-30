@@ -21,15 +21,18 @@ pub enum Tabla {
     Comentario,
     /// Mensaje de una conversación.
     Mensaje,
+    /// Solicitud de soporte.
+    TicketSoporte,
 }
 
 impl Tabla {
     /// Las cuatro tablas anclables.
-    pub const TODAS: [Tabla; 4] = [
+    pub const TODAS: [Tabla; 5] = [
         Tabla::Publicacion,
         Tabla::Historia,
         Tabla::Comentario,
         Tabla::Mensaje,
+        Tabla::TicketSoporte,
     ];
 
     /// Nombre de la tabla en el esquema.
@@ -39,6 +42,7 @@ impl Tabla {
             Tabla::Historia => "HISTORIA",
             Tabla::Comentario => "COMENTARIO",
             Tabla::Mensaje => "MENSAJE",
+            Tabla::TicketSoporte => "TICKET_SOPORTE",
         }
     }
 
@@ -46,7 +50,8 @@ impl Tabla {
     pub fn admite_video(self) -> bool {
         match self {
             Tabla::Publicacion | Tabla::Historia | Tabla::Mensaje => true,
-            Tabla::Comentario => false,
+            // Una captura de soporte es siempre una imagen.
+            Tabla::Comentario | Tabla::TicketSoporte => false,
         }
     }
 

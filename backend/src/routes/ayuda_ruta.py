@@ -19,7 +19,9 @@ from src.middleware.chequea_medio import (
     dame_usuario_ahorita,
     pasen_contexto_opcional,
 )
+from src.routes.adjuntos import cliente_oodb
 from src.services import ayuda_servicio
+from src.services.oodb import ClienteOodb, OodbError
 
 router = APIRouter(prefix="/api", tags=["Ayuda"])
 
@@ -37,6 +39,8 @@ class SolicitudSoporte(BaseModel):
     asunto: str = Field(..., min_length=3, max_length=200)
     descripcion: str = Field(..., min_length=10, max_length=4000)
     privacidad: bool = True
+    # La captura es opcional; se ancla en la OODB después de crear la solicitud.
+    adjunto: Optional[dict] = None
 
 
 @router.get("/ayuda")
@@ -114,11 +118,12 @@ def ver_soporte(
 
 
 @router.post("/soporte", status_code=status.HTTP_201_CREATED)
-def crear_solicitud(
+async def crear_solicitud(
     datos: SolicitudSoporte,
     db: Session = Depends(get_db),
     usuario_id: int = Depends(dame_usuario_ahorita),
     contexto: dict = Depends(dame_mascota_ahorita),
+    oodb: ClienteOodb = Depends(cliente_oodb),
 ) -> dict:
     """Abre una solicitud de soporte con su plazo estimado."""
 
@@ -161,6 +166,23 @@ def crear_solicitud(
     nuevo = db.execute(text("SELECT LAST_INSERT_ID()")).scalar()
     db.commit()
 
+    aviso = None
+    adjunto = datos.adjunto or {}
+
+    if adjunto.get("url"):
+        try:
+            await oodb.anclar("TICKET_SOPORTE", int(nuevo), datos.descripcion)
+            await oodb.adjuntar(
+                "TICKET_SOPORTE",
+                int(nuevo),
+                "IMAGEN",
+                adjunto["url"],
+                posicion=1,
+                duracion=None,
+            )
+        except OodbError as error:
+            aviso = f"La solicitud se abrió, pero la captura no: {error}"
+
     return {
         "ticket": {
             "id": str(nuevo),
@@ -168,8 +190,10 @@ def crear_solicitud(
             "estado": "ABIERTA",
             "tema": tema,
             "asunto": datos.asunto.strip(),
+            "adjunto": adjunto or None,
         },
         "plazoHoras": PLAZO_HORAS,
+        "aviso": aviso,
     }
 
 

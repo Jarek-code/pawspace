@@ -39,6 +39,10 @@ fn consulta(tabla: Tabla, ids: &[u64]) -> String {
         Tabla::Mensaje => format!(
             "SELECT id, (eliminado_en IS NOT NULL) + 0, 0 FROM MENSAJE WHERE id IN ({lista})"
         ),
+        // Una solicitud de soporte no se borra: se cierra.
+        Tabla::TicketSoporte => {
+            format!("SELECT id, 0, 0 FROM TICKET_SOPORTE WHERE id IN ({lista})")
+        }
     }
 }
 

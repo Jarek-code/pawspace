@@ -13,7 +13,7 @@ import httpx
 
 from src.config.config import settings
 
-TABLAS = ("PUBLICACION", "HISTORIA", "COMENTARIO")
+TABLAS = ("PUBLICACION", "HISTORIA", "COMENTARIO", "MENSAJE", "TICKET_SOPORTE")
 
 
 class OodbError(RuntimeError):
