@@ -3,6 +3,7 @@ import { createIcon } from '@/components/primitives/icon.js';
 import { createModal } from '@/components/primitives/modal.js';
 import { createSpinner } from '@/components/primitives/spinner.js';
 import { showToast } from '@/components/primitives/toast.js';
+import { copiarTexto } from '@/lib/clipboard.js';
 import { h } from '@/lib/dom.js';
 import { repostPost } from '@/services/feed.js';
 import { loadInbox, sendMessage } from '@/services/messages.js';
@@ -130,13 +131,14 @@ export function openShareDialog({ post, pet = null, onReposted = null } = {}) {
     title: 'Copiar enlace',
     description: 'Pega el enlace donde quieras.',
     onClick: async () => {
-      try {
-        await navigator.clipboard.writeText(url);
+      if (await copiarTexto(url)) {
         modal.close();
         showToast('Enlace copiado al portapapeles.');
-      } catch {
-        showStatus('No pudimos copiar el enlace. Intenta de nuevo.');
+        return;
       }
+
+      // Sin portapapeles, el enlace queda a la vista para copiarlo a mano.
+      showStatus(`Copia el enlace: ${url}`);
     },
   });
 

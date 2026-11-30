@@ -2,6 +2,7 @@ import { createButton } from '@/components/primitives/button.js';
 import { createModal } from '@/components/primitives/modal.js';
 import { showToast } from '@/components/primitives/toast.js';
 import { openShareDialog, postUrl } from '@/components/feed/share-dialog.js';
+import { copiarTexto } from '@/lib/clipboard.js';
 import { h } from '@/lib/dom.js';
 import { deletePost, reportPost, toggleSave, updatePost } from '@/services/feed.js';
 
@@ -65,18 +66,11 @@ export function crearAccionesDePublicacion({
     return post.guardado;
   }
 
-  function copiarEnlace(post) {
+  async function copiarEnlace(post) {
     const enlace = postUrl(post);
+    const copiado = await copiarTexto(enlace);
 
-    if (navigator.clipboard?.writeText) {
-      navigator.clipboard
-        .writeText(enlace)
-        .then(() => showToast('Enlace copiado.'))
-        .catch(() => showToast('No pudimos copiar el enlace.', { variant: 'error' }));
-      return;
-    }
-
-    showToast(enlace);
+    showToast(copiado ? 'Enlace copiado.' : enlace);
   }
 
   function editar(post) {
