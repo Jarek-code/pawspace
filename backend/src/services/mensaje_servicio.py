@@ -29,6 +29,7 @@ from src.models.CONVERSACION import Conversacion, ConversacionParticipante, Mens
 from src.models.MASCOTA import Mascota, MascotaPerfil, MascotaPreferencias
 from src.models.SEGUIMIENTO import Bloqueo, Seguimiento
 from src.services import cache as cache_mod
+from src.services import feed_servicio
 from src.services.cache import Cache
 from src.services.oodb import ClienteOodb, OodbError
 
@@ -148,6 +149,33 @@ def dame_conversacion(db: Session, mascota_id: int, otro_id: int) -> Optional[Co
     )
 
 
+def _ficha_mascota(db: Session, mascota: Mascota) -> dict:
+    """La otra mascota con lo que pinta la conversación (especie y raza)."""
+
+    from src.models.MASCOTA import Especie, Raza
+
+    fila = (
+        db.query(MascotaPerfil.foto_perfil_url, Especie.nombre, Raza.nombre)
+        .select_from(Mascota)
+        .outerjoin(MascotaPerfil, MascotaPerfil.mascota_id == Mascota.id)
+        .outerjoin(Especie, Especie.id == Mascota.especie_id)
+        .outerjoin(Raza, Raza.id == Mascota.raza_id)
+        .filter(Mascota.id == mascota.id)
+        .first()
+    )
+
+    avatar, especie, raza = fila if fila else (None, None, None)
+
+    return {
+        "id": mascota.id,
+        "nombre": mascota.nombre,
+        "handle": _handle(mascota),
+        "especie": especie,
+        "raza": raza,
+        "avatar": avatar,
+    }
+
+
 def _no_leidos(db: Session, conversacion_id: int, mascota_id: int) -> int:
     participante = (
         db.query(ConversacionParticipante)
@@ -261,10 +289,7 @@ async def bandeja(db: Session, mascota_id: int, cache: Cache) -> dict:
         item = {
             "id": conversacion.id,
             "mascota": {
-                "id": mascota.id,
-                "nombre": mascota.nombre,
-                "handle": _handle(mascota),
-                "especie": None,
+                **_ficha_mascota(db, mascota),
                 "avatar": avatar,
             },
             "enLinea": False,
@@ -297,6 +322,9 @@ async def bandeja(db: Session, mascota_id: int, cache: Cache) -> dict:
             "sinLeer": sum(item["noLeidos"] for item in conversaciones),
             "solicitudes": len(solicitudes),
         },
+        # Es la lista de «Nuevo mensaje» y del riel: las mismas mascotas
+        # sugeridas del feed, con su ficha.
+        "sugerencias": feed_servicio.sugerencias(db, mascota_id, limite=6)["sugerencias"],
     }
 
     await cache.guardar(clave, datos, cache_mod.VIDA_BANDEJA)
@@ -368,24 +396,20 @@ async def hilo(
         .first()
     )
 
+    ultimo = filas[-1] if filas else None
+
     datos = {
         "conversacion": {
             "id": conversacion.id,
             "estado": conversacion.estado,
-            "mascota": {
-                "id": otro.id,
-                "nombre": otro.nombre,
-                "handle": _handle(otro),
-                "especie": None,
-                "avatar": (
-                    db.query(MascotaPerfil.foto_perfil_url)
-                    .filter(MascotaPerfil.mascota_id == otro.id)
-                    .scalar()
-                ),
-            },
+            "mascota": _ficha_mascota(db, otro),
             "enLinea": False,
+            "ultimoMensaje": (ultimo.texto if ultimo else "") or "",
+            "tiempo": _reloj(ultimo.creado_en if ultimo else conversacion.creado_en),
+            "noLeidos": 0,
             "silenciada": bool(participante and participante.silenciada_en),
             "bloqueada": _bloqueo_entre(db, mascota_id, otro.id),
+            "archivos": [],
             "nota": participante.nota if participante else None,
         },
         "mensajes": [_como_mensaje(fila, mascota_id) for fila in filas],
