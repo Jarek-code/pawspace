@@ -328,6 +328,49 @@ comprobar "borrar dos veces la misma publicación" 404 "$CODIGO"
 pide DELETE "/api/feed/$REPUBLICACION"
 comprobar "la republicación se borra aparte" 200 "$CODIGO"
 
+echo "### 8. contraseña y baja de la cuenta"
+pide POST /api/ajustes/contrasena '{"actual":"otra-cosa","nueva":"otraclave123"}'
+comprobar "cambiar con la contraseña actual mal" 422 "$CODIGO"
+
+pide POST /api/ajustes/contrasena "{\"actual\":\"$CLAVE\",\"nueva\":\"$CLAVE\"}"
+comprobar "contraseña nueva igual a la actual" 422 "$CODIGO"
+
+pide POST /api/usuarios/login "{\"email\":\"$CORREO\",\"contrasena\":\"$CLAVE\"}"
+TOKEN2=$(campo token_acceso)
+
+pide POST /api/ajustes/contrasena "{\"actual\":\"$CLAVE\",\"nueva\":\"nuevaclave123\"}"
+comprobar "cambiar la contraseña" 200 "$CODIGO"
+
+pide GET /api/ajustes
+comprobar "la sesión actual sigue dentro" 200 "$CODIGO"
+
+GUARDADO=$TOKEN
+TOKEN=$TOKEN2
+pide GET /api/ajustes
+comprobar "la otra sesión se cerró" 401 "$CODIGO"
+TOKEN=$GUARDADO
+
+pide POST /api/usuarios/login "{\"email\":\"$CORREO\",\"contrasena\":\"nuevaclave123\"}"
+comprobar "login con la contraseña nueva" 200 "$CODIGO"
+TOKEN=$(campo token_acceso)
+
+# Cada login abre una sesión nueva, y la mascota activa es de la sesión.
+pide POST "/api/mascotas/$MASCOTA/seleccionar"
+comprobar "la sesión nueva vuelve a elegir mascota" 200 "$CODIGO"
+
+pide DELETE "/api/ajustes/cuenta?handle=otro"
+comprobar "baja con el handle equivocado" 422 "$CODIGO"
+
+pide GET /api/ajustes
+HANDLE=$(campo cuenta.handle)
+
+pide DELETE "/api/ajustes/cuenta?handle=$HANDLE"
+comprobar "baja de la cuenta" 200 "$CODIGO"
+comprobar "sus mascotas quedan inactivas" "2" "$(campo mascotasInactivas)"
+
+pide POST /api/usuarios/login "{\"email\":\"$CORREO\",\"contrasena\":\"nuevaclave123\"}"
+comprobar "login después de la baja" 403 "$CODIGO"
+
 TOKEN=""
 pide GET /api/feed
 comprobar "feed sin token" 401 "$CODIGO"
