@@ -29,6 +29,7 @@ from src.models.PUBLICACION import Publicacion
 from src.models.SEGUIMIENTO import Bloqueo, Seguimiento
 from src.models.USUARIO import Usuario
 from src.services import feed_servicio
+from src.services.mascota_servicio import sexo_a_texto
 from src.services.ajustes_servicio import unir_ubicacion
 
 CATEGORIAS_REPORTE = (
@@ -188,7 +189,7 @@ def ficha(db: Session, mascota: Mascota, viewer: Optional[int]) -> dict:
         "handle": f"@{mascota.nombre_usuario}",
         "especie": especie[0] if especie else None,
         "raza": raza[0] if raza else None,
-        "sexo": mascota.sexo,
+        "sexo": sexo_a_texto(mascota.sexo),
         "fechaNacimiento": (
             mascota.fecha_nacimiento.isoformat() if mascota.fecha_nacimiento else None
         ),
@@ -322,7 +323,7 @@ def actualizar(
         mascota.raza_id = datos.raza_id
 
     if datos.sexo is not None:
-        mascota.sexo = datos.sexo.strip().upper()[:1] or None
+        mascota.sexo = datos.sexo or None
 
     if datos.fechaNacimiento is not None:
         if datos.fechaNacimiento > date.today():

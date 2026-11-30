@@ -1,4 +1,4 @@
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 from typing import Optional
 from datetime import date
 
@@ -28,7 +28,15 @@ class MascotaCrear(BaseModel):
 
     raza_id: Optional[int] = None
 
-    sexo: Optional[str] = Field(None, max_length=1)
+    # La pantalla manda «Hembra»/«Macho»/«No especificado»; la columna guarda una letra.
+    sexo: Optional[str] = Field(None, max_length=20)
+
+    @field_validator("sexo")
+    @classmethod
+    def sexo_en_letra(cls, valor: Optional[str]) -> Optional[str]:
+        from src.services.mascota_servicio import sexo_a_columna
+
+        return sexo_a_columna(valor)
 
     fecha_nacimiento: Optional[date] = None
     

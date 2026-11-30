@@ -16,7 +16,14 @@ class PerfilActualizar(BaseModel):
     bio: Optional[str] = Field(None, max_length=1000)
     especie_id: Optional[int] = Field(None, gt=0)
     raza_id: Optional[int] = Field(None, gt=0)
-    sexo: Optional[str] = Field(None, max_length=1)
+    sexo: Optional[str] = Field(None, max_length=20)
+
+    @field_validator("sexo")
+    @classmethod
+    def sexo_en_letra(cls, valor: Optional[str]) -> Optional[str]:
+        from src.services.mascota_servicio import sexo_a_columna
+
+        return sexo_a_columna(valor)
     fechaNacimiento: Optional[date] = None
     privacidad: Optional[Literal["publico", "privado"]] = None
     avatar: Optional[str] = Field(None, max_length=2048)

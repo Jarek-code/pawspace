@@ -1,3 +1,5 @@
+from typing import Optional
+
 import jwt
 from sqlalchemy.orm import Session
 from sqlalchemy import text
@@ -6,6 +8,43 @@ from datetime import datetime, timedelta, timezone
 from src.models.scheme_c_mascota import MascotaCrear
 from src.models.MASCOTA import Especie, Mascota, MascotaPerfil, Raza, UsuarioMascota
 from src.middleware.chequea_medio import Llave_super_secreta, Algoritmo_Cifrador
+
+# La columna guarda una letra (`CHAR(1)`) y la pantalla habla en palabras: el
+# formulario del alta manda «Hembra» y el del perfil espera lo mismo de vuelta.
+# Los datos sembrados mezclan «F» (femenino) con «H»: las dos se leen igual.
+SEXO_EN_TEXTO = {"H": "Hembra", "F": "Hembra", "M": "Macho", "X": "No especificado"}
+SEXO_EN_COLUMNA = {
+    "h": "H",
+    "hembra": "H",
+    "f": "H",
+    "femenino": "H",
+    "m": "M",
+    "macho": "M",
+    "x": "X",
+    "no especificado": "X",
+}
+
+
+def sexo_a_columna(valor) -> Optional[str]:
+    """«Hembra», «hembra», «H» → la letra que guarda la columna."""
+
+    limpio = str(valor or "").strip().lower()
+
+    if not limpio:
+        return None
+
+    return SEXO_EN_COLUMNA.get(limpio, limpio[:1].upper())
+
+
+def sexo_a_texto(valor) -> Optional[str]:
+    """La letra guardada → la palabra que pinta la interfaz."""
+
+    limpio = str(valor or "").strip().upper()
+
+    if not limpio:
+        return None
+
+    return SEXO_EN_TEXTO.get(limpio, limpio)
 
 class Mascota_Servicio:
 
@@ -21,7 +60,7 @@ class Mascota_Servicio:
             "handle": f"@{mascota.nombre_usuario}",
             "especie": especie,
             "raza": raza,
-            "sexo": mascota.sexo,
+            "sexo": sexo_a_texto(mascota.sexo),
             "fechaNacimiento": (
                 mascota.fecha_nacimiento.isoformat() if mascota.fecha_nacimiento else None
             ),
