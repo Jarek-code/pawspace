@@ -26,7 +26,7 @@ export function mountSettingsPage({
   const account = accountFromEmail(currentSession().email);
 
   const shell = createAppShell({
-    activePath: '/perfil',
+    activePath: '/ajustes',
     layout: 'wide',
     title: 'Configuración',
     mobileTitle: 'Ajustes',

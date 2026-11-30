@@ -1,6 +1,7 @@
 import { h } from '@/lib/dom.js';
 import { createAvatar } from '@/components/primitives/avatar.js';
 import { createIcon } from '@/components/primitives/icon.js';
+import { createMenu } from '@/components/primitives/menu.js';
 
 /**
  * CMP-48 — PostCard.
@@ -13,6 +14,12 @@ export function createPostCard({
   onLike = null,
   onComment = null,
   onShare = null,
+  onSave = null,
+  onEdit = null,
+  onDelete = null,
+  onReport = null,
+  onCopyLink = null,
+  esMia = false,
   onMenu = null,
 } = {}) {
   const header = h(
@@ -25,26 +32,49 @@ export function createPostCard({
       h('span', { class: 'ps-post-card__name', text: post.mascota.nombre }),
       h('span', { class: 'ps-post-card__meta' }, `${post.mascota.handle} · ${post.tiempo}`),
     ),
-    h(
-      'button',
+  );
+
+  // Menú de la publicación: guardar, compartir y copiar siempre; editar,
+  // eliminar y reportar según quién mira. Antes el botón abría directamente el
+  // diálogo de compartir, así que la etiqueta mentía.
+  const menu = createMenu({
+    label: `Más opciones de la publicación de ${post.mascota.nombre}`,
+    items: [
       {
-        class: 'ps-icon-button',
-        type: 'button',
-        attrs: {
-          'aria-label': `Más opciones de la publicación de ${post.mascota.nombre}`,
-          'aria-haspopup': 'dialog',
-        },
-        // Las opciones de la publicación son las de compartir: republicar,
-        // enviarla por mensaje o copiar el enlace. Si la pantalla no trae un
-        // menú propio, se abre ese diálogo: el botón nunca queda muerto.
-        onClick: (event) => {
-          event.stopPropagation();
-          (onMenu || onShare)?.(post);
+        label: post.guardado ? 'Quitar de guardados' : 'Guardar publicación',
+        icon: 'bookmark',
+        hidden: !onSave,
+        onSelect: () => {
+          const guardado = onSave ? onSave(post) : !post.guardado;
+          save.setPressed(Boolean(guardado ?? post.guardado));
         },
       },
-      createIcon('more-horizontal', { size: 20 }),
-    ),
-  );
+      { label: 'Compartir publicación', icon: 'share-2', onSelect: () => onShare?.(post) },
+      { label: 'Copiar enlace', icon: 'link', onSelect: () => onCopyLink?.(post) },
+      {
+        label: 'Editar publicación',
+        icon: 'pencil',
+        hidden: !esMia || !onEdit,
+        onSelect: () => onEdit?.(post),
+      },
+      {
+        label: 'Eliminar publicación',
+        icon: 'trash-2',
+        danger: true,
+        hidden: !esMia || !onDelete,
+        onSelect: () => onDelete?.(post),
+      },
+      {
+        label: 'Reportar publicación',
+        icon: 'flag',
+        hidden: esMia || !onReport,
+        onSelect: () => onReport?.(post),
+      },
+    ],
+    onOpen: () => onMenu?.(post),
+  });
+
+  header.append(menu.element);
 
   const repostedBanner = post.repostDe
     ? h(
@@ -157,10 +187,18 @@ export function createPostCard({
 
   const save = createAction({
     icon: 'bookmark',
-    label: 'Guardar',
+    label: post.guardado ? 'Quitar de guardados' : 'Guardar',
     align: 'end',
     pressed: Boolean(post.guardado),
-    onClick: () => save.setPressed(!save.isPressed()),
+    onClick: () => {
+      const siguiente = !save.isPressed();
+      save.setPressed(siguiente);
+
+      if (onSave) {
+        const guardado = onSave(post);
+        save.setPressed(Boolean(guardado ?? siguiente));
+      }
+    },
   });
 
   const actions = h(

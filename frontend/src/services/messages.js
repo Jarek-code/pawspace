@@ -102,6 +102,28 @@ function abrirFuente() {
   });
 }
 
+/**
+ * Olvida a los suscriptores de la pantalla que se va.
+ *
+ * La llama el router al cambiar de pantalla. El canal se queda abierto a
+ * propósito: cerrarlo y volver a abrirlo en cada navegación hacía que el
+ * navegador anotara cada cierre como conexión abortada. Hay una sola conexión
+ * por sesión, y las pantallas de mensajería se suscriben al montarse.
+ */
+export function limpiarAvisos() {
+  oyentes.clear();
+}
+
+/** Cierra el canal (al salir de la sesión). */
+export function cerrarAvisos() {
+  oyentes.clear();
+
+  if (fuente) {
+    fuente.close();
+    fuente = null;
+  }
+}
+
 /** Se suscribe a los avisos. Devuelve la función para darse de baja. */
 export function onMensajeNuevo(oyente) {
   oyentes.add(oyente);

@@ -5,6 +5,7 @@ import { showToast } from '@/components/primitives/toast.js';
 import { h } from '@/lib/dom.js';
 import { getCurrentPet, listPets } from '@/services/pets.js';
 import { currentSession } from '@/services/auth.js';
+import { subirArchivo, subirImagen } from '@/services/attachments.js';
 import { createStory } from '@/services/stories.js';
 
 const MAX_SIZE = 100 * 1024 * 1024;
@@ -156,6 +157,9 @@ export function createPage({ router } = {}) {
       name: file.name,
       size: file.size,
       alt: file.name,
+      // El archivo se conserva: la vista previa usa la URL local, pero el alta
+      // necesita subirlo antes de crear la historia.
+      file,
     };
     paint();
   }
@@ -185,7 +189,20 @@ export function createPage({ router } = {}) {
     publish.setLoading(true);
 
     try {
-      await createStory({ media, mascota: pet });
+        // El alta espera una lista de adjuntos con su URL definitiva, no el
+        // objeto de la vista previa ni una URL blob del navegador.
+        const esVideo = media.type === 'video';
+        const subida = esVideo
+          ? await subirArchivo(media.file)
+          : await subirImagen(media.file);
+
+        const adjunto = {
+          tipo: esVideo ? 'VIDEO' : 'IMAGEN',
+          url: subida.url,
+          alt: media.alt || 'Historia',
+        };
+
+        await createStory({ media: [adjunto], mascota: pet });
       showToast('Tu historia ya está visible.');
       router.navigate('/inicio');
     } catch (error) {

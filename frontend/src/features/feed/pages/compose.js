@@ -6,6 +6,8 @@ import { createIcon } from '@/components/primitives/icon.js';
 import { h } from '@/lib/dom.js';
 import { currentSession, logout } from '@/services/auth.js';
 import { createPost, loadFeed } from '@/services/feed.js';
+import { subirImagen } from '@/services/attachments.js';
+import { crearAccionesDePublicacion } from '@/features/feed/post-actions.js';
 import { getCurrentPet, listPets } from '@/services/pets.js';
 import {
   accountFromEmail,
@@ -43,14 +45,29 @@ export function createPage({ router } = {}) {
   const form = createComposerForm({
     pet,
     onCancel: dismiss,
-    onSubmit: async ({ texto, media }) => {
+    onSubmit: async ({ texto, file, media }) => {
       form.setError('');
       form.setLoading(true);
 
       try {
+        const adjuntos = [];
+
+        // La foto se sube primero: el alta necesita la URL del archivo, no el
+        // archivo. Antes se enviaba un objeto suelto y el backend esperaba una
+        // lista, de ahí el «Input should be a valid list».
+        if (file) {
+          const subida = await subirImagen(file);
+          adjuntos.push({
+            tipo: 'IMAGEN',
+            url: subida.url,
+            alt: texto ? texto.slice(0, 120) : `Foto de ${pet.nombre}`,
+            posicion: 1,
+          });
+        }
+
         await createPost({
           texto,
-          media,
+          media: adjuntos.length ? adjuntos : Array.isArray(media) ? media : [],
           mascota: { nombre: pet.nombre, handle: pet.handle },
         });
         dismiss();
@@ -103,6 +120,10 @@ export function createPage({ router } = {}) {
           data,
           onCompose: close,
           onOpenPost: (post) => router.navigate(`/publicacion/${post.id}`),
+          acciones: crearAccionesDePublicacion({
+            pet,
+            onRemoved: () => router.navigate('/inicio'),
+          }),
         }),
       );
     })

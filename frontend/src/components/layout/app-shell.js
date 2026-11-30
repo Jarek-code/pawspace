@@ -62,7 +62,7 @@ export function createAppShell({
 
   const navList = h(
     'nav',
-    { class: 'ps-nav', attrs: { 'aria-label': 'Navegación principal' } },
+    { class: 'ps-nav', attrs: { 'aria-label': 'Navegación lateral' } },
     h(
       'ul',
       { class: 'ps-nav__list' },
@@ -174,7 +174,7 @@ export function createAppShell({
     modal.body.append(
       h(
         'nav',
-        { class: 'ps-nav-sheet', attrs: { 'aria-label': 'Navegación principal' } },
+        { class: 'ps-nav-sheet', attrs: { 'aria-label': 'Menú de navegación' } },
         h('ul', { class: 'ps-nav-sheet__list' }, links),
         h('div', { class: 'ps-nav-sheet__create' }, createAction.element),
       ),
@@ -255,7 +255,7 @@ export function createAppShell({
 
   const bottomNav = h(
     'nav',
-    { class: 'ps-bottom-nav', attrs: { 'aria-label': 'Navegación principal' } },
+    { class: 'ps-bottom-nav', attrs: { 'aria-label': 'Navegación inferior' } },
     h(
       'ul',
       { class: 'ps-bottom-nav__list' },
@@ -388,6 +388,23 @@ function renderSearch(onSearch) {
     placeholder: 'Buscar',
     attrs: { 'aria-label': 'Buscar en PawSpace' },
   });
+
+  // Búsqueda en vivo: 350 ms después de la última tecla se navega a los
+  // resultados. Enter sigue funcionando y adelanta la búsqueda.
+  let espera = null;
+
+  if (onSearch) {
+    input.addEventListener('input', () => {
+      clearTimeout(espera);
+      const valor = input.value.trim();
+
+      if (!valor) {
+        return;
+      }
+
+      espera = setTimeout(() => onSearch(valor), 350);
+    });
+  }
 
   const form = h(
     'form',

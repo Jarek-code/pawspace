@@ -81,11 +81,24 @@ export function createPage({ router } = {}) {
 
   function render() {
     const { resumen } = data;
+    const total = data.notificaciones.length;
+    const semana = resumen.semana ?? total;
 
-    subtitle.textContent =
-      resumen.sinLeer > 0
-        ? `${resumen.sinLeer} sin leer · ${resumen.semana} esta semana`
-        : 'Sin avisos nuevos';
+    // El resumen no puede decir «sin avisos» mientras la lista muestra avisos:
+    // si no hay ninguno sin leer pero sí avisos, se cuentan los que hay.
+    const linea = () => {
+      if (resumen.sinLeer > 0) {
+        return `${resumen.sinLeer} sin leer · ${semana} esta semana`;
+      }
+
+      if (total > 0) {
+        return `${total} ${total === 1 ? 'aviso' : 'avisos'} · ${semana} esta semana`;
+      }
+
+      return 'Sin avisos nuevos';
+    };
+
+    subtitle.textContent = linea();
 
     rail.replaceChildren(...createRail());
 
@@ -110,10 +123,7 @@ export function createPage({ router } = {}) {
         h('h1', { class: 'ps-messaging-head__title', text: 'Notificaciones' }),
         h('p', {
           class: 'ps-messaging-head__subtitle',
-          text:
-            resumen.sinLeer > 0
-              ? `${resumen.sinLeer} sin leer · ${resumen.semana} esta semana`
-              : 'Sin avisos nuevos',
+          text: linea(),
         }),
       ),
       markAllButton(),
@@ -168,11 +178,15 @@ export function createPage({ router } = {}) {
   }
 
   function markAllButton() {
+    const pendientes = data.notificaciones.filter((notification) => !notification.leida).length;
+
+    // Un botón deshabilitado sin explicación parece roto: cuando no queda nada
+    // por leer, la etiqueta lo dice.
     const button = createButton({
-      label: 'Marcar todo leído',
+      label: pendientes || data.resumen.sinLeer > 0 ? 'Marcar todo leído' : 'Todo leído',
       variant: 'ghost',
       size: 'sm',
-      disabled: data.resumen.sinLeer === 0,
+      disabled: pendientes === 0 && data.resumen.sinLeer === 0,
       onClick: markAll,
     });
 
@@ -180,7 +194,9 @@ export function createPage({ router } = {}) {
   }
 
   function markAll() {
-    if (data.resumen.sinLeer === 0) {
+    const pendientes = data.notificaciones.filter((notification) => !notification.leida);
+
+    if (data.resumen.sinLeer === 0 && !pendientes.length) {
       return;
     }
 

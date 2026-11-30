@@ -7,20 +7,26 @@ import { h } from '@/lib/dom.js';
 export function createStoryCard({ story, onOpen = null, onDelete = null } = {}) {
   const isVideo = story.media?.type === 'video';
   const caption = story.media?.alt || 'Historia';
-  const media = isVideo
-    ? h('video', {
-        class: 'ps-story-card__media',
-        src: story.media.url,
-        muted: true,
-        loop: true,
-        playsinline: true,
-        attrs: { 'aria-hidden': 'true' },
-      })
-    : h('img', {
-        class: 'ps-story-card__media',
-        src: story.media?.url || '',
-        alt: caption,
-      });
+  const url = story.media?.url || '';
+
+  // Sin medio no se pinta la etiqueta de imagen: un <img src=""> deja un
+  // recurso roto en el documento. La tarjeta conserva su texto y su estado.
+  const media = !url
+    ? null
+    : isVideo
+      ? h('video', {
+          class: 'ps-story-card__media',
+          src: url,
+          muted: true,
+          loop: true,
+          playsinline: true,
+          attrs: { 'aria-hidden': 'true' },
+        })
+      : h('img', {
+          class: 'ps-story-card__media',
+          src: url,
+          alt: caption,
+        });
 
   const stats = h(
     'span',

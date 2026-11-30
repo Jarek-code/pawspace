@@ -337,7 +337,16 @@ if (!outlet) {
 
 initTheme();
 
-const router = createRouter({ routes, outlet, guards });
+const { limpiarAvisos } = await import('@/services/messages.js');
+
+const router = createRouter({
+  routes,
+  outlet,
+  guards,
+  // Al cambiar de pantalla se olvidan los suscriptores anteriores; el canal SSE
+  // sigue abierto (uno por sesión) para no abortar la conexión en cada paso.
+  onBeforeRender: () => limpiarAvisos(),
+});
 
 // Antes de pintar nada: si hay sesión y una mascota guardada, se deja
 // seleccionada en el servidor. Así la primera pantalla ya pide datos con

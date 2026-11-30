@@ -85,7 +85,10 @@ export function createAccountMenu({
     {
       class: 'ps-account-menu__item',
       href: '/ajustes/cuenta',
-      attrs: { role: 'menuitem' },
+      attrs: {
+        role: 'menuitem',
+        'aria-current': window.location.pathname.startsWith('/ajustes') ? 'page' : null,
+      },
       onClick: () => close({ returnFocus: false }),
     },
     createIcon('sliders-horizontal', { size: 20 }),

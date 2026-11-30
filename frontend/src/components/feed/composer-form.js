@@ -113,10 +113,12 @@ export function createComposerForm({ pet, onSubmit = null, onCancel = null } = {
     error.textContent = '';
 
     if (onSubmit) {
+      // El archivo se sube en la pantalla: aquí sólo se entrega el archivo y el
+      // texto. `media` es la lista de adjuntos ya subidos (vacía si no hay).
       onSubmit({
         texto: currentText(),
         file: dropzone.getFile(),
-        media: dropzone.getFile() ? { caption: `Foto de ${pet.nombre}` } : null,
+        media: [],
       });
     }
   });

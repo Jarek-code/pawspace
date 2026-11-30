@@ -11,6 +11,7 @@ import { h } from '@/lib/dom.js';
 import { currentSession, logout } from '@/services/auth.js';
 import { subirImagen } from '@/services/attachments.js';
 import { addComment, loadFeed, loadPost, toggleLike } from '@/services/feed.js';
+import { crearAccionesDePublicacion } from '@/features/feed/post-actions.js';
 import { getCurrentPet, listPets } from '@/services/pets.js';
 import {
   accountFromEmail,
@@ -95,6 +96,14 @@ export function createPage({ router, params } = {}) {
 function createDetail({ detail, pet, router }) {
   const { publicacion, comentarios } = detail;
 
+  const acciones = crearAccionesDePublicacion({
+    pet,
+    // Editar cambia el texto de la tarjeta: se vuelve a pedir el detalle para
+    // que la pantalla muestre lo guardado y no una copia vieja.
+    onUpdated: () => router.navigate(`/publicacion/${publicacion.id}`, { replace: true }),
+    onRemoved: () => router.navigate('/inicio'),
+  });
+
   const input = h('input', {
     class: 'ps-comment-form__input',
     type: 'text',
@@ -147,7 +156,13 @@ function createDetail({ detail, pet, router }) {
     onLike: () => {
       toggleLike(publicacion.id).catch(() => {});
     },
-    onShare: () => openShareDialog({ post: publicacion, pet }),
+    esMia: acciones.esMia(publicacion),
+    onSave: acciones.guardar,
+    onShare: acciones.compartir,
+    onCopyLink: acciones.copiarEnlace,
+    onEdit: acciones.editar,
+    onDelete: acciones.eliminar,
+    onReport: acciones.reportar,
   });
 
   // Adjuntar una imagen al comentario: se comprime y se sube como en el resto

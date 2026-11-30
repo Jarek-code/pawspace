@@ -64,6 +64,7 @@ export function createFeedContent({
   onExplore = null,
   onOpenStory = null,
   onReposted = null,
+  acciones = null,
 } = {}) {
   if (!data.publicaciones.length) {
     return createEmptyState({
@@ -87,11 +88,18 @@ export function createFeedContent({
         post,
         onOpen: onOpenPost,
         onComment: onOpenPost ? () => onOpenPost(post) : null,
-        onMenu: () => openShareDialog({ post, pet, onReposted }),
         onLike: () => {
           toggleLike(post.id).catch(() => {});
         },
-        onShare: () => openShareDialog({ post, pet, onReposted }),
+        // Las acciones viven en un módulo aparte y las comparten el feed, el
+        // perfil, la búsqueda y el detalle.
+        esMia: acciones ? acciones.esMia(post) : false,
+        onSave: acciones ? acciones.guardar : null,
+        onShare: acciones ? acciones.compartir : () => openShareDialog({ post, pet, onReposted }),
+        onCopyLink: acciones ? acciones.copiarEnlace : null,
+        onEdit: acciones ? acciones.editar : null,
+        onDelete: acciones ? acciones.eliminar : null,
+        onReport: acciones ? acciones.reportar : null,
       }).element,
   );
 

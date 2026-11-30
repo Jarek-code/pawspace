@@ -25,9 +25,26 @@ function messageFrom(data, status) {
   }
 
   if (data && Array.isArray(data.detail) && data.detail.length > 0) {
-    const first = data.detail[0];
-    if (first && typeof first.msg === 'string') {
-      return first.msg;
+    const first = data.detail[0] || {};
+    const campo = Array.isArray(first.loc) ? first.loc[first.loc.length - 1] : '';
+    const mensaje = typeof first.msg === 'string' ? first.msg : '';
+
+    // Los mensajes de validación llegan en inglés y con el nombre técnico del
+    // campo. A la persona se le dice qué revisar, no cómo se llama la variable.
+    if (status === 422) {
+      const porCampo = {
+        media: 'Revisa los archivos adjuntos: no se pudieron leer.',
+        texto: 'El texto de la publicación no es válido.',
+        url: 'El archivo no tiene una dirección válida.',
+        categoria: 'Esa categoría no existe.',
+        detalle: 'El detalle es demasiado largo.',
+      };
+
+      return porCampo[campo] || 'Revisa los datos: hay un campo con un valor que no es válido.';
+    }
+
+    if (mensaje) {
+      return mensaje;
     }
   }
 

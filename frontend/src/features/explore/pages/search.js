@@ -16,6 +16,7 @@ import { addRecentSearch, search } from '@/services/explore.js';
 import { toggleFollow } from '@/services/profiles.js';
 import { toggleLike } from '@/services/feed.js';
 import { accountFromEmail } from '@/features/feed/feed-view.js';
+import { crearAccionesDePublicacion } from '@/features/feed/post-actions.js';
 
 const TYPES = ['todo', 'mascotas', 'publicaciones', 'etiquetas'];
 const SUGGESTIONS = ['adopta', 'siamés', 'golden retriever', 'gatos'];
@@ -35,6 +36,8 @@ export function createPage({ router, query } = {}) {
   const stored = getCurrentPet() || listPets(currentSession().email)[0] || null;
   const pet = stored ? { ...stored, handle: `@${stored.usuario}` } : null;
   const account = accountFromEmail(currentSession().email);
+
+  const acciones = crearAccionesDePublicacion({ pet });
 
   const filterCard = createFilterCard({ especie, raza, orden, onApply: applyFilters });
   const relatedCard = createRelatedCard(router, q);
@@ -155,7 +158,7 @@ export function createPage({ router, query } = {}) {
     );
 
     const panel = data.totales.todo
-      ? renderResults({ data, tipo, router, q, applyFilters })
+      ? renderResults({ data, tipo, router, q, applyFilters, acciones })
       : emptyResults({ router, q, especie, raza, applyFilters });
 
     content.replaceChildren(
@@ -222,6 +225,19 @@ function searchHeader(title, subtitle, onSubmit = null, value = '', action = nul
     attrs: { 'aria-label': 'Buscar mascotas, razas o temas' },
   });
 
+  let espera = null;
+
+  if (onSubmit) {
+    // Buscar en vivo: al dejar de teclear se lanza la misma búsqueda que hace
+    // el formulario. Con Enter se adelanta y se cancela la espera.
+    input.addEventListener('input', () => {
+      clearTimeout(espera);
+      const valor = input.value.trim();
+
+      espera = setTimeout(() => onSubmit(valor), 380);
+    });
+  }
+
   const form = onSubmit
     ? h(
         'form',
@@ -230,6 +246,7 @@ function searchHeader(title, subtitle, onSubmit = null, value = '', action = nul
           role: 'search',
           onSubmit: (event) => {
             event.preventDefault();
+            clearTimeout(espera);
             onSubmit(input.value);
           },
         },
@@ -252,7 +269,7 @@ function searchHeader(title, subtitle, onSubmit = null, value = '', action = nul
   );
 }
 
-function renderResults({ data, tipo, router, q, applyFilters }) {
+function renderResults({ data, tipo, router, q, applyFilters, acciones = null }) {
   if (tipo === 'mascotas') {
     return h(
       'div',
@@ -262,7 +279,7 @@ function renderResults({ data, tipo, router, q, applyFilters }) {
   }
 
   if (tipo === 'publicaciones') {
-    return postList(data.publicaciones, router);
+    return postList(data.publicaciones, router, acciones);
   }
 
   if (tipo === 'etiquetas') {
@@ -286,7 +303,7 @@ function renderResults({ data, tipo, router, q, applyFilters }) {
     data.publicaciones.length
       ? resultSection(
           'Publicaciones',
-          postList(data.publicaciones.slice(0, 3), router),
+          postList(data.publicaciones.slice(0, 3), router, acciones),
           data.totales.publicaciones > 3
             ? viewAll(() => applyFilters({ tipo: 'publicaciones' }))
             : null,
@@ -336,7 +353,7 @@ function petCard(pet, router) {
   });
 }
 
-function postList(posts, router) {
+function postList(posts, router, acciones = null) {
   return h(
     'div',
     { class: 'ps-search__posts' },
@@ -345,6 +362,13 @@ function postList(posts, router) {
         post,
         onOpen: () => router.navigate(`/publicacion/${post.id}`),
         onLike: () => toggleLike(post.id),
+        esMia: acciones ? acciones.esMia(post) : false,
+        onSave: acciones ? acciones.guardar : null,
+        onShare: acciones ? acciones.compartir : null,
+        onCopyLink: acciones ? acciones.copiarEnlace : null,
+        onEdit: acciones ? acciones.editar : null,
+        onDelete: acciones ? acciones.eliminar : null,
+        onReport: acciones ? acciones.reportar : null,
       }).element,
     ),
   );

@@ -65,7 +65,7 @@ function createErrorView(error) {
   );
 }
 
-export function createRouter({ routes, outlet, guards = {}, onAfterRender }) {
+export function createRouter({ routes, outlet, guards = {}, onAfterRender, onBeforeRender }) {
   let renderToken = 0;
   const api = { navigate, start, render };
 
@@ -97,6 +97,9 @@ export function createRouter({ routes, outlet, guards = {}, onAfterRender }) {
 
   async function render() {
     const token = ++renderToken;
+
+    // Se olvidan los suscriptores de la pantalla anterior (avisos en vivo).
+    onBeforeRender?.();
     const pathname = normalizePath(window.location.pathname);
     const found = findRoute(pathname);
 

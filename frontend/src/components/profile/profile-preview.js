@@ -6,8 +6,9 @@ import { formatAge } from '@/lib/format.js';
  * Vista previa de D18/M11. Refleja los campos editables sin guardar.
  */
 export function createProfilePreview(profile) {
-  const coverImg = h('img', { class: 'ps-preview__cover-img', alt: '' });
-  const coverHost = h('div', { class: 'ps-preview__cover' }, coverImg);
+  // La portada se crea sólo cuando hay imagen: un <img> sin src queda como
+  // recurso roto en el documento.
+  const coverHost = h('div', { class: 'ps-preview__cover' });
   coverHost.hidden = true;
   const avatarHost = h('div', { class: 'ps-preview__avatar' });
   const name = h('h2', { class: 'ps-preview__name' });
@@ -30,11 +31,18 @@ export function createProfilePreview(profile) {
   function update(next) {
     const portada = next.portada || profile.portada || null;
 
+    const imagen = coverHost.querySelector('img');
+
     if (portada) {
-      coverImg.src = portada;
+      if (imagen) {
+        imagen.src = portada;
+      } else {
+        coverHost.prepend(h('img', { class: 'ps-preview__cover-img', src: portada, alt: '' }));
+      }
+
       coverHost.hidden = false;
     } else {
-      coverImg.removeAttribute('src');
+      imagen?.remove();
       coverHost.hidden = true;
     }
 

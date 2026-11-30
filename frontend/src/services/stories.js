@@ -16,7 +16,9 @@ export async function loadStoryArchive() {
 }
 
 export async function createStory({ media, mascota }) {
-  return post('/historias', { media, mascota });
+  const adjuntos = Array.isArray(media) ? media : media ? [media] : [];
+
+  return post('/historias', { media: adjuntos, mascota });
 }
 
 export async function markStoryView(id) {

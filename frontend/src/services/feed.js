@@ -1,4 +1,4 @@
-import { get, post } from '@/services/http.js';
+import { del, get, patch, post } from '@/services/http.js';
 
 /**
  * Servicio del feed.
@@ -33,10 +33,14 @@ export async function loadPost(id) {
   };
 }
 
-export async function createPost({ texto, media = null, mascota }) {
+export async function createPost({ texto, media = [], mascota }) {
+  // El backend recibe una lista de adjuntos; un `null` o un objeto suelto
+  // devuelven 422 («Input should be a valid list»).
+  const adjuntos = Array.isArray(media) ? media : media ? [media] : [];
+
   return post('/feed', {
     texto,
-    media,
+    media: adjuntos,
     mascota,
   });
 }
@@ -51,4 +55,24 @@ export async function toggleLike(id) {
 
 export async function repostPost(id, { mascota }) {
   return post(`/feed/${encodeURIComponent(id)}/republicar`, { mascota });
+}
+
+/** Guarda o quita de guardados la publicación. Devuelve el estado final. */
+export async function toggleSave(id) {
+  return post(`/feed/${encodeURIComponent(id)}/guardar`);
+}
+
+/** Edita el texto de una publicación propia. */
+export async function updatePost(id, { texto }) {
+  return patch(`/feed/${encodeURIComponent(id)}`, { texto });
+}
+
+/** Borrado lógico de una publicación propia. */
+export async function deletePost(id) {
+  return del(`/feed/${encodeURIComponent(id)}`);
+}
+
+/** Levanta un reporte de moderación sobre la publicación. */
+export async function reportPost(id, { categoria = 'OTRO', detalle = '' } = {}) {
+  return post(`/feed/${encodeURIComponent(id)}/reportar`, { categoria, detalle });
 }

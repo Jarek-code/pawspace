@@ -58,7 +58,6 @@ export function createDropzone({
   const preview = h(
     'span',
     { class: 'ps-dropzone__preview' },
-    h('img', { class: 'ps-dropzone__image', alt: '' }),
     h('span', { class: 'ps-dropzone__file' }),
     h(
       'button',
@@ -111,7 +110,9 @@ export function createDropzone({
       previewUrl = '';
     }
 
-    preview.querySelector('img').removeAttribute('src');
+    // Sin `src` la imagen queda como recurso roto: se retira del documento y se
+    // vuelve a crear cuando hay algo que mostrar.
+    preview.querySelector('img')?.remove();
     preview.querySelector('.ps-dropzone__file').textContent = '';
   }
 
@@ -152,7 +153,9 @@ export function createDropzone({
     clearPreview();
     file = nextFile;
     previewUrl = URL.createObjectURL(nextFile);
-    preview.querySelector('img').src = previewUrl;
+
+    const imagen = h('img', { class: 'ps-dropzone__image', src: previewUrl, alt: '' });
+    preview.prepend(imagen);
     preview.querySelector('.ps-dropzone__file').textContent = nextFile.name;
     preview.hidden = false;
     prompt.hidden = true;

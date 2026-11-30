@@ -106,6 +106,12 @@ export async function registerAndLogin({ nombre, email, password, remember = fal
 
 export function logout() {
   clearSession();
+
+  // Al salir de la sesión se cierra el canal de avisos en vivo: sin sesión no
+  // hay a quién avisar y el servidor no debe quedarse con la conexión abierta.
+  import('@/services/messages.js')
+    .then((modulo) => modulo.cerrarAvisos())
+    .catch(() => {});
 }
 
 export function hasSession() {

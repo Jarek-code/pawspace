@@ -15,6 +15,7 @@ import {
   normalizePet,
   seguirMascota,
 } from '@/features/feed/feed-view.js';
+import { crearAccionesDePublicacion } from '@/features/feed/post-actions.js';
 
 /**
  * D13 / M06 — Feed principal.
@@ -57,7 +58,24 @@ export function createPage({ router } = {}) {
 
   cargar()
     .then((data) => {
+      let acciones = null;
+
       const renderFeed = (feedData) => {
+        acciones = crearAccionesDePublicacion({
+          pet,
+          onReposted: () => {
+            cargar()
+              .then(renderFeed)
+              .catch(() => {});
+          },
+          onRemoved: (post) => {
+            feedData.publicaciones = feedData.publicaciones.filter(
+              (publicacion) => publicacion.id !== post.id,
+            );
+            renderFeed(feedData);
+          },
+        });
+
         rail.replaceChildren(
           ...createRail({
             pet,
@@ -89,6 +107,7 @@ export function createPage({ router } = {}) {
                 .then(renderFeed)
                 .catch(() => {});
             },
+            acciones,
           }),
         );
       };
