@@ -17,6 +17,11 @@ router = APIRouter(prefix="/api/adjuntos", tags=["adjuntos"])
 # Ruta pública con la que el frontend pide los archivos al backend.
 RUTA_PUBLICA = "/api/adjuntos/archivo"
 
+# Fotos sueltas (avatar de la persona, foto y portada de la mascota): no cuelgan
+# de ninguna fila, así que se guardan sin ancla y se devuelve su URL.
+TIPOS_SUELTOS = ("image/jpeg", "image/png", "image/webp", "image/gif")
+TOPE_SUELTO = 8 * 1024 * 1024
+
 
 def cliente_oodb() -> ClienteOodb:
     """Cliente del servicio; se sustituye en las pruebas."""
@@ -46,6 +51,53 @@ async def salud(oodb: ClienteOodb = Depends(cliente_oodb)) -> dict:
         return await oodb.resumen()
     except OodbError as error:
         raise _traducir(error) from error
+
+
+@router.post("/archivo", status_code=status.HTTP_201_CREATED)
+async def subir_suelto(
+    archivo: UploadFile = File(...),
+    oodb: ClienteOodb = Depends(cliente_oodb),
+) -> dict:
+    """Sube una imagen sin anclarla a ninguna fila y devuelve su URL.
+
+    Sirve para lo que no vive en la OODB como adjunto de contenido: la foto de
+    la persona y la foto o la portada de una mascota. El navegador manda el
+    archivo ya comprimido; aquí sólo se valida el tipo y el tamaño.
+    """
+
+    tipo = (archivo.content_type or "").lower()
+
+    if tipo not in TIPOS_SUELTOS:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="Sólo se admiten imágenes JPEG, PNG, WebP o GIF.",
+        )
+
+    contenido = await archivo.read()
+
+    if not contenido:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="El archivo está vacío.",
+        )
+
+    if len(contenido) > TOPE_SUELTO:
+        raise HTTPException(
+            status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
+            detail="La imagen supera los 8 MB.",
+        )
+
+    try:
+        subido = await oodb.subir(contenido, tipo)
+    except OodbError as error:
+        raise _traducir(error) from error
+
+    return {
+        "url": f"{settings.PUBLIC_URL.rstrip('/')}{RUTA_PUBLICA}/{subido['nombre']}",
+        "nombre": subido["nombre"],
+        "tipo": subido.get("tipo"),
+        "bytes": len(contenido),
+    }
 
 
 @router.get("/archivo/{nombre}")
