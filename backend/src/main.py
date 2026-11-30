@@ -18,6 +18,7 @@ from src.routes.verificacion_ruta import router as verificacion_ruta
 from src.routes.historias_ruta import router as historias_ruta
 from src.routes.mensajes_ruta import router as mensajes_ruta
 from src.routes.panel_ruta import router as panel_ruta
+from src.routes.ayuda_ruta import router as ayuda_ruta
 from src.routes.comentario_ruta import router as comentario_ruta
 from pawspace_logs import ClienteLogs
 from pawspace_logs.middleware import MiddlewareLogs
@@ -110,6 +111,9 @@ app.include_router(mensajes_ruta)
 
 # Rutas del contrato (docs/api.md): /api/admin
 app.include_router(panel_ruta)
+
+# Rutas del contrato (docs/api.md): /api/ayuda y /api/soporte
+app.include_router(ayuda_ruta)
 
 app.include_router(adjunto)
 

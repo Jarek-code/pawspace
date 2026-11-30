@@ -140,6 +140,9 @@ services:
       OODB_TIEMPO_MAX: ${OODB_TIEMPO_MAX:-2.0}
       # Dirección con la que se anuncian los archivos al navegador.
       PUBLIC_URL: ${PUBLIC_URL:-http://localhost:8000}
+      # Centro de ayuda y documentos legales: viven en PostgreSQL. Sin esta
+      # cadena, /api/ayuda responde 503 y el resto de la API sigue igual.
+      AYUDA_URL: postgresql+psycopg://${PG_USER:-pawspace}:${PG_PASSWORD:-pawspace}@postgres:5432/${PG_BD:-ayuda}
       # Mensajería instantánea: caché de la bandeja y bus de avisos. Sin
       # REDIS_URL el backend sigue funcionando, sólo que sin caché ni SSE.
       REDIS_URL: redis://:${REDIS_PASSWORD:-redispass}@redis:6379/0

@@ -13,3 +13,4 @@ httpx==0.28.1
 python-multipart==0.0.20
 pymongo>=4.9
 redis>=5.2
+psycopg[binary]>=3.2
