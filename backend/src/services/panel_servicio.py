@@ -468,14 +468,50 @@ def _contenido_reportado(db: Session, tipo: str, fila) -> str:
     return (valor[0] or "") if valor else ""
 
 
+# De qué tabla y columna sale el autor cuando `REPORTE.mascota_id` viene vacío
+# (es lo normal en un reporte de contenido).
+AUTOR_OBJETIVO = {
+    "publicacion": ("SELECT mascota_id FROM PUBLICACION WHERE id = :id", 10),
+    "comentario": ("SELECT mascota_id FROM COMENTARIO WHERE id = :id", 11),
+    "historia": ("SELECT mascota_id FROM HISTORIA WHERE id = :id", 12),
+    "mensaje": ("SELECT remitente_id FROM MENSAJE WHERE id = :id", 13),
+}
+
+
+def _autor_reportado(db: Session, tipo: str, fila) -> tuple[Optional[str], Optional[str]]:
+    """Handle y nombre de quien publicó lo reportado."""
+
+    if fila[8]:
+        return f"@{fila[8]}", fila[9]
+
+    origen = AUTOR_OBJETIVO.get(tipo)
+
+    if not origen:
+        return None, None
+
+    consulta, indice = origen
+    autor = db.execute(text(consulta), {"id": fila[indice]}).fetchone()
+
+    if not autor:
+        return None, None
+
+    mascota = db.execute(
+        text("SELECT nombre, nombre_usuario FROM MASCOTA WHERE id = :id"), {"id": autor[0]}
+    ).fetchone()
+
+    if not mascota:
+        return None, None
+
+    return f"@{mascota[1]}", mascota[0]
+
+
 def _fila_reporte(db: Session, fila) -> dict:
     """La tarjeta de la bandeja con lo que el panel pinta."""
 
     from src.services.feed_servicio import hace_texto, minutos_desde
 
     tipo, tipoLabel = _tipo_reporte(fila)
-    handle = f"@{fila[8]}" if fila[8] else None
-    nombre = fila[9]
+    handle, nombre = _autor_reportado(db, tipo, fila)
     titulo = f"{tipoLabel} de {handle or nombre or 'una cuenta'}"
 
     cronologia = [
@@ -651,7 +687,10 @@ def dame_reporte(db: Session, reporte_id: int) -> dict:
     datos["suspension"] = _sancion_de(db, fila[14])
     datos["motivo"] = fila[6] if fila[2] == "RECHAZADO" else None
     datos["denunciante"] = _persona_reporte(db, fila[7])
-    datos["denunciado"] = _persona_reporte(db, fila[8])
+    # El denunciado se resuelve también por el autor del contenido reportado.
+    datos["denunciado"] = _persona_reporte(
+        db, (datos.get("handle") or "").lstrip("@") or None
+    )
     datos["relacionados"] = _relacionados_reporte(db, fila)
     datos["metadatos"] = {
         "id": str(fila[0]),
