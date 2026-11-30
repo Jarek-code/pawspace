@@ -10,6 +10,7 @@ export function createFollowButton({
   siguiendo = false,
   pendiente = false,
   privado = false,
+  size = 'md',
   onToggle,
   onError,
 } = {}) {
@@ -26,7 +27,7 @@ export function createFollowButton({
   const button = createButton({
     label: labelFor(state),
     variant: state.siguiendo || state.pendiente ? 'secondary' : 'primary',
-    size: 'md',
+    size,
     iconLeft: createIcon(state.siguiendo || state.pendiente ? 'check' : 'user-plus', {
       size: 18,
     }),

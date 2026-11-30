@@ -5,9 +5,11 @@ import { createStoryRow } from '@/components/feed/story-ring.js';
 import { createButton } from '@/components/primitives/button.js';
 import { createEmptyState } from '@/components/primitives/empty-state.js';
 import { createSkeleton } from '@/components/primitives/skeleton.js';
+import { showToast } from '@/components/primitives/toast.js';
 import { openShareDialog } from '@/components/feed/share-dialog.js';
 import { h } from '@/lib/dom.js';
 import { toggleLike } from '@/services/feed.js';
+import { toggleFollow } from '@/services/profiles.js';
 
 export function accountFromEmail(email) {
   const local = (email || '').split('@')[0] || 'cuenta';
@@ -18,6 +20,14 @@ export function accountFromEmail(email) {
     .join(' ');
 
   return { nombre: nombre || 'Tu cuenta', email };
+}
+
+export function seguirMascota(pet) {
+  return toggleFollow(pet?.handle);
+}
+
+export function avisarSeguimiento(error) {
+  showToast(error?.message || 'No pudimos actualizar el seguimiento.', { variant: 'error' });
 }
 
 export function petHandle(pet) {
@@ -35,6 +45,8 @@ export function normalizePet(pet) {
 export function createFeedContent({
   pet,
   data,
+  tab = 'para-ti',
+  onTabChange = null,
   onOpenPost = null,
   onCompose = null,
   onExplore = null,
@@ -54,7 +66,7 @@ export function createFeedContent({
     });
   }
 
-  const feedTabs = createFeedTabs({ active: 'para-ti' }).element;
+  const feedTabs = createFeedTabs({ active: tab, onChange: onTabChange }).element;
   const composer = pet ? createComposer({ pet, onCompose }).element : null;
   const stories = createStoryRow({ stories: data.historias, onOpen: onOpenStory }).element;
   const posts = data.publicaciones.map(
@@ -63,6 +75,7 @@ export function createFeedContent({
         post,
         onOpen: onOpenPost,
         onComment: onOpenPost ? () => onOpenPost(post) : null,
+        onMenu: () => openShareDialog({ post, pet, onReposted }),
         onLike: () => {
           toggleLike(post.id).catch(() => {});
         },

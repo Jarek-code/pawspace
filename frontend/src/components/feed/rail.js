@@ -1,16 +1,23 @@
 import { createAvatar } from '@/components/primitives/avatar.js';
-import { createButton } from '@/components/primitives/button.js';
+import { createFollowButton } from '@/components/profile/follow-button.js';
 import { h } from '@/lib/dom.js';
 
 /**
  * Riel derecho del feed: tarjeta de mascota activa, sugerencias para seguir,
  * tendencias y pie. Información secundaria que no compite con el contenido.
  */
-export function createRail({ pet, sugerencias = [], tendencias = [], onChangePet = null } = {}) {
+export function createRail({
+  pet,
+  sugerencias = [],
+  tendencias = [],
+  onChangePet = null,
+  onFollow = null,
+  onFollowError = null,
+} = {}) {
   const cards = [createActivePetCard(pet, onChangePet)];
 
   if (sugerencias.length) {
-    cards.push(createSugerenciasCard(sugerencias));
+    cards.push(createSugerenciasCard(sugerencias, { onFollow, onFollowError }));
   }
 
   if (tendencias.length) {
@@ -48,7 +55,7 @@ export function createActivePetCard(pet, onChangePet) {
   );
 }
 
-function createSugerenciasCard(sugerencias) {
+function createSugerenciasCard(sugerencias, { onFollow = null, onFollowError = null } = {}) {
   return h(
     'section',
     { class: 'ps-rail__card' },
@@ -67,7 +74,14 @@ function createSugerenciasCard(sugerencias) {
             h('span', { class: 'ps-rail__row-name', text: pet.nombre }),
             h('span', { class: 'ps-rail__row-handle', text: pet.handle }),
           ),
-          createButton({ label: 'Seguir', size: 'sm' }).element,
+          createFollowButton({
+            siguiendo: Boolean(pet.siguiendo),
+            pendiente: Boolean(pet.pendiente),
+            privado: pet.privacidad === 'privado',
+            size: 'sm',
+            onToggle: () => onFollow?.(pet),
+            onError: onFollowError,
+          }).element,
         ),
       ),
     ),
@@ -85,9 +99,16 @@ function createTendenciasCard(tendencias) {
       tendencias.map((trend) =>
         h(
           'li',
-          { class: 'ps-rail__trend' },
-          h('span', { class: 'ps-rail__trend-tag', text: trend.tag }),
-          h('span', { class: 'ps-rail__trend-count', text: trend.count }),
+          {},
+          h(
+            'a',
+            {
+              class: 'ps-rail__trend',
+              href: `/buscar?q=${encodeURIComponent(trend.tag)}`,
+            },
+            h('span', { class: 'ps-rail__trend-tag', text: trend.tag }),
+            h('span', { class: 'ps-rail__trend-count', text: trend.count }),
+          ),
         ),
       ),
     ),
