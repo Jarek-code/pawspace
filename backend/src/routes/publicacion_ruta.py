@@ -76,12 +76,13 @@ def compartir_publicacion(
 
 def ver_muro_mascota(
     mascota_id: int,
-    cursor: Optional[str] = Query(
-        None, description="Token opaco devuelto en next_cursor para cargar la siguiente página."
-    ),
     limite: int = Query(
         15, ge=1, le=50, description="Cantidad de publicaciones por pagina (maximo 50)"
     ),
+    cursor: Optional[str] = Query(
+        None, description="Token opaco devuelto en next_cursor para cargar la siguiente página."
+    ),
+    incluye_eliminadas: bool = Query(False),        
     db: Session = Depends(get_db),
     contexto: Optional[dict] = Depends(pasen_contexto_opcional),
 ):
@@ -90,6 +91,7 @@ def ver_muro_mascota(
         mascota_id=mascota_id,
         cursor=cursor,
         limite=limite,
+        incluye_eliminadas=incluye_eliminadas,
         contexto=contexto,
         db=db
     )

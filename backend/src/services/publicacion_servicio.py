@@ -326,6 +326,7 @@ class Publicacion_Servicio:
         mascota_id: int,
         cursor: Optional[str] = None,
         limite: int = 15,
+        incluye_eliminadas: bool = False,
     ) -> dict:
 
         query = (
@@ -334,11 +335,10 @@ class Publicacion_Servicio:
                 Publicacion_texto,
                 Publicacion.id == Publicacion_texto.publicacion_id
             )
-            .filter(
-                Publicacion.mascota_id == mascota_id,
-                Publicacion.eliminado_en.is_(None)
-            )
         )
+
+        if not incluye_eliminadas:                        
+            query = query.filter(Publicacion.eliminado_en.is_(None))
 
 
         if cursor:

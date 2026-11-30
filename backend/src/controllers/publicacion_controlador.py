@@ -5,6 +5,7 @@ from sqlalchemy.orm import Session
 from src.models.scheme_publicacion import publicacion_crear, publicacion_editar, publicacion_compartir
 from src.services.oodb import ClienteOodb
 from src.services.publicacion_servicio import Publicacion_Servicio
+from src.models.MASCOTA import UsuarioMascota
 
 class Controlador_Publicacion:
 
@@ -141,6 +142,7 @@ class Controlador_Publicacion:
         mascota_id: int,
         cursor: Optional[str],
         limite: int,
+        incluye_eliminadas: bool,
         contexto: Optional[dict],
         db: Session,
     ) -> dict:
@@ -149,9 +151,26 @@ class Controlador_Publicacion:
             db=db, mascota_id=mascota_id, contexto=contexto
         )
 
+        if incluye_eliminadas:                       
+            if not contexto:
+                raise HTTPException(
+                    status_code=status.HTTP_403_FORBIDDEN,
+                    detail="Solo el dueño del perfil puede ver las publicaciones borradas.",
+                )
+            es_tutor = db.query(UsuarioMascota.usuario_id).filter(
+                UsuarioMascota.usuario_id == contexto["usuario_id"],
+                UsuarioMascota.mascota_id == mascota_id,
+            ).first()
+            if not es_tutor:
+                raise HTTPException(
+                    status_code=status.HTTP_403_FORBIDDEN,
+                    detail="Solo el dueño del perfil puede ver las publicaciones borradas.",
+                )
+
         return Publicacion_Servicio.obtener_muro_mascota(
             db=db,
             mascota_id=mascota_id,
             cursor=cursor,
-            limite=limite
+            limite=limite,
+            incluye_eliminadas=incluye_eliminadas
         )
