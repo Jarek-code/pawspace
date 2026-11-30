@@ -31,6 +31,7 @@ procedimientos que ya genera la distribución (`sp_publicacion_crear`, `sp_me_gu
 | Errores | `{"detail": "texto"}` con 400/401/403/404/409/422 | `http.js` ya lee `detail` y traduce 401/403/404/5xx |
 | Identificadores | Enteros del esquema, serializados tal cual | los componentes solo los interpolan en URLs |
 | Fechas | ISO 8601 en `creadoEn` **y** `tiempo` ya formateado (“2 h”, “hace 2 días”) | los componentes pintan `tiempo` directamente; cambiarlo obliga a tocar veinte pantallas |
+| Fechas en historias | `creadoEn` y `fecha` ya vienen en palabras (“hace 3 h”); el instante exacto va en `creado` | `story-card.js` y el visor imprimen esos dos campos tal cual |
 | Paginación de feed e historias | cursor opaco: `next_cursor` + `has_more` | `Publicacion_Servicio.codificar_cursor` ya lo hace |
 | Paginación de panel y listados | `pagina`, `paginaSize`, `total`, `conteos` | forma que ya esperan las páginas de `features/admin/*` |
 | Medios | `media: [{tipo: "IMAGEN"\|"VIDEO", url, alt, posicion, duracion}] \| null`, con `url` servida por `/api/adjuntos/archivo/...` | los archivos viven en la OODB, anclados por `(tabla, id)` |
@@ -153,10 +154,12 @@ La audiencia manda: `SOLO_YO` no se muestra a nadie más, `SEGUIDORES` exige seg
 aparece en el archivo. Borrar es lógico y sólo lo puede hacer la mascota que la publicó.
 
 ```jsonc
-// Historia
-{"id": 7, "media": {"tipo": "IMAGEN", "url": "…", "alt": "Luna al sol"},
+// Historia (visor: {inicio, grupos:[{handle, nombre, avatar, propia, stories}]})
+{"id": 7,
+ "media": {"type": "image" | "video", "url": "…", "alt": "Luna al sol"},
  "vistas": 34, "likes": 12, "meGusta": false, "propia": true,
- "creadoEn": "…", "venceEn": 23}
+ "creadoEn": "hace 3 h", "fecha": "hace 3 h", "creado": "2026-11-30T07:10:55",
+ "venceEn": "2026-12-01T07:10:55"}
 ```
 
 ## 5. Explorar y búsqueda
@@ -165,6 +168,22 @@ aparece en el archivo. Borrar es lógico y sólo lo puede hacer la mascota que l
 |---|---|---|---|---|
 | GET | `/explorar` | — | `{tendencias, categorias, sugerencias, busquedasRecientes}` | **hay** |
 | GET | `/buscar?q&especie&raza&orden` | — | `{consulta, totales, mascotas, publicaciones, etiquetas}` | **hay** |
+
+La tarjeta de mascota (`pet-card.js`) es la misma en explorar, en el buscador, en las sugerencias y en
+el riel del perfil, así que la arma un solo sitio (`feed_servicio.ficha_resumida`):
+
+```jsonc
+// categoria (explorar): `value` es lo que viaja en ?especie= y `icon` el nombre del registro de iconos
+{"value": "Gato", "label": "Gatos", "icon": "cat", "count": "41"}
+
+// mascota
+{"id": 10, "nombre": "Luna", "handle": "@luna", "especie": "Gato", "raza": null,
+ "bio": "Amante de las siestas.", "avatar": null, "seguidores": 3, "publicaciones": 12,
+ "siguiendo": false, "pendiente": false, "esPropia": false}
+```
+
+Las categorías salen de `ESPECIE` con las mascotas públicas que tiene cada una; no hay una entrada
+«todas», porque el buscador espera una especie de verdad.
 
 `FULLTEXT` no cruza el envoltorio de Spider, así que la búsqueda se resuelve en el backend con `LIKE`
 sobre `MASCOTA` y `PUBLICACION_TEXTO` y sobre `HASHTAG`, comparando **sin tildes ni mayúsculas**
@@ -314,12 +333,46 @@ captura anclada en la OODB (`Tabla::TicketSoporte`).
 
 | Método | Ruta | Cuerpo | Respuesta | Estado |
 |---|---|---|---|---|
-| GET | `/ayuda?q&categoria` | — | `{categorias, populares, preguntas, resultados, total}`; búsqueda `tsvector` | **hay** |
-| GET | `/ayuda/{slug}` | — | `{articulo, relacionados, feedback}` | **hay** |
-| POST | `/ayuda/{slug}/feedback` | `{valor}` | `{feedback, yaEnviado}` | **hay** |
-| GET | `/soporte` | — | `{temas, tickets, plazoHoras}` | **hay** |
-| POST | `/soporte` | `{tema, correo, asunto, descripcion, privacidad, adjunto?}` | `{ticket, plazoHoras, aviso}` | **hay** |
-| POST | `/soporte/{id}/reabrir` | — | `{ticket}`; 409 fuera de los 30 días | **hay** |
+| GET | `/ayuda?q&categoria` | — | `{categorias, populares, preguntasFrecuentes, guias, estado, sugerencias}` + `resultados` (con `q`) o `categoriaActiva`+`articulos` (con `categoria`) | **hay** |
+| GET | `/ayuda/{slug}` | — | `{articulo, categoria, relacionados, feedback, estado}` | **hay** |
+| POST | `/ayuda/{slug}/feedback` | `{valor: "si"\|"no"}` | `{feedback, yaEnviado}` | **hay** |
+| GET | `/soporte` | — | `{topics, beforeWriting, responseTime, status, tickets}` | **hay** |
+| POST | `/soporte` | `{tema, correo, asunto, descripcion, privacidad, adjunto?}` | `{ticket, correo, plazo, plazoHoras, aviso}` | **hay** |
+| POST | `/soporte/{id}/reabrir` | — | `{tickets}`; 409 fuera de los 30 días | **hay** |
+
+La forma es la de los mocks del frontend, que es lo que las pantallas leen de verdad:
+
+```jsonc
+// categoría: la rejilla pinta title/description/icon/count; `keywords` alimenta la búsqueda
+{"id": "cuenta", "title": "Cuenta y acceso", "description": "…", "shortDescription": "…",
+ "icon": "user", "keywords": ["cuenta", "acceso"], "count": 6}
+
+// tema popular (chips del hero) y pregunta frecuente (acordeón)
+{"label": "Cuenta", "query": "Cuenta y acceso"}
+{"id": "crear-tu-cuenta", "question": "Crea tu cuenta de PawSpace", "answer": "…", "slug": "crear-tu-cuenta"}
+
+// artículo: `sections` sale del Markdown de `AYUDA_ARTICULO.contenido`
+{"slug": "crear-tu-cuenta", "category": "cuenta", "title": "…", "summary": "…",
+ "updated": "hace 2 semanas", "readingTime": 1, "keywords": ["…"],
+ "intro": "…", "related": ["confirmar-tu-correo"],
+ "sections": [{"id": "pasos-para-registrarte", "title": "Pasos para registrarte",
+               "steps": [{"title": "Abre PawSpace y elige crear una cuenta.", "body": ""}]}]}
+
+// estado del servicio: sin historial inventado, porque no hay tabla de incidentes
+{"estado": "operativo", "title": "Centro de ayuda operativo", "checked": "hace unos segundos",
+ "historial": []}
+```
+
+El Markdown editorial se convierte en secciones: cada `## Título` abre una (`id` sin tildes), cada
+párrafo o punto de lista es un paso con su primera frase como título y el resto como detalle, y los
+enlaces `[texto](url)` se quedan en `texto` porque la pantalla pinta texto, no HTML. Las preguntas
+frecuentes y los temas populares salen del contenido publicado (`AYUDA_ARTICULO`): no hay tablas de
+FAQ ni de temas, así que no se inventan filas.
+
+Los `tema` de soporte son los del ENUM de `TICKET_SOPORTE` (`cuenta`, `privacidad`, `mensajes`,
+`reportes`, `historias`, `otro`); el formulario los manda de vuelta tal cual. Al abrir una solicitud
+se guarda su texto como primer `TICKET_MENSAJE`, que es lo que alimenta la cronología de la persona y
+el hilo del panel.
 
 ## 10. Panel de administración
 
@@ -328,9 +381,9 @@ Todas exigen rol con `dame_rol(...)`: reportes `ADMIN|MODERADOR`, soporte `ADMIN
 
 | Método | Ruta | Respuesta | Estado |
 |---|---|---|---|
-| GET | `/admin/resumen` | `{resumen, metricas, sistema}` | **hay** |
-| GET | `/admin/reportes?estado&categoria&q&page` | `{reportes, total, pagina, paginaSize, abiertos, conteos}` | **hay** |
-| GET | `/admin/reportes/{id}` | reporte + `reportadoPor`, `handle`, `nombre`, `objetivo`, `cronologia`, `apelacion` | **hay** |
+| GET | `/admin/resumen` | `{cuenta, resumen, metricas, reportesRecientes, ticketsRecientes, apelacionesRecientes, actividad, sistema}` | **hay** |
+| GET | `/admin/reportes?estado&categoria&tipo&fecha&q&page` | `{reportes, total, pagina, paginaSize, abiertos, conteos}` | **hay** |
+| GET | `/admin/reportes/{id}` | reporte + `denunciante`, `denunciado`, `relacionados`, `metadatos`, `contenidoNoDisponible` | **hay** |
 | POST | `/admin/reportes/{id}/en-revision` | reporte | **hay** |
 | POST | `/admin/reportes/{id}/resolver` | `{nota}` | **hay** (409 si ya está decidido) |
 | POST | `/admin/reportes/{id}/rechazar` | `{motivo}` | **hay** |
@@ -340,25 +393,49 @@ Todas exigen rol con `dame_rol(...)`: reportes `ADMIN|MODERADOR`, soporte `ADMIN
 | POST | `/admin/apelaciones/{id}/aceptar` | `{resolucion}`; el reporte vuelve a `EN_REVISION` | **hay** |
 | POST | `/admin/apelaciones/{id}/rechazar` | `{resolucion}` | **hay** |
 | GET | `/admin/soporte?estado&tema&q&page` | `{tickets, total, pagina, paginaSize, conteos, temas}` | **hay** |
-| GET | `/admin/soporte/{id}` | `{ticket, mensajes}` | **hay** |
+| GET | `/admin/soporte/{id}` | solicitud + `hilo`, `contacto`, `cronologia` | **hay** |
 | POST | `/admin/soporte/{id}/responder` | `{mensaje}`; pasa a `EN_REVISION` | **hay** |
 | POST | `/admin/soporte/{id}/estado` | `{estado}`; `CERRADA` anota la fecha | **hay** |
 | GET | `/admin/usuarios?filtro&q&page` | `{usuarios, total, pagina, paginaSize, conteos}` | **hay** |
-| GET | `/admin/usuarios/{id}` | `{usuario, mascotas, sanciones}` | **hay** |
+| GET | `/admin/usuarios/{id}` | cuenta + `mascotas`, `sanciones`, `actividad` | **hay** |
 | POST | `/admin/usuarios/{id}/suspender` | `{motivo}` | **hay** (escribe en `SANCION`) |
 | POST | `/admin/usuarios/{id}/reactivar` | `{usuario}` | **hay** (revoca la sanción) |
-| GET | `/admin/ayuda?q&categoria&estado&page` | `{articulos, total, pagina, paginaSize}` | **hay** |
-| GET | `/admin/ayuda/{id}` | artículo + `categoriaNombre` | **hay** |
-| POST | `/admin/ayuda` | `{slug, titulo, categoria, contenido, estado?}` | **hay** |
+| GET | `/admin/ayuda?q&categoria&estado&page` | `{articulos, total, pagina, paginaSize, conteos, categorias}` | **hay** |
+| GET | `/admin/ayuda/{id}` | artículo con `categoriaId`, `minutos`, `actualizado`, `creado` | **hay** |
+| POST | `/admin/ayuda` | `{slug, titulo, categoriaId, resumen, contenido, minutos, orden, estado}` | **hay** |
 | POST | `/admin/ayuda/{id}/estado` | `{estado}` | **hay** |
-| GET | `/admin/ayuda/categorias` | `{categorias}` | **hay** |
-| POST | `/admin/ayuda/categorias` | `{slug, nombre, orden?, activo?}` | **hay** |
+| GET | `/admin/ayuda/categorias` | `{categorias}` con `id`, `slug`, `activa`, `articulos` | **hay** |
+| POST | `/admin/ayuda/categorias` | `{id?, slug, nombre, descripcion?, orden?, activa?}` | **hay** |
 | POST | `/admin/ayuda/categorias/{id}/alternar` | `{categorias}` | **hay** |
 | POST | `/admin/ayuda/categorias/{id}/mover` | `{direction}` | **hay** |
 
 Las columnas de atribución ya existen: `REPORTE.resuelto_por_usuario_id`,
 `REPORTE_APELACION.resuelto_por_usuario_id` y `AYUDA_ARTICULO.autor_usuario_id`
 (`database/migraciones/02-mariadb-admin.sql`).
+
+**Los nombres son los del panel, no los del esquema.** Los filtros llegan como los manda el
+desplegable (`pendientes`, `en-revision`, `resueltos`, `rechazados`; `aceptadas`, `rechazadas`;
+`activos`, `suspendidos`, `administradores`) y los conteos vuelven con esas mismas claves. Las fechas
+van en palabras (`hace 3 días`) y en minutos (`minutos`) porque la cola priorizada ordena por la
+segunda y pinta la primera. El `tipo` del reporte (`publicacion`, `comentario`, `historia`, `mensaje`,
+`mascota`) sale de la clave ajena que venga rellena, y `contenido` es el texto de lo reportado.
+
+```jsonc
+// reporte de la bandeja
+{"id": "61", "tipo": "mascota", "tipoLabel": "Cuenta", "titulo": "Cuenta de @luna",
+ "nombre": "Luna", "handle": "@luna", "categoria": "ACOSO", "categoriaLabel": "Acoso",
+ "estado": "PENDIENTE", "hace": "hace 25 min", "minutos": 25, "contenido": "…",
+ "cronologia": [{"fecha": "hace 25 min", "texto": "Luna reportó la cuenta."}],
+ "reportadoPor": "@toby"}
+
+// métrica del resumen: el número y su nota, como los pinta el pulso por tipo
+{"valor": 59, "nota": "61 nuevas hoy"}
+```
+
+El `origen` de los metadatos dice «Aplicación»: `REPORTE` no guarda el canal y el reporte sólo puede
+entrar por la API. La `actividad` de una cuenta se arma con lo que la base sí sabe de ella (el alta,
+sus sanciones y los reportes que envió); la cronología completa de moderación vive en los eventos de
+Mongo y todavía no se lee desde aquí.
 
 ## 11. Piezas del backend que se reutilizan
 
@@ -381,14 +458,13 @@ Procedimientos disponibles en el nodo Spider: `sp_usuario_crear`, `sp_mascota_cr
 
 | Falta | Efecto |
 |---|---|
-| `Tabla::Mensaje` y `Tabla::TicketSoporte` en la OODB (Rust) | sin adjuntos en mensajes ni capturas en soporte |
+| `Tabla::Mensaje` en la OODB (Rust) | sin adjuntos en los mensajes directos |
+| La captura de soporte se guarda en la OODB (`Tabla::TicketSoporte`) pero el panel no la pinta | la persona la adjunta y el equipo no la ve |
 | Colección `exportaciones` en MongoDB | `POST /ajustes/descargar` solo puede responder “en preparación” |
-| Endpoints de `SANCION` e `INVITACION_TUTOR` | las tablas existen desde `05-mariadb-cuentas.sql`, pero suspender y compartir tutela siguen sin ruta |
-| Verificación de correo | sin tabla y sin pantalla en el frontend: el correo solo se valida por formato |
-| Corte de lectura de `/ayuda` a PostgreSQL | el centro de ayuda no tiene contenido servible |
 | Generación de `NOTIFICACION` al seguir, reaccionar, comentar y mensajear | la campana queda vacía |
 | Eventos de negocio en Mongo para publicar, comentar, reaccionar y reportar | el SIEM solo ve `peticion.leer/escribir` |
 | `post-card.js` pintando `media[].url` | las fotos se ven como texto hasta ese cambio |
+| Cronología de moderación desde los eventos de Mongo | la actividad de una cuenta se arma con lo que hay en MariaDB |
 
 ## 13. Rutas existentes fuera del contrato
 
@@ -424,12 +500,24 @@ distribuida.
 
 ## 14. Verificación
 
-La prueba de humo recorre todas las rutas del contrato que ya están conectadas y comprueba
-códigos y forma de la respuesta (hoy 66 comprobaciones):
+La prueba de humo recorre todas las rutas del contrato que ya están conectadas y comprueba códigos
+y forma de la respuesta (hoy 195 comprobaciones):
 
 ```bash
 ./devops/scripts/probar-api.sh
 ```
+
+Aparte, `probar-contrato.py` compara la respuesta real con la forma que leen las pantallas, campo por
+campo. Un 200 con un campo de menos deja la vista en su estado de error sin que falle la petición, y
+eso no lo ve la prueba de humo:
+
+```bash
+CONTRATO_EMAIL=… CONTRATO_CLAVE=… \
+CONTRATO_ADMIN_EMAIL=… CONTRATO_ADMIN_CLAVE=… ./devops/scripts/probar-contrato.py
+```
+
+Sin las credenciales de administración omite las rutas del panel; también omite las que necesitan
+datos que la base no tenga (una historia viva, por ejemplo).
 
 A mano, ruta por ruta:
 
