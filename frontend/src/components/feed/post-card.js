@@ -22,15 +22,27 @@ export function createPostCard({
   esMia = false,
   onMenu = null,
 } = {}) {
+  // La foto y el nombre llevan al perfil del autor. El resto de la tarjeta
+  // sigue abriendo la publicación.
+  const perfil = `/mascota/${String(post.mascota.handle || '').replace(/^@/, '')}`;
+
   const header = h(
     'header',
     { class: 'ps-post-card__header' },
-    createAvatar({ name: post.mascota.nombre, size: 'md' }),
     h(
-      'div',
-      { class: 'ps-post-card__author' },
-      h('span', { class: 'ps-post-card__name', text: post.mascota.nombre }),
-      h('span', { class: 'ps-post-card__meta' }, `${post.mascota.handle} · ${post.tiempo}`),
+      'a',
+      {
+        class: 'ps-post-card__author-link',
+        href: perfil,
+        attrs: { 'aria-label': `Ver el perfil de ${post.mascota.nombre}` },
+      },
+      createAvatar({ name: post.mascota.nombre, src: post.mascota.avatar, size: 'md' }),
+      h(
+        'span',
+        { class: 'ps-post-card__author' },
+        h('span', { class: 'ps-post-card__name', text: post.mascota.nombre }),
+        h('span', { class: 'ps-post-card__meta' }, `${post.mascota.handle} · ${post.tiempo}`),
+      ),
     ),
   );
 

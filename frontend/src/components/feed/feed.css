@@ -1184,3 +1184,45 @@
 .ps-comment-form__attachment-remove:hover {
   text-decoration: underline;
 }
+
+/* Autor enlazado al perfil: la foto y el nombre, sin mover el resto de la tarjeta */
+.ps-post-card__author-link {
+  display: flex;
+  align-items: center;
+  gap: var(--ps-space-3);
+  color: inherit;
+  text-decoration: none;
+  border-radius: var(--ps-radius-md);
+}
+
+.ps-post-card__author-link:hover .ps-post-card__name {
+  text-decoration: underline;
+}
+
+.ps-post-card__author-link:focus-visible {
+  outline: 2px solid var(--ps-focus);
+  outline-offset: 2px;
+}
+
+/* Lo mismo en el riel: mascota activa y sugerencias */
+.ps-rail__pet-perfil,
+.ps-rail__row-perfil {
+  display: flex;
+  align-items: center;
+  gap: var(--ps-space-3);
+  min-width: 0;
+  flex: 1;
+  color: inherit;
+  text-decoration: none;
+}
+
+.ps-rail__pet-perfil:hover .ps-rail__pet-name,
+.ps-rail__row-perfil:hover .ps-rail__row-name {
+  text-decoration: underline;
+}
+
+.ps-rail__pet-perfil:focus-visible,
+.ps-rail__row-perfil:focus-visible {
+  outline: 2px solid var(--ps-focus);
+  outline-offset: 2px;
+}

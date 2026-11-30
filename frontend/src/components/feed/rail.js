@@ -6,6 +6,11 @@ import { h } from '@/lib/dom.js';
  * Riel derecho del feed: tarjeta de mascota activa, sugerencias para seguir,
  * tendencias y pie. Información secundaria que no compite con el contenido.
  */
+/** Ruta del perfil de una mascota a partir de su handle. */
+export function perfilDe(handle) {
+  return `/mascota/${String(handle || '').replace(/^@/, '')}`;
+}
+
 export function createRail({
   pet,
   sugerencias = [],
@@ -42,13 +47,17 @@ export function createActivePetCard(pet, onChangePet) {
     h(
       'div',
       { class: 'ps-rail__pet' },
-      createAvatar({ name: pet.nombre, size: 'md' }),
       h(
-        'div',
-        { class: 'ps-rail__pet-info' },
-        h('span', { class: 'ps-rail__pet-name', text: pet.nombre }),
-        h('span', { class: 'ps-rail__pet-handle', text: pet.handle }),
-        h('span', { class: 'ps-rail__pet-visibility', text: visibility }),
+        'a',
+        { class: 'ps-rail__pet-perfil', href: perfilDe(pet.handle) },
+        createAvatar({ name: pet.nombre, src: pet.avatar, size: 'md' }),
+        h(
+          'span',
+          { class: 'ps-rail__pet-info' },
+          h('span', { class: 'ps-rail__pet-name', text: pet.nombre }),
+          h('span', { class: 'ps-rail__pet-handle', text: pet.handle }),
+          h('span', { class: 'ps-rail__pet-visibility', text: visibility }),
+        ),
       ),
       h('button', { class: 'ps-rail__link', type: 'button', onClick: onChangePet }, 'Cambiar'),
     ),
@@ -67,12 +76,18 @@ function createSugerenciasCard(sugerencias, { onFollow = null, onFollowError = n
         h(
           'li',
           { class: 'ps-rail__row' },
-          createAvatar({ name: pet.nombre, size: 'sm' }),
+          // La foto y el nombre llevan al perfil de la mascota, como en la
+          // tarjeta de una publicación.
           h(
-            'div',
-            { class: 'ps-rail__row-info' },
-            h('span', { class: 'ps-rail__row-name', text: pet.nombre }),
-            h('span', { class: 'ps-rail__row-handle', text: pet.handle }),
+            'a',
+            { class: 'ps-rail__row-perfil', href: perfilDe(pet.handle) },
+            createAvatar({ name: pet.nombre, src: pet.avatar, size: 'sm' }),
+            h(
+              'span',
+              { class: 'ps-rail__row-info' },
+              h('span', { class: 'ps-rail__row-name', text: pet.nombre }),
+              h('span', { class: 'ps-rail__row-handle', text: pet.handle }),
+            ),
           ),
           createFollowButton({
             siguiendo: Boolean(pet.siguiendo),
