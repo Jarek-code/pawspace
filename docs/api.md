@@ -11,9 +11,9 @@ Base: `http://localhost:8000/api`. Documentación interactiva: `/docs`.
 | | Rutas |
 |---|---|
 | Del contrato | 84 |
-| Funcionando hoy | 55 (queda ayuda, soporte y el resto del panel) |
+| Funcionando hoy | 66 (queda ayuda y soporte) |
 | Existentes con otra ruta o forma | 21 (24 con `/`, `/health` y `/Usuarios`) |
-| Por implementar | 29 |
+| Por implementar | 18 |
 
 Las 21 rutas actuales **no se tiran**: buena parte de cada ruta nueva es llamar a lo que ya existe
 (`Publicacion_Servicio`, `Mascota_Servicio`, `Sesion_Servicio`, `ClienteOodb`) y a los
@@ -329,16 +329,16 @@ Todas exigen rol con `dame_rol(...)`: reportes `ADMIN|MODERADOR`, soporte `ADMIN
 | Método | Ruta | Respuesta | Estado |
 |---|---|---|---|
 | GET | `/admin/resumen` | `{resumen, metricas, sistema}` | **hay** |
-| GET | `/admin/reportes?estado&categoria&tipo&fecha&q&page` | `{reportes, total, pagina, paginaSize, abiertos, conteos}` | falta |
-| GET | `/admin/reportes/{id}` | reporte + `denunciante`, `denunciado`, `relacionados`, `metadatos`, `cronologia` | falta |
-| POST | `/admin/reportes/{id}/en-revision` | reporte | falta |
-| POST | `/admin/reportes/{id}/resolver` | `{nota}` | falta |
-| POST | `/admin/reportes/{id}/rechazar` | `{motivo}` | falta |
-| POST | `/admin/reportes/{id}/moderar` | `{accion, motivo}`, acción `ocultar\|eliminar\|suspender` | falta |
-| GET | `/admin/apelaciones?estado&q&page` | `{apelaciones, total, pagina, paginaSize, conteos}` | falta |
-| GET | `/admin/apelaciones/{id}` | apelación + reporte de origen + `cronologia` | falta |
-| POST | `/admin/apelaciones/{id}/aceptar` | `{resolucion}` | falta |
-| POST | `/admin/apelaciones/{id}/rechazar` | `{resolucion}` | falta |
+| GET | `/admin/reportes?estado&categoria&q&page` | `{reportes, total, pagina, paginaSize, abiertos, conteos}` | **hay** |
+| GET | `/admin/reportes/{id}` | reporte + `reportadoPor`, `handle`, `nombre`, `objetivo`, `cronologia`, `apelacion` | **hay** |
+| POST | `/admin/reportes/{id}/en-revision` | reporte | **hay** |
+| POST | `/admin/reportes/{id}/resolver` | `{nota}` | **hay** (409 si ya está decidido) |
+| POST | `/admin/reportes/{id}/rechazar` | `{motivo}` | **hay** |
+| POST | `/admin/reportes/{id}/moderar` | `{accion, motivo}`, acción `ocultar\|eliminar\|suspender` | **hay** |
+| GET | `/admin/apelaciones?estado&page` | `{apelaciones, total, pagina, paginaSize, conteos}` | **hay** |
+| GET | `/admin/apelaciones/{id}` | apelación + reporte de origen | **hay** |
+| POST | `/admin/apelaciones/{id}/aceptar` | `{resolucion}`; el reporte vuelve a `EN_REVISION` | **hay** |
+| POST | `/admin/apelaciones/{id}/rechazar` | `{resolucion}` | **hay** |
 | GET | `/admin/soporte?estado&tema&q&page` | `{tickets, total, pagina, paginaSize, conteos, temas}` | falta |
 | GET | `/admin/soporte/{id}` | `{ticket, mensajes}` | falta |
 | POST | `/admin/soporte/{id}/responder` | `{mensaje}` | falta |
