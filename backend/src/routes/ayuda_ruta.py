@@ -10,7 +10,7 @@ from typing import Optional
 
 from fastapi import APIRouter, Depends, Query, status
 from pydantic import BaseModel, EmailStr, Field
-from sqlalchemy import text
+from sqlalchemy import bindparam, text
 from sqlalchemy.orm import Session
 
 from src.config.database import get_db
@@ -25,8 +25,24 @@ from src.services.oodb import ClienteOodb, OodbError
 
 router = APIRouter(prefix="/api", tags=["Ayuda"])
 
-TEMAS = ("cuenta", "privacidad", "mensajeria", "reportes", "historias", "otro")
+# Los valores son los del ENUM de `TICKET_SOPORTE`: el formulario los manda de
+# vuelta tal cual, así que no pueden diferir de la columna.
+TEMAS = {
+    "cuenta": "Cuenta y acceso",
+    "privacidad": "Privacidad y seguridad",
+    "mensajes": "Mensajería",
+    "reportes": "Reportes y moderación",
+    "historias": "Historias",
+    "otro": "Otro",
+}
 PLAZO_HORAS = 48
+
+# Lo que conviene tener a mano antes de escribir; es texto del producto.
+ANTES_DE_ESCRIBIR = (
+    "Revisa el centro de ayuda",
+    "Incluye capturas o mensajes de error",
+    "Indica qué dispositivo usas",
+)
 
 
 class Feedback(BaseModel):
@@ -78,18 +94,16 @@ def enviar_feedback(
     )
 
 
-@router.get("/soporte")
-def ver_soporte(
-    db: Session = Depends(get_db),
-    usuario_id: int = Depends(dame_usuario_ahorita),
-    contexto: dict = Depends(dame_mascota_ahorita),
-) -> dict:
-    """Mis solicitudes de soporte y los temas disponibles."""
+def _mis_solicitudes(db: Session, usuario_id: int) -> list[dict]:
+    """Mis solicitudes con lo que pinta la lista: fecha, último movimiento y
+    la cronología del hilo."""
 
-    filas = db.execute(
+    from src.services.feed_servicio import hace_texto
+
+    tickets = db.execute(
         text(
             """
-            SELECT t.id, t.asunto, t.tema, t.estado, t.creado_en, t.cerrada_en
+            SELECT t.id, t.asunto, t.tema, t.estado, t.descripcion, t.creado_en
               FROM TICKET_SOPORTE t
              WHERE t.usuario_id = :usuario
              ORDER BY t.creado_en DESC, t.id DESC
@@ -99,21 +113,73 @@ def ver_soporte(
         {"usuario": usuario_id},
     ).fetchall()
 
-    return {
-        "temas": TEMAS,
-        "plazoHoras": PLAZO_HORAS,
-        "tickets": [
+    if not tickets:
+        return []
+
+    ids = [fila[0] for fila in tickets]
+    mensajes: dict[int, list] = {ticket_id: [] for ticket_id in ids}
+
+    for mensaje in db.execute(
+        text(
+            """
+            SELECT ticket_id, autor_tipo, texto, creado_en
+              FROM TICKET_MENSAJE
+             WHERE ticket_id IN :ids
+             ORDER BY creado_en ASC, id ASC
+            """
+        ).bindparams(bindparam("ids", expanding=True)),
+        {"ids": ids},
+    ).fetchall():
+        mensajes[mensaje[0]].append(mensaje)
+
+    lista = []
+
+    for ticket_id, asunto, tema, estado, descripcion, creado in tickets:
+        hilo = mensajes.get(ticket_id, [])
+        ultimo = hilo[-1][2] if hilo else "Recibimos tu solicitud."
+
+        lista.append(
             {
-                "id": str(fila[0]),
-                "numero": f"#{fila[0]}",
-                "asunto": fila[1],
-                "tema": fila[2],
-                "estado": fila[3],
-                "creadoEn": fila[4].isoformat() if fila[4] else None,
-                "cerradaEn": fila[5].isoformat() if fila[5] else None,
+                "id": str(ticket_id),
+                "asunto": asunto,
+                "tema": (tema or "").lower(),
+                "temaLabel": TEMAS.get((tema or "").lower(), tema),
+                "estado": estado,
+                "fecha": hace_texto(creado),
+                "ultimoMovimiento": ultimo,
+                "detalle": descripcion,
+                "cronologia": [
+                    {
+                        "fecha": hace_texto(mensaje[3]),
+                        "texto": mensaje[2],
+                        "autor": "soporte" if mensaje[1] == "SOPORTE" else "tu",
+                    }
+                    for mensaje in hilo
+                ],
             }
-            for fila in filas
-        ],
+        )
+
+    return lista
+
+
+@router.get("/soporte")
+def ver_soporte(
+    db: Session = Depends(get_db),
+    usuario_id: int = Depends(dame_usuario_ahorita),
+    contexto: dict = Depends(dame_mascota_ahorita),
+) -> dict:
+    """El formulario de soporte y mis solicitudes."""
+
+    return {
+        "topics": [{"value": valor, "label": etiqueta} for valor, etiqueta in TEMAS.items()],
+        "beforeWriting": list(ANTES_DE_ESCRIBIR),
+        "responseTime": {
+            "hours": f"{PLAZO_HORAS} h",
+            "label": "Plazo estimado de respuesta",
+            "schedule": "Días laborables",
+        },
+        "status": ayuda_servicio.estado(),
+        "tickets": _mis_solicitudes(db, usuario_id),
     }
 
 
@@ -164,6 +230,18 @@ async def crear_solicitud(
         },
     )
     nuevo = db.execute(text("SELECT LAST_INSERT_ID()")).scalar()
+
+    # El hilo empieza con lo que escribió la persona: es lo que se ve en la
+    # cronología de la solicitud y en el panel de soporte.
+    db.execute(
+        text(
+            """
+            INSERT INTO TICKET_MENSAJE (ticket_id, autor_tipo, texto)
+            VALUES (:ticket, 'USUARIO', :texto)
+            """
+        ),
+        {"ticket": nuevo, "texto": datos.descripcion.strip()},
+    )
     db.commit()
 
     aviso = None
@@ -183,15 +261,26 @@ async def crear_solicitud(
         except OodbError as error:
             aviso = f"La solicitud se abrió, pero la captura no: {error}"
 
-    return {
-        "ticket": {
+    solicitud = next(
+        (item for item in _mis_solicitudes(db, usuario_id) if item["id"] == str(nuevo)),
+        {
             "id": str(nuevo),
-            "numero": f"#{nuevo}",
-            "estado": "ABIERTA",
-            "tema": tema,
             "asunto": datos.asunto.strip(),
-            "adjunto": adjunto or None,
+            "tema": tema,
+            "temaLabel": TEMAS.get(tema),
+            "estado": "ABIERTA",
+            "fecha": "hace un momento",
+            "ultimoMovimiento": "Recibimos tu solicitud.",
+            "detalle": datos.descripcion.strip(),
+            "cronologia": [],
         },
+    )
+
+    return {
+        # La confirmación repite lo que la persona escribió y el plazo real.
+        "ticket": {**solicitud, "adjunto": adjunto or None},
+        "correo": str(datos.correo),
+        "plazo": f"{PLAZO_HORAS} horas",
         "plazoHoras": PLAZO_HORAS,
         "aviso": aviso,
     }
@@ -247,7 +336,7 @@ def reabrir(
     )
     db.commit()
 
-    return {"ticket": {"id": str(ticket_id), "estado": "ABIERTA"}}
+    return {"tickets": _mis_solicitudes(db, usuario_id)}
 
 
 @router.get("/legal/{slug}")
