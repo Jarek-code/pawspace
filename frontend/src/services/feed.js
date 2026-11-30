@@ -57,6 +57,11 @@ export async function repostPost(id, { mascota }) {
   return post(`/feed/${encodeURIComponent(id)}/republicar`, { mascota });
 }
 
+/** Las publicaciones que la cuenta guardó, de la más reciente a la más vieja. */
+export async function loadSaved() {
+  return get('/feed/guardados');
+}
+
 /** Guarda o quita de guardados la publicación. Devuelve el estado final. */
 export async function toggleSave(id) {
   return post(`/feed/${encodeURIComponent(id)}/guardar`);

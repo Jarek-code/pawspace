@@ -47,23 +47,22 @@ export function crearAccionesDePublicacion({
     openShareDialog({ post, pet, onReposted });
   }
 
-  function guardar(post) {
+  async function guardar(post) {
     const antes = Boolean(post.guardado);
     post.guardado = !antes;
 
-    toggleSave(post.id)
-      .then((respuesta) => {
-        post.guardado = Boolean(respuesta?.guardado);
-        showToast(post.guardado ? 'Publicación guardada.' : 'Quitada de guardados.');
-      })
-      .catch((error) => {
-        post.guardado = antes;
-        showToast(error?.message || 'No pudimos guardar la publicación.', {
-          variant: 'error',
-        });
+    try {
+      const respuesta = await toggleSave(post.id);
+      post.guardado = Boolean(respuesta?.guardado);
+      showToast(post.guardado ? 'Publicación guardada.' : 'Quitada de guardados.');
+    } catch (error) {
+      post.guardado = antes;
+      showToast(error?.message || 'No pudimos guardar la publicación.', {
+        variant: 'error',
       });
+    }
 
-    return !antes;
+    return post.guardado;
   }
 
   function copiarEnlace(post) {

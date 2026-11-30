@@ -11,6 +11,13 @@
   gap: var(--ps-space-4);
 }
 
+/* Pantalla de guardados: cuántos hay, sin ruido */
+.ps-saved__count {
+  margin: 0;
+  color: var(--ps-text-muted);
+  font-size: var(--ps-text-body-sm);
+}
+
 .ps-post-skeleton__line,
 .ps-post-skeleton__media {
   margin-top: var(--ps-space-3);

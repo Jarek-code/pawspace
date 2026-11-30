@@ -442,6 +442,46 @@ def feed(
     }
 
 
+def guardadas(
+    db: Session,
+    usuario_id: int,
+    mascota_activa: Optional[int] = None,
+    limite: int = 50,
+) -> dict:
+    """Las publicaciones que la cuenta guardó, de la más reciente a la más vieja.
+
+    El guardado es de la cuenta (`PUBLICACION_GUARDADA`), no de la mascota, así
+    que la lista no cambia al cambiar de mascota activa.
+    """
+
+    filas = (
+        db.query(Publicacion, Publicacion_texto.texto, Mascota, MascotaPerfil)
+        .join(
+            Publicacion_guardada,
+            Publicacion_guardada.publicacion_id == Publicacion.id,
+        )
+        .outerjoin(
+            Publicacion_texto, Publicacion.id == Publicacion_texto.publicacion_id
+        )
+        .join(Mascota, Publicacion.mascota_id == Mascota.id)
+        .outerjoin(MascotaPerfil, MascotaPerfil.mascota_id == Mascota.id)
+        .filter(
+            Publicacion_guardada.usuario_id == usuario_id,
+            Publicacion.eliminado_en.is_(None),
+            Mascota.eliminada_en.is_(None),
+        )
+        .order_by(Publicacion_guardada.creado_en.desc(), Publicacion.id.desc())
+        .limit(max(1, min(limite, LIMITE_MAXIMO)))
+        .all()
+    )
+
+    # Lo guardado de un perfil que dejó de ser visible no se muestra: el
+    # guardado no da permiso sobre un perfil privado.
+    visibles = [fila for fila in filas if _puede_ver(db, fila[0], mascota_activa)]
+
+    return {"publicaciones": _armar(db, visibles, mascota_activa, usuario_id)}
+
+
 def _puede_ver(db: Session, publicacion: Publicacion, mascota_activa: Optional[int]) -> bool:
     if mascota_activa is not None and publicacion.mascota_id == mascota_activa:
         return True

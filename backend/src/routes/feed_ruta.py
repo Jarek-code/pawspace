@@ -107,6 +107,28 @@ async def ver_feed(
     }
 
 
+@router.get("/guardados")
+async def ver_guardados(
+    db: Session = Depends(get_db),
+    contexto: dict = Depends(dame_mascota_ahorita),
+    oodb: ClienteOodb = Depends(cliente_oodb),
+) -> dict:
+    """Lo que la cuenta guardó, en el orden en que lo guardó. Es la pantalla «Guardados»."""
+
+    datos = feed_servicio.guardadas(
+        db=db,
+        usuario_id=contexto["usuario_id"],
+        mascota_activa=contexto["mascota_id"],
+    )
+    degradado = await feed_servicio.con_medios(oodb, datos["publicaciones"])
+
+    return {
+        **datos,
+        "degradado": degradado,
+        "aviso": AVISO_MEDIOS if degradado else None,
+    }
+
+
 @router.post("", status_code=status.HTTP_201_CREATED)
 async def crear_publicacion(
     datos: publicacion_crear,

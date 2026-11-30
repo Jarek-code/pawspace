@@ -10,6 +10,7 @@ import { h } from '@/lib/dom.js';
 const NAV_ITEMS = [
   { label: 'Inicio', icon: 'home', path: '/inicio' },
   { label: 'Explorar', icon: 'compass', path: '/explorar' },
+  { label: 'Guardados', icon: 'bookmark', path: '/guardados' },
   { label: 'Notificaciones', icon: 'bell', path: '/notificaciones' },
   { label: 'Mensajes', icon: 'message-circle', path: '/mensajes' },
   { label: 'Perfil', icon: 'user', path: '/perfil' },

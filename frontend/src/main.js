@@ -131,6 +131,12 @@ const routes = [
     load: () => import('@/features/feed/pages/post.js'),
   },
   {
+    path: '/guardados',
+    title: 'Guardados',
+    guard: 'auth',
+    load: () => import('@/features/feed/pages/saved.js'),
+  },
+  {
     path: '/perfil',
     title: 'Mi perfil',
     guard: 'auth',

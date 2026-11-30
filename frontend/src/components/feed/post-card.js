@@ -44,9 +44,10 @@ export function createPostCard({
         label: post.guardado ? 'Quitar de guardados' : 'Guardar publicación',
         icon: 'bookmark',
         hidden: !onSave,
-        onSelect: () => {
-          const guardado = onSave ? onSave(post) : !post.guardado;
+        onSelect: async () => {
+          const guardado = onSave ? await onSave(post) : !post.guardado;
           save.setPressed(Boolean(guardado ?? post.guardado));
+          save.setLabel(guardado ? 'Quitar de guardados' : 'Guardar');
         },
       },
       { label: 'Compartir publicación', icon: 'share-2', onSelect: () => onShare?.(post) },
@@ -190,14 +191,20 @@ export function createPostCard({
     label: post.guardado ? 'Quitar de guardados' : 'Guardar',
     align: 'end',
     pressed: Boolean(post.guardado),
-    onClick: () => {
+    onClick: async () => {
       const siguiente = !save.isPressed();
       save.setPressed(siguiente);
+      save.setLabel(siguiente ? 'Quitar de guardados' : 'Guardar');
 
-      if (onSave) {
-        const guardado = onSave(post);
-        save.setPressed(Boolean(guardado ?? siguiente));
+      if (!onSave) {
+        return;
       }
+
+      // El servicio confirma con el estado final; si el guardado falla vuelve
+      // al de antes en vez de dejar el marcador mintiendo.
+      const guardado = Boolean((await onSave(post)) ?? siguiente);
+      save.setPressed(guardado);
+      save.setLabel(guardado ? 'Quitar de guardados' : 'Guardar');
     },
   });
 
@@ -288,6 +295,13 @@ function createAction({
     element.classList.toggle('is-active', next);
   }
 
+  function setLabel(next) {
+    // El texto accesible dice qué hará el botón: «Guardar» o «Quitar de
+    // guardados». Sin esto seguía anunciando «Guardar» ya guardado.
+    element.setAttribute('aria-label', count !== null ? `${next}: ${currentCount}` : next);
+    element.querySelector('.ps-sr-only').textContent = next;
+  }
+
   if (onClick) {
     element.addEventListener('click', onClick);
   }
@@ -296,6 +310,7 @@ function createAction({
     element,
     setCount,
     setPressed,
+    setLabel,
     isPressed: () => Boolean(currentPressed),
     count: () => currentCount,
   };

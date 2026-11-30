@@ -982,6 +982,25 @@ function createComment({ path, body }) {
   return { comentario, comentarios: post.comentarios };
 }
 
+function savedFeed() {
+  return { publicaciones: feedState.filter((post) => post.guardado) };
+}
+
+function toggleFeedSave({ path }) {
+  const id = path.split('/')[2];
+  const post = findPost(id);
+
+  if (!post) {
+    throw new ApiError('Esta publicación ya no está disponible.', 404, {
+      detail: 'Publicación inexistente',
+    });
+  }
+
+  post.guardado = !post.guardado;
+
+  return { guardado: post.guardado, publicacion_id: post.id };
+}
+
 function togglePostLike({ path }) {
   const id = path.split('/')[2];
   const post = findPost(id);
@@ -1026,6 +1045,11 @@ const routes = [
   },
   {
     method: 'GET',
+    pattern: /^\/feed\/guardados$/,
+    handler: savedFeed,
+  },
+  {
+    method: 'GET',
     pattern: /^\/feed\/[^/]+$/,
     handler: feedPost,
   },
@@ -1033,6 +1057,11 @@ const routes = [
     method: 'POST',
     pattern: /^\/feed\/[^/]+\/comentarios$/,
     handler: createComment,
+  },
+  {
+    method: 'POST',
+    pattern: /^\/feed\/[^/]+\/guardar$/,
+    handler: toggleFeedSave,
   },
   {
     method: 'POST',
