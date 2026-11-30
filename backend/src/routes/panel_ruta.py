@@ -66,6 +66,14 @@ def reactivar(
     )
 
 
+class Respuesta(BaseModel):
+    mensaje: Optional[str] = Field(None, max_length=2000)
+
+
+class Estado(BaseModel):
+    estado: Optional[str] = Field(None, max_length=20)
+
+
 class Resolucion(BaseModel):
     nota: Optional[str] = Field(None, max_length=1000)
     motivo: Optional[str] = Field(None, max_length=1000)
@@ -186,3 +194,66 @@ def rechazar_apelacion(
     return panel_servicio.resolver_apelacion(
         db, apelacion_id, False, datos.resolucion or "", quien
     )
+
+
+@router.get("/soporte")
+def ver_soporte(
+    estado: Optional[str] = Query(None),
+    tema: Optional[str] = Query(None),
+    q: Optional[str] = Query(None, max_length=120),
+    page: int = Query(1, ge=1),
+    db: Session = Depends(get_db),
+    _: int = Depends(dame_rol(*ROLES_PANEL)),
+) -> dict:
+    return panel_servicio.listar_tickets(
+        db=db, estado=estado, tema=tema, q=q, pagina=page
+    )
+
+
+@router.get("/soporte/{ticket_id}")
+def ver_ticket(
+    ticket_id: int,
+    db: Session = Depends(get_db),
+    _: int = Depends(dame_rol(*ROLES_PANEL)),
+) -> dict:
+    return panel_servicio.dame_ticket(db, ticket_id)
+
+
+@router.post("/soporte/{ticket_id}/responder")
+def responder_ticket(
+    ticket_id: int,
+    datos: Respuesta,
+    db: Session = Depends(get_db),
+    quien: int = Depends(dame_rol("ADMIN", "SOPORTE")),
+) -> dict:
+    return panel_servicio.responder_ticket(db, ticket_id, datos.mensaje or "", quien)
+
+
+@router.post("/soporte/{ticket_id}/estado")
+def cambiar_estado_ticket(
+    ticket_id: int,
+    datos: Estado,
+    db: Session = Depends(get_db),
+    _: int = Depends(dame_rol("ADMIN", "SOPORTE")),
+) -> dict:
+    return panel_servicio.cambiar_estado_ticket(db, ticket_id, datos.estado or "")
+
+
+@router.get("/usuarios")
+def ver_usuarios(
+    filtro: Optional[str] = Query(None),
+    q: Optional[str] = Query(None, max_length=120),
+    page: int = Query(1, ge=1),
+    db: Session = Depends(get_db),
+    _: int = Depends(dame_rol("ADMIN", "MODERADOR")),
+) -> dict:
+    return panel_servicio.listar_usuarios(db=db, filtro=filtro, q=q, pagina=page)
+
+
+@router.get("/usuarios/{usuario_id}")
+def ver_usuario(
+    usuario_id: int,
+    db: Session = Depends(get_db),
+    _: int = Depends(dame_rol("ADMIN", "MODERADOR")),
+) -> dict:
+    return panel_servicio.dame_usuario(db, usuario_id)

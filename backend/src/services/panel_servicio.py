@@ -734,3 +734,363 @@ def resolver_apelacion(
     db.commit()
 
     return dame_apelacion(db, apelacion_id)
+
+
+# SOPORTE Y CUENTAS DEL PANEL
+
+ESTADOS_TICKET = ("ABIERTA", "EN_REVISION", "CERRADA")
+
+
+def listar_tickets(
+    db: Session,
+    estado: Optional[str] = None,
+    tema: Optional[str] = None,
+    q: Optional[str] = None,
+    pagina: int = 1,
+    por_pagina: int = 8,
+) -> dict:
+    pagina = max(1, pagina)
+    condiciones = []
+    parametros: dict = {}
+
+    if estado:
+        condiciones.append("t.estado = :estado")
+        parametros["estado"] = estado.upper()
+
+    if tema:
+        condiciones.append("t.tema = :tema")
+        parametros["tema"] = tema
+
+    if q:
+        condiciones.append("(t.asunto LIKE :q OR t.correo_contacto LIKE :q)")
+        parametros["q"] = f"%{q}%"
+
+    where = f" WHERE {' AND '.join(condiciones)}" if condiciones else ""
+
+    total = int(
+        db.execute(text(f"SELECT COUNT(*) FROM TICKET_SOPORTE t{where}"), parametros).scalar()
+        or 0
+    )
+
+    filas = db.execute(
+        text(
+            f"""
+            SELECT t.id, t.asunto, t.tema, t.estado, t.correo_contacto, t.creado_en,
+                   m.nombre_usuario
+              FROM TICKET_SOPORTE t
+              LEFT JOIN MASCOTA m ON m.id = t.mascota_id
+              {where}
+             ORDER BY t.creado_en DESC, t.id DESC
+             LIMIT :limite OFFSET :salto
+            """
+        ),
+        {**parametros, "limite": por_pagina, "salto": (pagina - 1) * por_pagina},
+    ).fetchall()
+
+    conteos = {
+        clave: int(
+            db.execute(
+                text("SELECT COUNT(*) FROM TICKET_SOPORTE WHERE estado = :estado"),
+                {"estado": clave},
+            ).scalar()
+            or 0
+        )
+        for clave in ESTADOS_TICKET
+    }
+
+    temas = [
+        fila[0]
+        for fila in db.execute(
+            text("SELECT DISTINCT tema FROM TICKET_SOPORTE ORDER BY tema")
+        ).fetchall()
+        if fila[0]
+    ]
+
+    return {
+        "tickets": [
+            {
+                "id": str(fila[0]),
+                "numero": f"#{fila[0]}",
+                "asunto": fila[1],
+                "tema": fila[2],
+                "estado": fila[3],
+                "correo": fila[4],
+                "creadoEn": fila[5].isoformat() if fila[5] else None,
+                "handle": f"@{fila[6]}" if fila[6] else None,
+            }
+            for fila in filas
+        ],
+        "total": total,
+        "pagina": pagina,
+        "paginaSize": por_pagina,
+        "conteos": conteos,
+        "temas": temas,
+    }
+
+
+def dame_ticket(db: Session, ticket_id: int) -> dict:
+    fila = db.execute(
+        text(
+            """
+            SELECT t.id, t.asunto, t.tema, t.estado, t.correo_contacto, t.descripcion,
+                   t.creado_en, t.cerrada_en, m.nombre_usuario
+              FROM TICKET_SOPORTE t
+              LEFT JOIN MASCOTA m ON m.id = t.mascota_id
+             WHERE t.id = :id
+            """
+        ),
+        {"id": ticket_id},
+    ).fetchone()
+
+    if not fila:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="No encontramos esa solicitud.",
+        )
+
+    mensajes = db.execute(
+        text(
+            """
+            SELECT id, autor_tipo, texto, creado_en
+              FROM TICKET_MENSAJE WHERE ticket_id = :id
+             ORDER BY creado_en ASC, id ASC
+            """
+        ),
+        {"id": ticket_id},
+    ).fetchall()
+
+    return {
+        "ticket": {
+            "id": str(fila[0]),
+            "numero": f"#{fila[0]}",
+            "asunto": fila[1],
+            "tema": fila[2],
+            "estado": fila[3],
+            "correo": fila[4],
+            "descripcion": fila[5],
+            "creadoEn": fila[6].isoformat() if fila[6] else None,
+            "cerradaEn": fila[7].isoformat() if fila[7] else None,
+            "handle": f"@{fila[8]}" if fila[8] else None,
+        },
+        "mensajes": [
+            {
+                "id": str(mensaje[0]),
+                "autor": mensaje[1],
+                "texto": mensaje[2],
+                "creadoEn": mensaje[3].isoformat() if mensaje[3] else None,
+            }
+            for mensaje in mensajes
+        ],
+    }
+
+
+def responder_ticket(db: Session, ticket_id: int, mensaje: str, quien: int) -> dict:
+    limpio = (mensaje or "").strip()
+
+    if not limpio:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="Escribe la respuesta.",
+        )
+
+    existe = db.execute(
+        text("SELECT id FROM TICKET_SOPORTE WHERE id = :id"), {"id": ticket_id}
+    ).fetchone()
+
+    if not existe:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="No encontramos esa solicitud.",
+        )
+
+    db.execute(
+        text(
+            """
+            INSERT INTO TICKET_MENSAJE (ticket_id, autor_tipo, autor_usuario_id, texto)
+            VALUES (:ticket, 'SOPORTE', :quien, :texto)
+            """
+        ),
+        {"ticket": ticket_id, "quien": quien, "texto": limpio[:2000]},
+    )
+    db.execute(
+        text(
+            "UPDATE TICKET_SOPORTE SET estado = 'EN_REVISION' WHERE id = :id AND estado = 'ABIERTA'"
+        ),
+        {"id": ticket_id},
+    )
+    db.commit()
+
+    return dame_ticket(db, ticket_id)
+
+
+def cambiar_estado_ticket(db: Session, ticket_id: int, estado: str) -> dict:
+    limpio = (estado or "").strip().upper()
+
+    if limpio not in ESTADOS_TICKET:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="Ese estado de solicitud no existe.",
+        )
+
+    resultado = db.execute(
+        text(
+            """
+            UPDATE TICKET_SOPORTE
+               SET estado = :estado,
+                   cerrada_en = IF(:estado = 'CERRADA', NOW(), NULL)
+             WHERE id = :id
+            """
+        ),
+        {"estado": limpio, "id": ticket_id},
+    )
+
+    if resultado.rowcount == 0:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="No encontramos esa solicitud.",
+        )
+
+    db.commit()
+
+    return dame_ticket(db, ticket_id)
+
+
+def listar_usuarios(
+    db: Session,
+    filtro: Optional[str] = None,
+    q: Optional[str] = None,
+    pagina: int = 1,
+    por_pagina: int = 8,
+) -> dict:
+    pagina = max(1, pagina)
+    condiciones = []
+    parametros: dict = {}
+
+    if filtro == "activos":
+        condiciones.append("u.activo = 1 AND u.eliminada_en IS NULL")
+    elif filtro == "suspendidos":
+        condiciones.append("u.activo = 0 AND u.eliminada_en IS NULL")
+    elif filtro == "eliminados":
+        condiciones.append("u.eliminada_en IS NOT NULL")
+
+    if q:
+        condiciones.append("(u.nombre LIKE :q OR u.email LIKE :q OR u.nombre_usuario LIKE :q)")
+        parametros["q"] = f"%{q}%"
+
+    where = f" WHERE {' AND '.join(condiciones)}" if condiciones else ""
+
+    total = int(
+        db.execute(text(f"SELECT COUNT(*) FROM USUARIO u{where}"), parametros).scalar() or 0
+    )
+
+    filas = db.execute(
+        text(
+            f"""
+            SELECT u.id, u.nombre, u.email, u.nombre_usuario, u.rol, u.activo,
+                   u.eliminada_en, u.creado_en,
+                   (SELECT COUNT(*) FROM USUARIO_MASCOTA um WHERE um.usuario_id = u.id) AS mascotas
+              FROM USUARIO u
+              {where}
+             ORDER BY u.creado_en DESC, u.id DESC
+             LIMIT :limite OFFSET :salto
+            """
+        ),
+        {**parametros, "limite": por_pagina, "salto": (pagina - 1) * por_pagina},
+    ).fetchall()
+
+    conteos = {
+        "activos": int(db.execute(text("SELECT COUNT(*) FROM USUARIO WHERE activo = 1 AND eliminada_en IS NULL")).scalar() or 0),
+        "suspendidos": int(db.execute(text("SELECT COUNT(*) FROM USUARIO WHERE activo = 0 AND eliminada_en IS NULL")).scalar() or 0),
+        "eliminados": int(db.execute(text("SELECT COUNT(*) FROM USUARIO WHERE eliminada_en IS NOT NULL")).scalar() or 0),
+    }
+
+    return {
+        "usuarios": [
+            {
+                "id": str(fila[0]),
+                "nombre": fila[1],
+                "correo": fila[2],
+                "handle": f"@{fila[3]}" if fila[3] else None,
+                "rol": fila[4],
+                "activo": bool(fila[5]),
+                "eliminada": fila[6] is not None,
+                "alta": fila[7].isoformat() if fila[7] else None,
+                "mascotas": int(fila[8] or 0),
+            }
+            for fila in filas
+        ],
+        "total": total,
+        "pagina": pagina,
+        "paginaSize": por_pagina,
+        "conteos": conteos,
+    }
+
+
+def dame_usuario(db: Session, usuario_id: int) -> dict:
+    fila = db.execute(
+        text(
+            """
+            SELECT u.id, u.nombre, u.email, u.nombre_usuario, u.rol, u.activo,
+                   u.eliminada_en, u.creado_en, u.email_verificado_en
+              FROM USUARIO u WHERE u.id = :id
+            """
+        ),
+        {"id": usuario_id},
+    ).fetchone()
+
+    if not fila:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="No encontramos esa cuenta.",
+        )
+
+    mascotas = db.execute(
+        text(
+            """
+            SELECT m.id, m.nombre, m.nombre_usuario FROM MASCOTA m
+              JOIN USUARIO_MASCOTA um ON um.mascota_id = m.id
+             WHERE um.usuario_id = :id AND m.eliminada_en IS NULL
+            """
+        ),
+        {"id": usuario_id},
+    ).fetchall()
+
+    sanciones = db.execute(
+        text(
+            """
+            SELECT id, tipo, motivo, desde, hasta, revocada_en
+              FROM SANCION WHERE usuario_id = :id
+             ORDER BY creado_en DESC, id DESC LIMIT 20
+            """
+        ),
+        {"id": usuario_id},
+    ).fetchall()
+
+    return {
+        "usuario": {
+            "id": str(fila[0]),
+            "nombre": fila[1],
+            "correo": fila[2],
+            "handle": f"@{fila[3]}" if fila[3] else None,
+            "rol": fila[4],
+            "activo": bool(fila[5]),
+            "eliminada": fila[6] is not None,
+            "alta": fila[7].isoformat() if fila[7] else None,
+            "verificada": fila[8] is not None,
+        },
+        "mascotas": [
+            {"id": mascota[0], "nombre": mascota[1], "handle": f"@{mascota[2]}"}
+            for mascota in mascotas
+        ],
+        "sanciones": [
+            {
+                "id": str(sancion[0]),
+                "tipo": sancion[1],
+                "motivo": sancion[2],
+                "desde": sancion[3].isoformat() if sancion[3] else None,
+                "hasta": sancion[4].isoformat() if sancion[4] else None,
+                "revocada": sancion[5] is not None,
+            }
+            for sancion in sanciones
+        ],
+    }

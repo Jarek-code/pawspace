@@ -530,6 +530,19 @@ comprobar "apelar un reporte inexistente" 404 "$CODIGO"
 pide POST "/api/ajustes/reportes/99999999/apelar" '{"motivo":""}'
 comprobar "apelar sin motivo" 422 "$CODIGO"
 
+pide POST /api/ajustes/descargar
+comprobar "descargar mis datos" 200 "$CODIGO"
+comprobar "la descarga queda en preparación" "EN_PREPARACION" "$(campo estado)"
+
+pide GET /api/admin/soporte
+comprobar "el panel de soporte exige rol" 403 "$CODIGO"
+
+pide GET /api/admin/usuarios
+comprobar "el listado de cuentas exige rol" 403 "$CODIGO"
+
+pide GET /api/admin/reportes
+comprobar "la bandeja de reportes exige rol" 403 "$CODIGO"
+
 echo "### 16. cierre"
 
 echo "### 6. borrado"

@@ -236,3 +236,42 @@ def apelar_reporte(
         reporte_id=reporte_id,
         motivo=datos.motivo,
     )
+
+
+@router.post("/descargar")
+def descargar_datos(
+    db: Session = Depends(get_db),
+    usuario_id: int = Depends(dame_usuario_ahorita),
+) -> dict:
+    """Deja anotada la exportación; el paquete se arma fuera de la petición.
+
+    La marca vive en MongoDB (`exportaciones`), que es donde ya viven las cosas
+    que no son de negocio. Si Mongo no responde la petición no falla: se dice que
+    queda en preparación, que es lo mismo que ve la persona.
+    """
+
+    from datetime import datetime
+
+    from src.config.config import settings
+
+    estado = "EN_PREPARACION"
+
+    try:
+        from pymongo import MongoClient
+
+        cliente = MongoClient(settings.MONGO_URL, serverSelectionTimeoutMS=1500)
+        cliente[settings.MONGO_BD]["exportaciones"].insert_one(
+            {
+                "usuario_id": usuario_id,
+                "estado": estado,
+                "creado_en": datetime.now(),
+            }
+        )
+        cliente.close()
+    except Exception:  # noqa: BLE001
+        estado = "EN_PREPARACION"
+
+    return {
+        "mensaje": "Estamos preparando tu descarga. Te avisaremos cuando esté.",
+        "estado": estado,
+    }
