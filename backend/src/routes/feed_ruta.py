@@ -5,10 +5,10 @@ maneja la transacción y los errores de integridad; aquí sólo se le da al
 frontend el formato que pinta y se cuelgan los medios de la OODB.
 """
 
-from typing import Optional
+from typing import List, Optional
 
 from fastapi import APIRouter, Body, Depends, Query, status
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, Field, field_validator, model_validator
 from sqlalchemy.orm import Session
 
 from src.config.database import get_db
@@ -18,7 +18,7 @@ from src.middleware.chequea_medio import (
     dame_mascota_ahorita,
     pasen_contexto_opcional,
 )
-from src.models.scheme_comentario import comentario_crear
+from src.models.scheme_comentario import AdjuntoComentario, comentario_crear
 from src.models.scheme_publicacion import (
     publicacion_compartir,
     publicacion_crear,
@@ -40,22 +40,34 @@ AVISO_MEDIOS = (
 
 
 class ComentarioNuevo(BaseModel):
-    texto: str = Field(..., min_length=1, max_length=2000)
+    """Comentario del feed: texto, imágenes o las dos cosas."""
+
+    texto: Optional[str] = Field(None, max_length=5000)
     comentario_padre_id: Optional[int] = Field(None, gt=0)
+    media: List[AdjuntoComentario] = Field(default_factory=list)
 
     @field_validator("texto")
 
     @classmethod
 
-    def texto_con_contenido(cls, valor: str) -> str:
+    def texto_con_contenido(cls, valor: Optional[str]) -> Optional[str]:
         """Un texto de sólo espacios no es un comentario."""
+
+        if valor is None:
+            return None
 
         limpio = valor.strip()
 
-        if not limpio:
+        return limpio or None
+
+    @model_validator(mode="after")
+
+    def exigir_contenido(self):
+
+        if not self.texto and not self.media:
             raise ValueError("Escribe un comentario antes de enviarlo.")
 
-        return limpio
+        return self
 
 
 @router.get("")
@@ -121,29 +133,33 @@ async def ver_publicacion(
         mascota_activa=(contexto or {}).get("mascota_id"),
     )
     await feed_servicio.con_medios(oodb, [datos["publicacion"]])
+    await feed_servicio.con_medios_comentarios(oodb, datos["comentarios"])
 
     return datos
 
 
 @router.post("/{publi_id}/comentarios", status_code=status.HTTP_201_CREATED)
-def comentar(
+async def comentar(
     publi_id: int,
     datos: ComentarioNuevo = Body(...),
     db: Session = Depends(get_db),
     contexto: dict = Depends(dame_mascota_ahorita),
+    oodb: ClienteOodb = Depends(cliente_oodb),
 ) -> dict:
     """Comenta como la mascota activa."""
 
     # El alta, la moderación y el permiso los resuelve el controlador de
     # comentarios; aquí sólo se le da la forma del contrato.
-    creado = Comentario_Controlador.crear_comentario(
+    creado = await Comentario_Controlador.crear_comentario(
         publicacion_id=publi_id,
         datos=comentario_crear(
             texto=datos.texto,
             comentario_padre_id=datos.comentario_padre_id,
+            media=datos.media,
         ),
         contexto=contexto,
         db=db,
+        oodb=oodb,
     )
 
     return {
@@ -152,9 +168,11 @@ def comentar(
             "publicacion_id": creado["publicacion_id"],
             "comentario_padre_id": creado["comentario_padre_id"],
             "texto": creado["texto"],
+            "media": creado["adjuntos"],
             "creadoEn": creado["creado_en"].isoformat() if creado["creado_en"] else None,
         },
         "comentarios": feed_servicio.contar_comentarios(db, publi_id),
+        "aviso": creado["aviso"],
         "mensaje": creado["mensaje"],
     }
 

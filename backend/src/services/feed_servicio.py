@@ -515,6 +515,44 @@ def tendencias(db: Session, limite: int = 10, dias: int = 7) -> dict:
     }
 
 
+async def con_medios_comentarios(oodb: ClienteOodb, comentarios: list[dict]) -> bool:
+    """Cuelga la imagen de cada comentario; 404 significa «sin adjuntos»."""
+
+    if not comentarios or not oodb.disponible:
+        return False
+
+    resultados = await asyncio.gather(
+        *(oodb.contenido("COMENTARIO", comentario["id"]) for comentario in comentarios),
+        return_exceptions=True,
+    )
+
+    degradado = False
+
+    for comentario, resultado in zip(comentarios, resultados):
+        if isinstance(resultado, Exception):
+            if (
+                isinstance(resultado, OodbError)
+                and resultado.codigo == status.HTTP_404_NOT_FOUND
+            ):
+                continue
+            degradado = True
+            continue
+
+        adjuntos = resultado.get("adjuntos") or []
+
+        if adjuntos:
+            comentario["media"] = [
+                {
+                    "tipo": adjunto.get("tipo"),
+                    "url": adjunto.get("url"),
+                    "posicion": adjunto.get("posicion"),
+                }
+                for adjunto in adjuntos
+            ]
+
+    return degradado
+
+
 async def con_medios(oodb: ClienteOodb, publicaciones: list[dict]) -> bool:
     """Cuelga los medios de cada publicación. Devuelve si hubo degradación.
 
