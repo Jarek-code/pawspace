@@ -8,7 +8,7 @@ import asyncio
 import json
 from typing import Optional
 
-from fastapi import APIRouter, Depends, Request, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
 from fastapi.responses import StreamingResponse
 from sqlalchemy.orm import Session
 
@@ -29,10 +29,34 @@ def _limpia(handle: str) -> str:
     return (handle or "").strip().lstrip("@")
 
 
+def mascota_del_evento(
+    request: Request,
+    token: Optional[str] = Query(
+        None,
+        max_length=400,
+        description="El mismo token del login; EventSource no puede mandar cabeceras.",
+    ),
+    db: Session = Depends(get_db),
+) -> dict:
+    """Identifica la mascota del flujo SSE.
+
+    `EventSource` no permite cabeceras, así que el token viaja en la consulta.
+    Sólo se acepta aquí; el resto de la API lo exige en `Authorization`.
+    """
+
+    if not token:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Token invalido o expirado",
+        )
+
+    return dame_mascota_ahorita(token=token, db=db)
+
+
 @router.get("/eventos")
 async def eventos(
     request: Request,
-    contexto: dict = Depends(dame_mascota_ahorita),
+    contexto: dict = Depends(mascota_del_evento),
 ) -> StreamingResponse:
     """Canal de avisos de la mascota activa.
 

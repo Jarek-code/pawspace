@@ -210,3 +210,7 @@ def clave_hilo(mascota_id: int, otro_id: int) -> str:
 
 def clave_conversacion(conversacion_id: int) -> str:
     return f"pawspace:conversacion:{conversacion_id}"
+
+
+# Instancia compartida por la aplicación: la caché es un recurso del proceso.
+CACHE = Cache()
