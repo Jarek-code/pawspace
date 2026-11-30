@@ -37,10 +37,18 @@ class UsuarioRespuesta(BaseModel):
 class TokenSesion(BaseModel):
     #Es el token del usuario esto se lo quedara el fronted por que es lo que usara el usuario para tener una sesion 
     #iniciada y no tenga que tener que inciar otra vez (Duarante un tiempo limitado claro)
+    #Los dos nombres viajan juntos: "token_acceso"/"token_tipo" es lo que lee el
+    #frontend (guarda la sesion en localStorage) y "access_token"/"token_type" es
+    #la convencion OAuth2 que usan Swagger y los clientes HTTP. El controlador ya
+    #devolvia los cuatro campos, pero response_model descarta los que no declara.
     access_token : str =""
 
     #El tipo del token es bearer esto debido a que es un standar de seguridad e indica como se le bede pasar el token al frontend
     token_type : str = "bearer"
+
+    token_acceso: str = ""
+
+    token_tipo: str = "bearer"
     
     #Este campo indica que es opcional que se escriba el token directamente el campo puede estar vacio o con texto esto hace que la api
     #no falle cuando llegue a faltar
