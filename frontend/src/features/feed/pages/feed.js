@@ -8,9 +8,11 @@ import { loadFeed } from '@/services/feed.js';
 import { getCurrentPet, listPets } from '@/services/pets.js';
 import {
   accountFromEmail,
+  avisarSeguimiento,
   createFeedContent,
   createFeedLoading,
   normalizePet,
+  seguirMascota,
 } from '@/features/feed/feed-view.js';
 
 /**
@@ -32,6 +34,8 @@ export function createPage({ router } = {}) {
     account,
     notificationCount: 3,
     onCompose: () => router.navigate('/publicar'),
+    onSearch: (value) =>
+      router.navigate(value ? `/buscar?q=${encodeURIComponent(value)}` : '/buscar'),
     onLogout: () => {
       logout();
       router.navigate('/', { replace: true });
@@ -43,7 +47,14 @@ export function createPage({ router } = {}) {
   const content = shell.querySelector('.ps-shell__content');
   const rail = shell.querySelector('.ps-rail');
 
-  loadFeed()
+  // «Para ti» incluye lo propio; «Siguiendo», sólo lo de las mascotas seguidas.
+  let tab = 'para-ti';
+
+  function cargar() {
+    return loadFeed({ soloSeguidos: tab === 'siguiendo' });
+  }
+
+  cargar()
     .then((data) => {
       const renderFeed = (feedData) => {
         rail.replaceChildren(
@@ -51,12 +62,21 @@ export function createPage({ router } = {}) {
             pet,
             ...feedData,
             onChangePet: () => router.navigate('/elegir-mascota'),
+            onFollow: seguirMascota,
+            onFollowError: avisarSeguimiento,
           }),
         );
         content.replaceChildren(
           createFeedContent({
             pet,
             data: feedData,
+            tab,
+            onTabChange: (value) => {
+              tab = value;
+              cargar()
+                .then(renderFeed)
+                .catch(() => {});
+            },
             onCompose: () => router.navigate('/publicar'),
             onOpenPost: (post) => router.navigate(`/publicacion/${post.id}`),
             onOpenStory: (story) =>
@@ -64,7 +84,7 @@ export function createPage({ router } = {}) {
                 `/historias/${story.mascota.handle.replace(/^@/, '')}?desde=${encodeURIComponent('/inicio')}`,
               ),
             onReposted: () => {
-              loadFeed()
+              cargar()
                 .then(renderFeed)
                 .catch(() => {});
             },

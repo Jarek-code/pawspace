@@ -13,6 +13,7 @@ export function createPostCard({
   onLike = null,
   onComment = null,
   onShare = null,
+  onMenu = null,
 } = {}) {
   const header = h(
     'header',
@@ -29,7 +30,16 @@ export function createPostCard({
       {
         class: 'ps-icon-button',
         type: 'button',
-        attrs: { 'aria-label': `Más opciones de la publicación de ${post.mascota.nombre}` },
+        attrs: {
+          'aria-label': `Más opciones de la publicación de ${post.mascota.nombre}`,
+          'aria-haspopup': 'dialog',
+        },
+        // Las opciones de la publicación son las de compartir: republicar,
+        // enviarla por mensaje o copiar el enlace.
+        onClick: (event) => {
+          event.stopPropagation();
+          onMenu?.(post);
+        },
       },
       createIcon('more-horizontal', { size: 20 }),
     ),

@@ -320,11 +320,21 @@ def feed(
     mascota_activa: int,
     cursor: Optional[str] = None,
     limite: int = LIMITE_POR_DEFECTO,
+    solo_seguidos: bool = False,
 ) -> dict:
-    """Lo mío y lo de las mascotas que sigo, de más nuevo a más viejo."""
+    """Lo mío y lo de las mascotas que sigo, de más nuevo a más viejo.
+
+    Con `solo_seguidos` se deja fuera lo propio: es la pestaña «Siguiendo» del
+    feed, frente a «Para ti», que incluye también lo que publica la mascota
+    activa.
+    """
 
     limite = max(1, min(limite, LIMITE_MAXIMO))
-    autores = {mascota_activa, *_autores_que_sigo(db, mascota_activa)}
+    autores = {*_autores_que_sigo(db, mascota_activa)}
+
+    if not solo_seguidos:
+        autores.add(mascota_activa)
+
     bloqueados = _bloqueos(db, mascota_activa)
 
     consulta = _consulta_visible(db, mascota_activa).filter(

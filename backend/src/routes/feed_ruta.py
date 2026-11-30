@@ -76,6 +76,7 @@ async def ver_feed(
         None, max_length=200, description="Token opaco devuelto en next_cursor."
     ),
     limite: int = Query(feed_servicio.LIMITE_POR_DEFECTO, ge=1, le=feed_servicio.LIMITE_MAXIMO),
+    solo_seguidos: bool = Query(False, description="Deja fuera lo de la mascota activa."),
     db: Session = Depends(get_db),
     contexto: dict = Depends(dame_mascota_ahorita),
     oodb: ClienteOodb = Depends(cliente_oodb),
@@ -87,6 +88,7 @@ async def ver_feed(
         mascota_activa=contexto["mascota_id"],
         cursor=cursor,
         limite=limite,
+        solo_seguidos=solo_seguidos,
     )
     degradado = await feed_servicio.con_medios(oodb, datos["publicaciones"])
 

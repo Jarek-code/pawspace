@@ -8,9 +8,9 @@ import { get, post } from '@/services/http.js';
  * (ver docs/API.md). La forma de respuesta es provisional y se ajustará cuando
  * el backend publique su contrato.
  */
-export async function loadFeed() {
+export async function loadFeed({ soloSeguidos = false } = {}) {
   const [posts, stories, sugerencias, tendencias] = await Promise.all([
-    get('/feed'),
+    get(`/feed${soloSeguidos ? '?solo_seguidos=true' : ''}`),
     get('/historias'),
     get('/sugerencias'),
     get('/tendencias'),
