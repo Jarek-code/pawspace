@@ -7,6 +7,23 @@
 --
 -- El rol vive en USUARIO porque se lee en cada peticion del panel; las columnas
 -- de atribucion dicen quien resolvio cada caso.
+--
+-- En una base ya construida hay que repetir las columnas en el nodo de acceso:
+-- el envoltorio de Spider declara sus propias columnas y no las hereda del
+-- maestro, asi que la aplicacion no ve `rol` hasta que se lo agregan. Con el
+-- nodo spider levantado, despues de aplicar este archivo en dn_a:
+--
+--     docker exec pawspace-spider mariadb -uroot -p"$DB_ROOT_PASSWORD" -e "
+--       ALTER TABLE pawspace.USUARIO ADD COLUMN IF NOT EXISTS rol
+--         ENUM('TUTOR','MODERADOR','SOPORTE','EDITOR','ADMIN')
+--         NOT NULL DEFAULT 'TUTOR' AFTER plan;
+--       ALTER TABLE pawspace.REPORTE ADD COLUMN IF NOT EXISTS
+--         resuelto_por_usuario_id BIGINT UNSIGNED NULL AFTER resolucion;
+--       ALTER TABLE pawspace.REPORTE_APELACION ADD COLUMN IF NOT EXISTS
+--         resuelto_por_usuario_id BIGINT UNSIGNED NULL AFTER resolucion;"
+--
+-- Con la base reconstruida desde cero no hace falta: `generar_sql.py` ya emite
+-- el envoltorio con las columnas de `database/schema.sql`.
 
 USE pawspace;
 
