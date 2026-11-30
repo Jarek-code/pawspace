@@ -121,10 +121,11 @@ async def eventos(
 async def ver_bandeja(
     db: Session = Depends(get_db),
     contexto: dict = Depends(dame_mascota_ahorita),
+    oodb: ClienteOodb = Depends(cliente_oodb),
 ) -> dict:
     """Conversaciones, solicitudes y totales. Cacheado por mascota."""
 
-    return await mensaje_servicio.bandeja(db, contexto["mascota_id"], CACHE)
+    return await mensaje_servicio.bandeja(db, contexto["mascota_id"], CACHE, oodb)
 
 
 @router.get("/{handle}")
@@ -132,11 +133,12 @@ async def ver_hilo(
     handle: str,
     db: Session = Depends(get_db),
     contexto: dict = Depends(dame_mascota_ahorita),
+    oodb: ClienteOodb = Depends(cliente_oodb),
 ) -> dict:
     """El hilo completo; abrirlo marca leído."""
 
     return await mensaje_servicio.hilo(
-        db, contexto["mascota_id"], _limpia(handle), CACHE
+        db, contexto["mascota_id"], _limpia(handle), CACHE, oodb
     )
 
 

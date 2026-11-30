@@ -20,8 +20,27 @@ export async function loadConversation(handle) {
   return get(`/mensajes/${cleanHandle(handle)}`);
 }
 
-export async function sendMessage(handle, { texto = '', adjunto = null } = {}) {
-  return post(`/mensajes/${cleanHandle(handle)}`, { texto, adjunto });
+export async function sendMessage(
+  handle,
+  { texto = '', adjuntos = [], clave_cliente = null } = {},
+) {
+  // El alta espera una lista de adjuntos con `tipo` (IMAGEN o VIDEO) y la URL
+  // que sirve `/api/adjuntos`; un objeto suelto, o una URL `blob:` del
+  // navegador, devuelven 422.
+  const lista = (Array.isArray(adjuntos) ? adjuntos : adjuntos ? [adjuntos] : []).map(
+    (adjunto, indice) => ({
+      tipo: adjunto.tipo || 'IMAGEN',
+      url: adjunto.url,
+      posicion: adjunto.posicion ?? indice + 1,
+      ...(adjunto.duracion ? { duracion: adjunto.duracion } : {}),
+    }),
+  );
+
+  return post(`/mensajes/${cleanHandle(handle)}`, {
+    texto,
+    adjuntos: lista,
+    clave_cliente,
+  });
 }
 
 export async function acceptRequest(handle) {

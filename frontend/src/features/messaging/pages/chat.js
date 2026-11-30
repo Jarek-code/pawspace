@@ -12,6 +12,7 @@ import { createChatThread } from '@/components/messaging/chat-thread.js';
 import { createMessageComposer } from '@/components/messaging/message-composer.js';
 import { h } from '@/lib/dom.js';
 import { currentSession, logout } from '@/services/auth.js';
+import { subirImagen } from '@/services/attachments.js';
 import { loadProfile } from '@/services/profiles.js';
 import { getCurrentPet, listPets } from '@/services/pets.js';
 import {
@@ -268,11 +269,36 @@ export function createPage({ router, params } = {}) {
     thread.scrollToEnd();
   }
 
-  async function deliver(payload) {
+  async function deliver({ texto, archivo = null, adjuntos = null }) {
     composer.setLoading(true);
 
+    // La foto se sube antes de mandar el mensaje: el alta necesita la URL del
+    // archivo, no el archivo. Si la subida falla, el mensaje no sale y el texto
+    // se queda en el campo para reintentar.
+    let lista = adjuntos;
+    let errorSubida = null;
+
+    if (!lista && archivo) {
+      try {
+        const subida = await subirImagen(archivo);
+        lista = [
+          {
+            tipo: 'IMAGEN',
+            url: subida.url,
+            posicion: 1,
+          },
+        ];
+      } catch (error) {
+        errorSubida = error;
+      }
+    }
+
     try {
-      const result = await sendMessage(handle, payload);
+      if (errorSubida) {
+        throw errorSubida;
+      }
+
+      const result = await sendMessage(handle, { texto, adjuntos: lista || [] });
 
       if (!data.mensajes.some((item) => item.id === result.mensaje.id)) {
         data.mensajes.push(result.mensaje);
@@ -293,8 +319,12 @@ export function createPage({ router, params } = {}) {
       data.mensajes.push({
         id: `msg_error_${Date.now()}`,
         propia: true,
-        texto: payload.texto,
-        adjunto: payload.adjunto,
+        texto,
+        // El adjunto se conserva para que «Reintentar» no tenga que volver a
+        // subirlo cuando la subida ya salió bien.
+        adjunto: lista?.[0] ? { ...lista[0], tipo: 'image', nombre: 'Foto' } : null,
+        archivo,
+        adjuntos: lista,
         hora,
         fecha: 'Hoy',
         estado: 'error',
@@ -310,7 +340,11 @@ export function createPage({ router, params } = {}) {
   async function retryMessage(mensaje) {
     data.mensajes = data.mensajes.filter((item) => item.id !== mensaje.id);
     paintThread();
-    await deliver({ texto: mensaje.texto, adjunto: mensaje.adjunto || null });
+    await deliver({
+      texto: mensaje.texto,
+      archivo: mensaje.archivo || null,
+      adjuntos: mensaje.adjuntos || null,
+    });
   }
 
   function readDraft() {

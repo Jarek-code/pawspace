@@ -60,7 +60,24 @@ export function sendMessage({ handle, body }) {
   }
 
   const texto = String(body?.texto || '').trim();
-  const adjunto = body?.adjunto || null;
+  // El alta recibe una lista (`adjuntos`) con `tipo` y `url`; `adjunto` suelto
+  // se acepta por compatibilidad. El mensaje guardado, en cambio, lleva un solo
+  // adjunto ya traducido, que es lo que pinta la burbuja.
+  const lista = Array.isArray(body?.adjuntos)
+    ? body.adjuntos
+    : body?.adjunto
+      ? [body.adjunto]
+      : [];
+  const primero = lista[0] || null;
+  const esImagen = String(primero?.tipo || 'IMAGEN').toUpperCase() === 'IMAGEN';
+  const adjunto = primero
+    ? {
+        tipo: esImagen ? 'image' : 'video',
+        url: primero.url || null,
+        nombre: primero.nombre || (esImagen ? 'Foto' : 'Vídeo'),
+        ...(primero.tamano ? { tamano: primero.tamano } : {}),
+      }
+    : null;
 
   if (!texto && !adjunto) {
     throw new ApiError('Escribe un mensaje antes de enviarlo.', 422, {

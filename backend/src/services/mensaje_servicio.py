@@ -18,6 +18,7 @@ fila (el ancla es `(tabla, id)`).
 
 from __future__ import annotations
 
+import asyncio
 from datetime import datetime, timedelta
 from typing import Optional
 
@@ -225,9 +226,45 @@ def _adjunto_desde(adjuntos: list[dict]) -> Optional[dict]:
     }
 
 
+async def con_adjuntos(oodb: ClienteOodb, mensajes: list[dict]) -> bool:
+    """Cuelga el adjunto de cada mensaje del hilo. Devuelve si hubo degradación.
+
+    El archivo no vive en MariaDB: se ancló a `MENSAJE` en la OODB al enviar.
+    Sin esta lectura el hilo pintaba la foto recién enviada y la perdía al
+    recargar, porque la fila sólo guarda el texto.
+
+    La OODB responde 404 cuando el mensaje no lleva nada anclado, y eso no es un
+    error: la mayoría de los mensajes son sólo texto.
+    """
+
+    if not mensajes:
+        return False
+
+    if not oodb.disponible:
+        return True
+
+    resultados = await asyncio.gather(
+        *(oodb.adjuntos("MENSAJE", mensaje["id"]) for mensaje in mensajes),
+        return_exceptions=True,
+    )
+
+    degradado = False
+
+    for mensaje, resultado in zip(mensajes, resultados):
+        if isinstance(resultado, Exception):
+            if isinstance(resultado, OodbError) and resultado.codigo == status.HTTP_404_NOT_FOUND:
+                continue
+            degradado = True
+            continue
+
+        mensaje["adjunto"] = _adjunto_desde(resultado)
+
+    return degradado
+
+
 # LECTURA
 
-async def bandeja(db: Session, mascota_id: int, cache: Cache) -> dict:
+async def bandeja(db: Session, mascota_id: int, cache: Cache, oodb: ClienteOodb) -> dict:
     """Conversaciones, solicitudes y totales de la mascota activa."""
 
     clave = cache_mod.clave_bandeja(mascota_id)
@@ -251,6 +288,9 @@ async def bandeja(db: Session, mascota_id: int, cache: Cache) -> dict:
     )
 
     conversaciones, solicitudes = [], []
+    # Último mensaje de cada conversación, para poder decir «te compartió una
+    # foto» cuando el mensaje no lleva texto.
+    ultimos: dict[int, dict] = {}
 
     for participante, conversacion in participaciones:
         otro_id = next(
@@ -306,6 +346,37 @@ async def bandeja(db: Session, mascota_id: int, cache: Cache) -> dict:
         else:
             conversaciones.append(item)
 
+        if ultimo is not None:
+            ultimos[conversacion.id] = {"id": ultimo.id, "item": item}
+
+    # La bandeja dice qué llegó al final aunque el último mensaje fuera una foto
+    # sin texto; sin esto la conversación aparecía con el renglón en blanco.
+    if ultimos:
+        fichas = [{"id": fila["id"], "adjunto": None} for fila in ultimos.values()]
+        await con_adjuntos(oodb, fichas)
+        por_mensaje = {ficha["id"]: ficha["adjunto"] for ficha in fichas}
+
+        for fila in ultimos.values():
+            adjunto = por_mensaje.get(fila["id"])
+            item = fila["item"]
+
+            if adjunto and not item["ultimoMensaje"]:
+                item["ultimoMensaje"] = (
+                    "Te compartió una foto"
+                    if adjunto["tipo"] == "image"
+                    else "Te compartió un vídeo"
+                )
+
+            if adjunto:
+                item["archivos"] = [
+                    {
+                        "id": f"a{fila['id']}",
+                        "tipo": adjunto["tipo"],
+                        "nombre": adjunto["nombre"],
+                        "fecha": item["tiempo"],
+                    }
+                ]
+
     bloqueados = {
         fila[0]
         for fila in db.query(Bloqueo.bloqueado_id)
@@ -352,7 +423,7 @@ async def bandeja(db: Session, mascota_id: int, cache: Cache) -> dict:
 
 
 async def hilo(
-    db: Session, mascota_id: int, handle: str, cache: Cache
+    db: Session, mascota_id: int, handle: str, cache: Cache, oodb: ClienteOodb
 ) -> dict:
     """Los mensajes con una mascota; abrir el hilo lo marca leído."""
 
@@ -433,6 +504,13 @@ async def hilo(
         },
         "mensajes": [_como_mensaje(fila, mascota_id) for fila in filas],
     }
+
+    # Las fotos no están en la fila: se leen de la OODB, donde quedaron ancladas
+    # al enviar. Si el servicio no responde, el hilo se lee igual, sin adjuntos.
+    degradado = await con_adjuntos(oodb, datos["mensajes"])
+
+    if degradado:
+        datos["aviso"] = "No pudimos leer los archivos adjuntos del hilo."
 
     await cache.guardar(clave, datos, cache_mod.VIDA_HILO)
     _marcar_leido(db, conversacion.id, mascota_id)

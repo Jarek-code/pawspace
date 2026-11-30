@@ -15,8 +15,15 @@ function formatSize(bytes) {
 /**
  * CMP-81 — MessageComposer.
  * Campo que crece hasta cinco líneas, adjunto con vista previa, Enter para
- * enviar y Shift+Enter para salto de línea. Conserva el texto si el envío
- * falla y deshabilita el envío con el campo vacío.
+ * enviar y Shift+Enter para salto de línea. Conserva el texto y el archivo si el
+ * envío falla, y deshabilita el envío con el campo vacío.
+ *
+ * El compositor entrega el archivo tal cual (`archivo`): subirlo es trabajo de
+ * la pantalla, que es la que habla con `/api/adjuntos`. Antes mandaba al backend
+ * el objeto de la vista previa —un `{tipo: "image", url: blob:…}` con el nombre
+ * y el tamaño del navegador— y el alta respondía 422: el backend espera una
+ * lista de adjuntos con `tipo` (IMAGEN o VIDEO) y una URL servida por la API. Un
+ * `blob:` no lo es, y «image» no es un tipo válido.
  */
 export function createMessageComposer({
   recipientName = '',
@@ -51,7 +58,7 @@ export function createMessageComposer({
 
   const fileInput = h('input', {
     type: 'file',
-    accept: 'image/*,.pdf,.txt,.doc,.docx',
+    accept: 'image/*',
     class: 'ps-sr-only',
     tabindex: '-1',
     attrs: { 'aria-hidden': 'true' },
@@ -82,6 +89,10 @@ export function createMessageComposer({
   let attachment = null;
 
   function clearAttachment() {
+    if (attachment?.previewUrl) {
+      URL.revokeObjectURL(attachment.previewUrl);
+    }
+
     attachment = null;
     attachmentHost.hidden = true;
     attachmentHost.replaceChildren();
@@ -94,18 +105,11 @@ export function createMessageComposer({
       return;
     }
 
-    const preview =
-      attachment.tipo === 'image'
-        ? h('img', {
-            class: 'ps-message-composer__thumb',
-            src: attachment.url,
-            alt: attachment.nombre,
-          })
-        : h(
-            'span',
-            { class: 'ps-message-composer__file-icon', 'aria-hidden': 'true' },
-            createIcon('image', { size: 18 }),
-          );
+    const preview = h('img', {
+      class: 'ps-message-composer__thumb',
+      src: attachment.previewUrl,
+      alt: attachment.nombre,
+    });
 
     attachmentHost.hidden = false;
     attachmentHost.replaceChildren(
@@ -141,6 +145,15 @@ export function createMessageComposer({
       return;
     }
 
+    // Un mensaje lleva fotos: es lo que el backend sabe guardar (IMAGEN o
+    // VIDEO). Ofrecer un PDF que nunca va a subir era prometer lo que no hay.
+    if (!file.type.startsWith('image/')) {
+      error.textContent = 'Los mensajes llevan fotos. Elige una imagen.';
+      error.hidden = false;
+      fileInput.value = '';
+      return;
+    }
+
     if (file.size > MAX_FILE_SIZE) {
       error.textContent = 'El archivo supera los 5 MB. Elige uno más pequeño.';
       error.hidden = false;
@@ -148,11 +161,13 @@ export function createMessageComposer({
       return;
     }
 
+    clearAttachment();
+
     attachment = {
-      tipo: file.type.startsWith('image/') ? 'image' : 'file',
+      file,
       nombre: file.name,
       tamano: formatSize(file.size),
-      url: file.type.startsWith('image/') ? URL.createObjectURL(file) : null,
+      previewUrl: URL.createObjectURL(file),
     };
 
     renderAttachment();
@@ -214,14 +229,9 @@ export function createMessageComposer({
 
     onSubmit?.({
       texto: currentText(),
-      adjunto: attachment
-        ? {
-            tipo: attachment.tipo,
-            nombre: attachment.nombre,
-            tamano: attachment.tamano,
-            url: attachment.url,
-          }
-        : null,
+      // El archivo va tal cual: la pantalla lo sube y manda la URL definitiva.
+      archivo: attachment ? attachment.file : null,
+      nombreArchivo: attachment ? attachment.nombre : '',
     });
   }
 
