@@ -166,12 +166,27 @@ comprobar "el contador de comentarios" "1" "$(campo comentarios)"
 pide POST "/api/feed/$PUBLICACION/comentarios" "{\"texto\":\"Una respuesta\",\"comentario_padre_id\":$COMENTARIO}"
 comprobar "respuesta a un comentario" 201 "$CODIGO"
 comprobar "la respuesta apunta a su padre" "$COMENTARIO" "$(campo comentario.comentario_padre_id)"
+COMENTARIO_RESPUESTA=$(campo comentario.id)
 
 pide POST "/api/feed/$PUBLICACION/comentarios" '{"texto":"   "}'
 comprobar "comentario vacío" 422 "$CODIGO"
 
 pide POST "/api/feed/$PUBLICACION/comentarios" '{"texto":"x","comentario_padre_id":99999999}'
 comprobar "padre inexistente" 404 "$CODIGO"
+
+pide POST "/api/feed/$PUBLICACION/comentarios" "{\"texto\":\"tercer nivel\",\"comentario_padre_id\":$COMENTARIO_RESPUESTA}"
+comprobar "responder a una respuesta" 422 "$CODIGO"
+
+pide POST "/api/feed/$PUBLICACION/comentarios" "{\"media\":[{\"tipo\":\"IMAGEN\",\"url\":\"$API/api/adjuntos/archivo/comentario.jpg\"}]}"
+comprobar "comentario sólo con imagen" 201 "$CODIGO"
+comprobar "la imagen vuelve en la respuesta" "1" "$(campo lista:comentario.media)"
+COMENTARIO_CON_IMAGEN=$(campo comentario.id)
+
+pide GET "/api/adjuntos/COMENTARIO/$COMENTARIO_CON_IMAGEN"
+comprobar "la imagen del comentario quedó anclada" "COMENTARIO:$COMENTARIO_CON_IMAGEN" "$(campo ancla)"
+
+pide POST "/api/feed/$PUBLICACION/comentarios" '{"media":[{"tipo":"VIDEO","url":"http://x/video.mp4"}]}'
+comprobar "comentario con vídeo" 422 "$CODIGO"
 
 pide POST "/api/feed/$PUBLICACION/me-gusta"
 comprobar "me gusta" "True" "$(campo meGusta)"
