@@ -111,6 +111,11 @@ async def ver_visor(
 
     for grupo in datos["grupos"]:
         await historia_servicio.con_medios(oodb, grupo["stories"])
+        # Una historia sin adjunto no se puede pintar: no entra al visor.
+        grupo["stories"] = [historia for historia in grupo["stories"] if historia.get("media")]
+
+    datos["grupos"] = [grupo for grupo in datos["grupos"] if grupo["stories"]]
+    datos["inicio"] = min(datos.get("inicio") or 0, max(0, len(datos["grupos"]) - 1))
 
     return datos
 

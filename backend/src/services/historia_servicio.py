@@ -151,9 +151,13 @@ def _como_historia(historia: Historia, mascota: Mascota, cuenta: dict, viewer: O
         "likes": cuenta["gusta"].get(historia.id, 0),
         "meGusta": historia.id in cuenta["mios"],
         "propia": viewer == historia.mascota_id,
-        "creadoEn": historia.creado_en.isoformat() if historia.creado_en else None,
-        "venceEn": historia.vence_en.isoformat() if historia.vence_en else None,
+        # `creadoEn` y `fecha` son lo que se lee («hace 3 h»); el instante exacto
+        # va en `creado`.
+        "creadoEn": _reloj(historia.creado_en),
+        "fecha": _reloj(historia.creado_en),
         "tiempo": _reloj(historia.creado_en),
+        "creado": historia.creado_en.isoformat() if historia.creado_en else None,
+        "venceEn": historia.vence_en.isoformat() if historia.vence_en else None,
         "mascota": {
             "id": mascota.id,
             "nombre": mascota.nombre,
@@ -491,9 +495,12 @@ async def con_medios(oodb: ClienteOodb, historias: list[dict]) -> bool:
         adjuntos = resultado.get("adjuntos") or []
 
         if adjuntos:
+            # La pantalla distingue `image` de `video` por `type`.
+            tipo = str(adjuntos[0].get("tipo") or "").lower()
             historia["media"] = {
-                "tipo": adjuntos[0].get("tipo"),
+                "type": "video" if tipo == "video" else "image",
                 "url": adjuntos[0].get("url"),
+                "alt": historia.get("texto") or "Historia",
                 "duracion": adjuntos[0].get("duracion"),
             }
 
