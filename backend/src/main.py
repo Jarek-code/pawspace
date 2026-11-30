@@ -27,6 +27,7 @@ from src.routes.comentario_ruta import router as comentario_ruta
 from pawspace_logs import ClienteLogs
 from pawspace_logs.middleware import MiddlewareLogs
 from fastapi.middleware.cors import CORSMiddleware
+from starlette.middleware.base import BaseHTTPMiddleware
 
 logs = ClienteLogs(
     url=settings.MONGO_URL,
@@ -135,6 +136,29 @@ app.include_router(adjunto)
 
 
 app.add_middleware(MiddlewareLogs,cliente=logs, excluir=("/health", "/docs", "/redoc", "/openapi.json"))
+
+# Cabeceras de seguridad también en la API: el despliegue sirve la API detrás de
+# nginx, pero hay clientes que la llaman de frente y no deben quedarse sin ellas.
+CABECERAS_SEGURIDAD = {
+    "X-Content-Type-Options": "nosniff",
+    "X-Frame-Options": "DENY",
+    "Referrer-Policy": "strict-origin-when-cross-origin",
+    "Content-Security-Policy": "default-src 'none'; frame-ancestors 'none'",
+    "Permissions-Policy": "camera=(), microphone=(), geolocation=(), payment=()",
+}
+
+
+class MiddlewareSeguridad(BaseHTTPMiddleware):
+    async def dispatch(self, request, call_next):
+        respuesta = await call_next(request)
+
+        for nombre, valor in CABECERAS_SEGURIDAD.items():
+            respuesta.headers.setdefault(nombre, valor)
+
+        return respuesta
+
+
+app.add_middleware(MiddlewareSeguridad)
 
 @app.get("/")
 async def root():

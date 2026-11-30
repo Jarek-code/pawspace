@@ -26,7 +26,7 @@ from src.models.ME_GUSTA import Me_gusta_publicacion
 from src.models.PUBLICACION import Publicacion, Publicacion_guardada, Publicacion_texto
 from src.models.SEGUIMIENTO import Bloqueo, Seguimiento
 from src.services.comentario_servicio import Comentario_Servicio
-from src.services.oodb import ClienteOodb, OodbError
+from src.services.oodb import ClienteOodb, OodbError, ruta_publica
 from src.services import recomendacion_servicio
 from src.services.publicacion_servicio import Publicacion_Servicio
 
@@ -314,7 +314,7 @@ def _como_publicacion(fila, contadores: dict, originales: dict) -> dict:
             "id": mascota.id,
             "nombre": mascota.nombre,
             "handle": _handle(mascota.nombre_usuario),
-            "avatar": perfil.foto_perfil_url if perfil else None,
+            "avatar": ruta_publica(perfil.foto_perfil_url) if perfil else None,
         },
         "tiempo": hace(publicacion.creado_en),
         "creadoEn": publicacion.creado_en.isoformat() if publicacion.creado_en else None,
@@ -586,7 +586,7 @@ def _comentario_del_contrato(nodo: dict) -> dict:
             "id": autor.get("id"),
             "nombre": autor.get("nombre"),
             "handle": _handle(autor.get("nombre_usuario") or ""),
-            "avatar": autor.get("foto_perfil_url"),
+            "avatar": ruta_publica(autor.get("foto_perfil_url")),
             "verificada": autor.get("verificada"),
         },
         "comentario_padre_id": nodo.get("comentario_padre_id"),
@@ -780,9 +780,9 @@ def ficha_resumida(
         "especie": especie,
         "raza": raza,
         "bio": perfil.biografia if perfil else None,
-        "avatar": perfil.foto_perfil_url if perfil else None,
+        "avatar": ruta_publica(perfil.foto_perfil_url) if perfil else None,
         # La portada es lo que pinta la cabecera de la tarjeta en explorar.
-        "portada": perfil.foto_portada_url if perfil else None,
+        "portada": ruta_publica(perfil.foto_portada_url) if perfil else None,
         "seguidores": int(seguidores or 0),
         "publicaciones": int(publicaciones or 0),
         "siguiendo": bool(siguiendo),
@@ -854,7 +854,7 @@ async def con_medios_comentarios(oodb: ClienteOodb, comentarios: list[dict]) -> 
             comentario["media"] = [
                 {
                     "tipo": adjunto.get("tipo"),
-                    "url": adjunto.get("url"),
+                    "url": ruta_publica(adjunto.get("url")),
                     "posicion": adjunto.get("posicion"),
                 }
                 for adjunto in adjuntos
@@ -899,7 +899,7 @@ async def con_medios(oodb: ClienteOodb, publicaciones: list[dict]) -> bool:
             publicacion["media"] = [
                 {
                     "tipo": adjunto.get("tipo"),
-                    "url": adjunto.get("url"),
+                    "url": ruta_publica(adjunto.get("url")),
                     "posicion": adjunto.get("posicion"),
                     "duracion": adjunto.get("duracion"),
                 }

@@ -8,6 +8,7 @@ from datetime import datetime, timedelta, timezone
 from src.models.scheme_c_mascota import MascotaCrear
 from src.models.MASCOTA import Especie, Mascota, MascotaPerfil, Raza, UsuarioMascota
 from src.middleware.chequea_medio import Llave_super_secreta, Algoritmo_Cifrador
+from src.services.oodb import ruta_publica
 
 # La columna guarda una letra (`CHAR(1)`) y la pantalla habla en palabras: el
 # formulario del alta manda «Hembra» y el del perfil espera lo mismo de vuelta.
@@ -67,7 +68,7 @@ class Mascota_Servicio:
             # Biografía y foto viven en el satélite MASCOTA_PERFIL: la fila
             # caliente de MASCOTA no las lleva.
             "bio": perfil.biografia if perfil else None,
-            "avatar": perfil.foto_perfil_url if perfil else None,
+            "avatar": ruta_publica(perfil.foto_perfil_url) if perfil else None,
             "portada": perfil.foto_portada_url if perfil else None,
             "privacidad": "privado" if mascota.es_privada else "publico",
             "verificada": bool(mascota.verificada),

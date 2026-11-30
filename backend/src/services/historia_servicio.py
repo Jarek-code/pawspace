@@ -21,7 +21,7 @@ from src.models.HISTORIA import Historia, HistoriaVista
 from src.models.MASCOTA import Mascota, MascotaPerfil, MascotaPreferencias
 from src.models.ME_GUSTA import Me_gusta_historia
 from src.models.SEGUIMIENTO import Bloqueo, Seguimiento
-from src.services.oodb import ClienteOodb, OodbError
+from src.services.oodb import ClienteOodb, OodbError, ruta_publica
 
 HORAS_DE_VIDA = 24
 MAXIMO_MEDIA = 1
@@ -499,7 +499,7 @@ async def con_medios(oodb: ClienteOodb, historias: list[dict]) -> bool:
             tipo = str(adjuntos[0].get("tipo") or "").lower()
             historia["media"] = {
                 "type": "video" if tipo == "video" else "image",
-                "url": adjuntos[0].get("url"),
+                "url": ruta_publica(adjuntos[0].get("url")),
                 "alt": historia.get("texto") or "Historia",
                 "duracion": adjuntos[0].get("duracion"),
             }
