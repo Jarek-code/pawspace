@@ -64,6 +64,53 @@ def hace(fecha: Optional[datetime]) -> str:
     return f"{dias} d"
 
 
+def minutos_desde(fecha: Optional[datetime]) -> int:
+    """Minutos transcurridos; las colas del panel ordenan por antigüedad."""
+
+    if fecha is None:
+        return 0
+
+    ahora = datetime.now(timezone.utc).replace(tzinfo=None)
+
+    return max(0, int((ahora - fecha).total_seconds() // 60))
+
+
+def hace_texto(fecha: Optional[datetime]) -> str:
+    """Tiempo relativo en palabras: «hace 3 días», «hace 2 semanas»."""
+
+    minutos = minutos_desde(fecha)
+
+    if minutos < 1:
+        return "hace un momento"
+
+    if minutos < 60:
+        return f"hace {minutos} min"
+
+    horas = minutos // 60
+
+    if horas < 24:
+        return f"hace {horas} h"
+
+    dias = horas // 24
+
+    if dias < 7:
+        return "hace 1 día" if dias == 1 else f"hace {dias} días"
+
+    semanas = dias // 7
+
+    if dias < 30:
+        return "hace 1 semana" if semanas == 1 else f"hace {semanas} semanas"
+
+    meses = dias // 30
+
+    if dias < 365:
+        return "hace 1 mes" if meses == 1 else f"hace {meses} meses"
+
+    anios = dias // 365
+
+    return "hace 1 año" if anios == 1 else f"hace {anios} años"
+
+
 def _handle(nombre_usuario: str) -> str:
     return f"@{nombre_usuario}"
 
