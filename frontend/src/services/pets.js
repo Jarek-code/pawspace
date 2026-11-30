@@ -444,3 +444,49 @@ export async function syncPet(pet, email = currentSession().email) {
 
   return sincronizada;
 }
+
+
+/**
+ * Deja la mascota activa **seleccionada en la sesión del servidor**.
+ *
+ * Cada inicio de sesión abre una `SESION` nueva con `mascota_id` vacío, así que
+ * la mascota del navegador no basta: hay que decirle al backend cuál actúa. Si
+ * la ficha local es de las antiguas (id de texto, creada cuando todo era mock),
+ * se da de alta primero.
+ *
+ * Es idempotente y barata: se llama al entrar a cualquier pantalla protegida.
+ */
+let sincronizando = null;
+
+export function syncActivePet() {
+  const pet = getActivePet();
+
+  if (!pet) {
+    return Promise.resolve(null);
+  }
+
+  if (sincronizando) {
+    return sincronizando;
+  }
+
+  sincronizando = (async () => {
+    try {
+      if (typeof pet.id === 'number') {
+        await post(`/mascotas/${pet.id}/seleccionar`).catch(() => null);
+        return pet;
+      }
+
+      const creada = await syncPet(pet);
+
+      if (creada) {
+        activatePet(creada);
+      }
+
+      return creada || pet;
+    } finally {
+      sincronizando = null;
+    }
+  })();
+
+  return sincronizando;
+}

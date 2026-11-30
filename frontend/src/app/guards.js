@@ -6,6 +6,7 @@ import {
 } from '@/app/landing.js';
 import { getPendingVerification } from '@/lib/storage.js';
 import { hasSession, isAdmin } from '@/services/auth.js';
+import { syncActivePet } from '@/services/pets.js';
 
 /**
  * Guards de navegación. Devuelven la ruta a la que hay que redirigir o null si
@@ -28,6 +29,9 @@ export const guards = {
     return '/inicio';
   },
   auth() {
+    // La mascota activa tiene que estar seleccionada en la sesión del servidor.
+    // Se lanza sin esperar: la pantalla no debe quedarse en blanco por esto.
+    syncActivePet().catch(() => {});
     if (!hasSession()) {
       const next = `${window.location.pathname}${window.location.search}`;
       return `/?next=${encodeURIComponent(next)}`;

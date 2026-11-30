@@ -16,6 +16,17 @@ export async function login({ email, password, remember = false }) {
   );
 
   setSession({ ...data, email: email.trim() }, remember);
+
+  // Cada inicio de sesión abre una SESION nueva con la mascota activa vacía: si
+  // la persona ya tenía mascota, hay que volver a seleccionarla antes de que las
+  // pantallas pidan datos, o responderán 403.
+  try {
+    const { syncActivePet } = await import('@/services/pets.js');
+    await syncActivePet();
+  } catch {
+    // Si falla, el guard lo reintenta; entrar no debe bloquearse por esto.
+  }
+
   return data;
 }
 
