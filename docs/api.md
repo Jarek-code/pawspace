@@ -11,9 +11,9 @@ Base: `http://localhost:8000/api`. Documentación interactiva: `/docs`.
 | | Rutas |
 |---|---|
 | Del contrato | 80 |
-| Funcionando hoy | 5 (`/usuarios/login`, `/usuarios/registro`, y `/mascotas` listar, crear y seleccionar) |
+| Funcionando hoy | 15 (cuenta, mascotas y el bloque del feed completo) |
 | Existentes con otra ruta o forma | 21 (24 con `/`, `/health` y `/Usuarios`) |
-| Por implementar | 75 |
+| Por implementar | 65 |
 
 Las 21 rutas actuales **no se tiran**: buena parte de cada ruta nueva es llamar a lo que ya existe
 (`Publicacion_Servicio`, `Mascota_Servicio`, `Sesion_Servicio`, `ClienteOodb`) y a los
@@ -88,16 +88,16 @@ Reutiliza `Publicacion_Servicio` (`crear_publicacion_db`, `obtener_muro_mascota`
 
 | Método | Ruta | Cuerpo | Respuesta | Estado |
 |---|---|---|---|---|
-| GET | `/feed?cursor&limite` | — | `{publicaciones:[Publicacion], next_cursor, has_more}` | falta (reusa servicio) |
-| POST | `/feed` | `{texto, media?, mascota?}` | `{publicacion}` | falta (reusa servicio) |
-| PATCH | `/feed/{id}` | `{texto}` | `{publicacion}` | **hay** como `PATCH /publicaciones/{id}/editar` |
-| DELETE | `/feed/{id}` | — | `{id, eliminada: true}` | **hay** como `DELETE /publicaciones/{id}/borrar` |
-| GET | `/feed/{id}` | — | `{publicacion, comentarios:[Comentario]}` | falta |
-| POST | `/feed/{id}/comentarios` | `{texto, mascota?}` | `{comentario, comentarios}` | falta |
-| POST | `/feed/{id}/me-gusta` | — | `{meGusta, likes}` | falta (`sp_me_gusta_publicacion`) |
-| POST | `/feed/{id}/republicar` | `{mascota?}` | `{publicacion, origen}` | **hay** como `POST /publicaciones/{id}/compartir` |
-| GET | `/sugerencias` | — | `{sugerencias:[PerfilResumen]}` | falta |
-| GET | `/tendencias` | — | `{tendencias:[{tag, count}]}` | falta (`HASHTAG`) |
+| GET | `/feed?cursor&limite` | — | `{publicaciones:[Publicacion], next_cursor, has_more, degradado, aviso}` | **hay** |
+| POST | `/feed` | `{texto?, media?}` (al menos uno) | `{publicacion, aviso}` | **hay** |
+| PATCH | `/feed/{id}` | `{texto}` | `{publicacion}` | **hay** |
+| DELETE | `/feed/{id}` | — | `{id, mensaje}`; borrado lógico, los medios se conservan | **hay** |
+| GET | `/feed/{id}` | — | `{publicacion, comentarios:[Comentario]}` | **hay** |
+| POST | `/feed/{id}/comentarios` | `{texto, comentario_padre_id?}` | `{comentario, comentarios}` | **hay** |
+| POST | `/feed/{id}/me-gusta` | — | `{id, meGusta, likes}` | **hay** (`sp_me_gusta_publicacion`) |
+| POST | `/feed/{id}/republicar` | `{texto?}` | `{publicacion, origen}` | **hay** |
+| GET | `/sugerencias?limite` | — | `{sugerencias:[{id, nombre, handle, especie, avatar, seguidores}]}` | **hay** |
+| GET | `/tendencias?limite&dias` | — | `{tendencias:[{tag, total, count}]}` | **hay** (`HASHTAG` + `PUBLICACION_HASHTAG`) |
 
 ```jsonc
 // Publicacion
@@ -113,7 +113,8 @@ Reutiliza `Publicacion_Servicio` (`crear_publicacion_db`, `obtener_muro_mascota`
 ```
 
 `media` pasa a ser una lista. Hoy `post-card.js` pinta `media.caption`, que queda vacío hasta que el
-componente pinte `url` (ver §12).
+componente pinte `url` (ver §12). Las etiquetas `#…` se enlazan en `HASHTAG` y
+`PUBLICACION_HASHTAG` al crear y al editar, así que las tendencias salen de datos reales.
 
 ## 4. Historias
 
