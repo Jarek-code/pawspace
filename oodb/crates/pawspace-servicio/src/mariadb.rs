@@ -36,6 +36,9 @@ fn consulta(tabla: Tabla, ids: &[u64]) -> String {
         Tabla::Comentario => format!(
             "SELECT id, (eliminado_en IS NOT NULL) + 0, 0 FROM COMENTARIO WHERE id IN ({lista})"
         ),
+        Tabla::Mensaje => format!(
+            "SELECT id, (eliminado_en IS NOT NULL) + 0, 0 FROM MENSAJE WHERE id IN ({lista})"
+        ),
     }
 }
 

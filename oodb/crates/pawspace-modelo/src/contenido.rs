@@ -13,6 +13,9 @@ pub const TEXTO_PUBLICACION_MAXIMO: usize = 5000;
 /// Límite de aplicación para el texto de un comentario.
 pub const TEXTO_COMENTARIO_MAXIMO: usize = 2000;
 
+/// Un mensaje puede ser largo, pero tampoco es un documento.
+pub const TEXTO_MENSAJE_MAXIMO: usize = 2000;
+
 /// Lo común a todo contenido: el ancla y la lista ordenada de adjuntos.
 #[derive(Serialize, Deserialize, Clone, Debug)]
 pub struct DatosContenido {
@@ -332,6 +335,58 @@ impl Objeto for Comentario {
 }
 
 impl Contenido for Comentario {
+    fn base(&self) -> &DatosContenido {
+        &self.base
+    }
+    fn base_mut(&mut self) -> &mut DatosContenido {
+        &mut self.base
+    }
+}
+
+/// Mensaje anclado a `MENSAJE.registro_id`.
+///
+/// Como el comentario, la OODB no guarda el texto del mensaje: eso vive en
+/// MariaDB. Aquí sólo viven sus adjuntos, y el envío puede ir sin texto.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct Mensaje {
+    #[serde(flatten)]
+    base: DatosContenido,
+    texto: String,
+}
+
+impl Mensaje {
+    /// Mensaje anclado a `MENSAJE.registro_id`.
+    pub fn nuevo(ancla: Ancla, texto: impl Into<String>) -> Resultado<Self> {
+        exigir_tabla(&ancla, Tabla::Mensaje)?;
+        let texto = normalizar_texto(Some(texto.into()), TEXTO_MENSAJE_MAXIMO, "el mensaje")?
+            .unwrap_or_default();
+        Ok(Mensaje {
+            base: DatosContenido::nuevo(ancla),
+            texto,
+        })
+    }
+}
+
+#[typetag::serde]
+impl Objeto for Mensaje {
+    fn as_any(&self) -> &dyn std::any::Any {
+        self
+    }
+    fn as_any_mut(&mut self) -> &mut dyn std::any::Any {
+        self
+    }
+    fn clase(&self) -> &'static str {
+        "Mensaje"
+    }
+    fn claves(&self) -> Vec<(&'static str, String)> {
+        self.base.claves()
+    }
+    fn referencias(&self) -> Vec<Oid> {
+        self.base.referencias()
+    }
+}
+
+impl Contenido for Mensaje {
     fn base(&self) -> &DatosContenido {
         &self.base
     }

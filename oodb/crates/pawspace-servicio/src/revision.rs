@@ -4,7 +4,7 @@ use std::collections::{BTreeMap, HashMap};
 use std::str::FromStr;
 
 use oodb::Db;
-use pawspace_modelo::{Ancla, Comentario, Historia, INDICE_ANCLA, Publicacion, Tabla};
+use pawspace_modelo::{Ancla, Comentario, Historia, Mensaje, INDICE_ANCLA, Publicacion, Tabla};
 
 use serde::Serialize;
 
@@ -37,6 +37,7 @@ pub fn contenido_nuevo(
         Tabla::Publicacion => Box::new(Publicacion::nueva(ancla, texto)?),
         Tabla::Historia => Box::new(Historia::nueva(ancla)?),
         Tabla::Comentario => Box::new(Comentario::nuevo(ancla, texto.unwrap_or_default())?),
+        Tabla::Mensaje => Box::new(Mensaje::nuevo(ancla, texto.unwrap_or_default())?),
     };
     Ok(objeto)
 }

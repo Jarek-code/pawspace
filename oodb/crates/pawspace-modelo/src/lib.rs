@@ -16,6 +16,6 @@ pub mod contenido;
 pub use adjunto::{Adjunto, Imagen, TipoAdjunto, Video, como_adjunto};
 pub use ancla::{Ancla, INDICE_ANCLA, Tabla};
 pub use contenido::{
-    Comentario, Contenido, DatosContenido, Historia, Publicacion, como_contenido,
+    Comentario, Contenido, DatosContenido, Historia, Mensaje, Publicacion, como_contenido,
     como_contenido_mut,
 };

@@ -19,11 +19,18 @@ pub enum Tabla {
     Historia,
     /// Comentario de una publicación.
     Comentario,
+    /// Mensaje de una conversación.
+    Mensaje,
 }
 
 impl Tabla {
-    /// Las tres tablas anclables.
-    pub const TODAS: [Tabla; 3] = [Tabla::Publicacion, Tabla::Historia, Tabla::Comentario];
+    /// Las cuatro tablas anclables.
+    pub const TODAS: [Tabla; 4] = [
+        Tabla::Publicacion,
+        Tabla::Historia,
+        Tabla::Comentario,
+        Tabla::Mensaje,
+    ];
 
     /// Nombre de la tabla en el esquema.
     pub fn nombre(self) -> &'static str {
@@ -31,13 +38,14 @@ impl Tabla {
             Tabla::Publicacion => "PUBLICACION",
             Tabla::Historia => "HISTORIA",
             Tabla::Comentario => "COMENTARIO",
+            Tabla::Mensaje => "MENSAJE",
         }
     }
 
     /// Si el contenido de esa tabla admite vídeo además de imagen.
     pub fn admite_video(self) -> bool {
         match self {
-            Tabla::Publicacion | Tabla::Historia => true,
+            Tabla::Publicacion | Tabla::Historia | Tabla::Mensaje => true,
             Tabla::Comentario => false,
         }
     }
