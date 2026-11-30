@@ -71,7 +71,10 @@ def dame_usuario_ahorita(token:str = Depends(oauth2_scheme), db: Session = Depen
     #Comprueba que la cuenta exista o este activa
     try:
         resultado = db.execute(text(
-        "SELECT u.actualizado_en, u.activo FROM USUARIO u WHERE u.id = :id"
+        # Se compara con `contrasena_actualizada_en`, no con `actualizado_en`:
+        # cambiar el nombre, el correo o el avatar no debe cerrar la sesión, y
+        # `actualizado_en` se mueve con cualquier escritura de la fila.
+        "SELECT u.contrasena_actualizada_en, u.activo FROM USUARIO u WHERE u.id = :id"
         ), {"id": usuario_id}).fetchone()
     #{str:(e)}
     except Exception as e:
@@ -81,7 +84,7 @@ def dame_usuario_ahorita(token:str = Depends(oauth2_scheme), db: Session = Depen
     if resultado is None:
         raise credenciales_invalidas()
           
-    ultima_update_db, activo = resultado
+    ultimo_cambio_clave, activo = resultado
 
     if not activo:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Cuenta desactivada")
@@ -91,10 +94,10 @@ def dame_usuario_ahorita(token:str = Depends(oauth2_scheme), db: Session = Depen
     if isinstance(token_iat, (int, float))
     else token_iat)
     
-    if ultima_update_db is not None:
-        if ultima_update_db.tzinfo is None:
-            ultima_update_db = ultima_update_db.replace(tzinfo=timezone.utc)
-        if token_dado_en < ultima_update_db:
+    if ultimo_cambio_clave is not None:
+        if ultimo_cambio_clave.tzinfo is None:
+            ultimo_cambio_clave = ultimo_cambio_clave.replace(tzinfo=timezone.utc)
+        if token_dado_en < ultimo_cambio_clave:
             raise HTTPException(
                 status_code=status.HTTP_401_UNAUTHORIZED, 
                 detail="Sesion expirada. Porfavor iniciar sesion nuevamente"
