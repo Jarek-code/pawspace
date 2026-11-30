@@ -75,6 +75,22 @@ print("" if dato is None else dato)
 ' "$1" 2>/dev/null
 }
 
+# existe_en RUTA ID -> "si" si la lista contiene ese id, "no" si no
+existe_en() {
+    printf '%s' "$CUERPO" | python3 -c '
+import json, sys
+
+lista = json.load(sys.stdin)
+
+for parte in sys.argv[1].split("."):
+    lista = lista[parte]
+
+ident = int(sys.argv[2])
+
+print("si" if any(int(item["id"]) == ident for item in lista) else "no")
+' "$1" "$2" 2>/dev/null || echo "error"
+}
+
 echo "### 1. salud y sesión"
 pide GET /health
 comprobar "GET /health" 200 "$CODIGO"
@@ -273,6 +289,20 @@ comprobar "la lista de bloqueados la trae" "1" "$(campo lista:bloqueados)"
 pide DELETE "/api/ajustes/bloqueos/${USUARIO}b"
 comprobar "desbloquear por handle" 200 "$CODIGO"
 comprobar "la lista queda vacía" "0" "$(campo lista:bloqueados)"
+
+pide PATCH /api/ajustes/seguridad '{"filtrarPalabrasClave":true,"palabras":["tomate"]}'
+comprobar "activar el filtro de palabras" 200 "$CODIGO"
+
+pide POST /api/feed '{"texto":"Una receta con tomate"}'
+comprobar "lo propio se publica igual" 201 "$CODIGO"
+PROPIO_FILTRADO=$(campo publicacion.id)
+
+pide GET /api/feed
+comprobar "el filtro no oculta lo propio" "si" "$(existe_en publicaciones "$PROPIO_FILTRADO")"
+comprobar "la lista no inventa publicaciones" "no" "$(existe_en publicaciones 99999999)"
+
+pide PATCH /api/ajustes/seguridad '{"filtrarPalabrasClave":false}'
+comprobar "apagar el filtro de palabras" 200 "$CODIGO"
 
 SESION_ACTUAL=$(pide GET /api/ajustes; campo sesiones.0.id)
 pide DELETE "/api/ajustes/sesiones/$SESION_ACTUAL"
