@@ -31,6 +31,7 @@ export function createPage({ router } = {}) {
     account,
     backTo: '/perfil',
     notificationCount: 3,
+    onCompose: () => router.navigate('/publicar'),
     onSearch: (query) => goSearch(router, query),
     onLogout: () => {
       logout();

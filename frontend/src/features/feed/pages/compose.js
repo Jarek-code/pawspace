@@ -4,14 +4,16 @@ import { createAppShell } from '@/components/layout/app-shell.js';
 import { createModal } from '@/components/primitives/modal.js';
 import { createIcon } from '@/components/primitives/icon.js';
 import { h } from '@/lib/dom.js';
-import { currentSession } from '@/services/auth.js';
+import { currentSession, logout } from '@/services/auth.js';
 import { createPost, loadFeed } from '@/services/feed.js';
 import { getCurrentPet, listPets } from '@/services/pets.js';
 import {
   accountFromEmail,
+  avisarSeguimiento,
   createFeedContent,
   createFeedLoading,
   normalizePet,
+  seguirMascota,
 } from '@/features/feed/feed-view.js';
 
 /**
@@ -71,6 +73,12 @@ export function createPage({ router } = {}) {
     account: accountFromEmail(currentSession().email),
     notificationCount: 3,
     onCompose: close,
+    onSearch: (value) =>
+      router.navigate(value ? `/buscar?q=${encodeURIComponent(value)}` : '/buscar'),
+    onLogout: () => {
+      logout();
+      router.navigate('/', { replace: true });
+    },
     rail: h('span', { class: 'ps-sr-only', text: 'Cargando sugerencias…' }),
     children: createFeedLoading(),
   });
@@ -81,7 +89,13 @@ export function createPage({ router } = {}) {
   loadFeed()
     .then((data) => {
       rail.replaceChildren(
-        ...createRail({ pet, ...data, onChangePet: () => router.navigate('/elegir-mascota') }),
+        ...createRail({
+          pet,
+          ...data,
+          onChangePet: () => router.navigate('/elegir-mascota'),
+          onFollow: seguirMascota,
+          onFollowError: avisarSeguimiento,
+        }),
       );
       content.replaceChildren(
         createFeedContent({

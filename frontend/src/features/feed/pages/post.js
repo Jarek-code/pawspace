@@ -8,10 +8,15 @@ import { createEmptyState } from '@/components/primitives/empty-state.js';
 import { createIcon } from '@/components/primitives/icon.js';
 import { createSkeleton } from '@/components/primitives/skeleton.js';
 import { h } from '@/lib/dom.js';
-import { currentSession } from '@/services/auth.js';
+import { currentSession, logout } from '@/services/auth.js';
 import { addComment, loadFeed, loadPost, toggleLike } from '@/services/feed.js';
 import { getCurrentPet, listPets } from '@/services/pets.js';
-import { accountFromEmail, normalizePet } from '@/features/feed/feed-view.js';
+import {
+  accountFromEmail,
+  avisarSeguimiento,
+  normalizePet,
+  seguirMascota,
+} from '@/features/feed/feed-view.js';
 
 /**
  * D15 / M08 — Detalle de una publicación.
@@ -33,6 +38,13 @@ export function createPage({ router, params } = {}) {
     notificationCount: 3,
     backTo: '/inicio',
     hideBottomNav: true,
+    onCompose: () => router.navigate('/publicar'),
+    onSearch: (value) =>
+      router.navigate(value ? `/buscar?q=${encodeURIComponent(value)}` : '/buscar'),
+    onLogout: () => {
+      logout();
+      router.navigate('/', { replace: true });
+    },
     rail: h('span', { class: 'ps-sr-only', text: 'Cargando sugerencias…' }),
     children: createLoading(),
   });
@@ -51,6 +63,8 @@ export function createPage({ router, params } = {}) {
               pet,
               ...data,
               onChangePet: () => router.navigate('/elegir-mascota'),
+              onFollow: seguirMascota,
+              onFollowError: avisarSeguimiento,
             }),
           );
         })

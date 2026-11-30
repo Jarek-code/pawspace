@@ -36,6 +36,7 @@ export function mountSettingsPage({
     backTo: '/perfil',
     hideBottomNav: true,
     notificationCount: 3,
+    onCompose: () => router.navigate('/publicar'),
     onSearch: (query) => goSearch(router, query),
     onLogout: () => {
       logout();
