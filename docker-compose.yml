@@ -123,8 +123,10 @@ services:
       DB_PASSWORD: ${DB_PASSWORD:-pawpass}
       DB_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:-rootpass}
       # Logs de acciones y sesiones. Sin MONGO_URL el cliente queda deshabilitado
-      # y el login no deja rastro en MongoDB.
-      MONGO_URL: mongodb://mongo:27017
+      # y el login no deja rastro en MongoDB. La instancia exige autenticación
+      # (database/mongo/initdb/00-usuario-aplicacion.js), así que la cadena lleva
+      # el usuario de la aplicación y no el de administración.
+      MONGO_URL: mongodb://${MONGO_APP_USER:-pawlogs}:${MONGO_APP_PASSWORD:-logspass}@mongo:27017/${MONGO_BD:-pawspace_logs}?authSource=${MONGO_BD:-pawspace_logs}
       MONGO_BD: ${MONGO_BD:-pawspace_logs}
       LOGS_SAL: ${LOGS_SAL:-cambia-esta-sal}
       LOGS_MUESTREO: ${LOGS_MUESTREO:-0.1}
