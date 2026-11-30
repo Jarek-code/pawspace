@@ -399,6 +399,64 @@ TOKEN=$TOKEN_GUARDADO
 
 echo "### 12. cierre de la sesión de prueba"
 
+echo "### 13. historias"
+pide POST /api/historias "{\"texto\":\"Historia de humo\",\"audiencia\":\"PUBLICO\",\"media\":[{\"tipo\":\"IMAGEN\",\"url\":\"$API/api/adjuntos/archivo/historia.jpg\"}]}"
+comprobar "POST /api/historias" 201 "$CODIGO"
+HISTORIA=$(campo historia.id)
+comprobar "la historia trae su medio" "1" "$(calcular 'len([d["historia"]["media"]])')"
+comprobar "la historia trae su vencimiento" "si" "$([ -n "$(campo historia.venceEn)" ] && echo si || echo no)"
+
+pide GET "/api/adjuntos/HISTORIA/$HISTORIA"
+comprobar "el medio quedó anclado" "HISTORIA:$HISTORIA" "$(campo ancla)"
+
+pide POST /api/historias '{"media":[]}'
+comprobar "historia sin archivo" 422 "$CODIGO"
+
+pide POST /api/historias '{"media":[{"tipo":"VIDEO","url":"http://x/v.mp4"}]}'
+comprobar "vídeo sin duración en historia" 422 "$CODIGO"
+
+pide POST /api/historias '{"media":[{"tipo":"PDF","url":"http://x/a.pdf"}]}'
+comprobar "archivo que no es imagen ni vídeo" 422 "$CODIGO"
+
+pide GET /api/historias
+comprobar "GET /api/historias" 200 "$CODIGO"
+comprobar "el carrusel pone primero la propia" "propia" "$(campo historias.0.estado)"
+
+pide GET "/api/historias/$USUARIO"
+comprobar "GET /api/historias/{handle}" 200 "$CODIGO"
+comprobar "el visor empieza por esa mascota" "@$USUARIO" "$(calcular 'd["grupos"][d["inicio"]]["handle"]')"
+
+pide POST "/api/historias/$HISTORIA/vista"
+comprobar "marcar vista" 200 "$CODIGO"
+comprobar "la vista cuenta una vez" "1" "$(campo vistas)"
+
+pide POST "/api/historias/$HISTORIA/vista"
+comprobar "repetir la vista no duplica" "1" "$(campo vistas)"
+
+pide POST "/api/historias/$HISTORIA/me-gusta"
+comprobar "me gusta de la historia" "True" "$(campo meGusta)"
+
+pide POST "/api/historias/$HISTORIA/me-gusta"
+comprobar "el segundo me gusta lo quita" "False" "$(campo meGusta)"
+
+pide GET /api/historias/archivo
+comprobar "GET /api/historias/archivo" 200 "$CODIGO"
+comprobar "la historia activa está en el archivo" "1" "$(calcular 'len(d["activas"])')"
+
+pide GET /api/historias/no.existe
+comprobar "visor de una mascota inexistente" 404 "$CODIGO"
+
+pide DELETE /api/historias/99999999
+comprobar "borrar una historia inexistente" 404 "$CODIGO"
+
+pide DELETE "/api/historias/$HISTORIA"
+comprobar "borrar la propia historia" 200 "$CODIGO"
+
+pide GET "/api/historias/$USUARIO"
+comprobar "la historia borrada sale del visor" 404 "$CODIGO"
+
+echo "### 14. cierre"
+
 echo "### 6. borrado"
 pide DELETE "/api/feed/$PUBLICACION"
 comprobar "DELETE /api/feed/{id}" 200 "$CODIGO"
