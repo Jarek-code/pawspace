@@ -269,10 +269,20 @@ ETIQUETA="humo$MARCA"
 pide POST /api/feed "{\"texto\":\"Prueba de tendencias #$ETIQUETA\"}"
 comprobar "publicación para la tendencia" 201 "$CODIGO"
 
-pide GET /api/tendencias
+# Se piden las 20 primeras: la lista visible son 10 y, con muchos ensayos en la
+# misma base, la etiqueta recién creada puede quedar fuera de esas diez.
+pide GET "/api/tendencias?limite=20"
 comprobar "la etiqueta nueva sale en tendencias" "si" \
     "$(printf '%s' "$CUERPO" | grep -q "\"#$ETIQUETA\"" && echo si || echo no)"
-comprobar "la etiqueta cuenta su uso" "1" "$(campo tendencias.0.total)"
+comprobar "la etiqueta cuenta su uso" "1" \
+    "$(printf '%s' "$CUERPO" | python3 -c '
+import json, sys
+etiqueta = sys.argv[1]
+for tendencia in json.load(sys.stdin)["tendencias"]:
+    if tendencia["tag"] == "#" + etiqueta:
+        print(tendencia["total"])
+        break
+' "$ETIQUETA")"
 
 echo "### 5. adjuntos y OODB"
 pide GET /api/adjuntos/salud
