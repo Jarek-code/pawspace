@@ -5,8 +5,9 @@ import { createSelectableCard } from '@/components/primitives/selectable-card.js
 import { createIcon } from '@/components/primitives/icon.js';
 import { h } from '@/lib/dom.js';
 import { currentSession } from '@/services/auth.js';
+import { subirImagen } from '@/services/attachments.js';
 import { activatePet, createPet, syncPet } from '@/services/pets.js';
-import { clearDraft, getDraft, setPendingPet } from '@/features/onboarding/draft.js';
+import { clearDraft, getDraft, getPhoto, setPendingPet } from '@/features/onboarding/draft.js';
 import { createOnboardingLayout } from '@/features/onboarding/layout.js';
 
 /**
@@ -91,9 +92,30 @@ export function createPage({ router } = {}) {
         submit.setDisabled(true);
         alert.hide();
 
+        // La foto elegida en el paso anterior viaja como archivo: se sube ahora,
+        // que es cuando se crea la mascota, y en la ficha queda su URL. Antes el
+        // archivo se quedaba en memoria y la mascota nacía sin foto.
+        const foto = getPhoto();
+        let avatar = null;
+
+        if (foto?.file) {
+          try {
+            avatar = (await subirImagen(foto.file, { maxLado: 512, maxBytes: 400 * 1024 })).url;
+          } catch {
+            alert.show(
+              'No pudimos subir la foto',
+              'Vuelve al paso anterior para quitarla, o inténtalo de nuevo.',
+            );
+            alert.focus();
+            submit.setLoading(false);
+            submit.setDisabled(false);
+            return;
+          }
+        }
+
         try {
           const email = currentSession().email;
-          const local = createPet(email, { ...draft, privacidad });
+          const local = createPet(email, { ...draft, privacidad, avatar });
           // El servidor es quien manda: se crea allí y se deja activa en SESION.
           const pet = await syncPet(local, email);
           activatePet(pet);

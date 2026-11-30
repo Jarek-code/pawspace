@@ -307,7 +307,7 @@ export function createPet(email, data) {
     fechaNacimiento: data.fechaNacimiento || '',
     bio: data.bio || '',
     privacidad: data.privacidad || 'publico',
-    avatar: null,
+    avatar: data.avatar || null,
     portada: data.portada || null,
   };
 
@@ -415,6 +415,9 @@ export async function syncPet(pet, email = currentSession().email) {
     sexo: pet.sexo || null,
     fecha_nacimiento: pet.fechaNacimiento || null,
     biografia: pet.bio || null,
+    // La foto ya está subida: aquí sólo viaja su URL.
+    foto_perfil_url: pet.avatar || null,
+    foto_portada_url: pet.portada || null,
   }).catch(() => null);
 
   const idServidor = creada?.mascota?.id;
@@ -523,6 +526,7 @@ export async function hidratarMascotas(email = currentSession().email) {
     bio: mascota.bio || '',
     privacidad: mascota.privacidad || 'publico',
     avatar: mascota.avatar || null,
+    portada: mascota.portada || null,
   }));
 
   const locales = readAll() || [];
