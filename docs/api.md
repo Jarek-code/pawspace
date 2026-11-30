@@ -11,9 +11,9 @@ Base: `http://localhost:8000/api`. Documentación interactiva: `/docs`.
 | | Rutas |
 |---|---|
 | Del contrato | 84 |
-| Funcionando hoy | 25 (cuenta, mascotas, feed y ajustes salvo descarga y apelar) |
+| Funcionando hoy | 31 (cuenta, mascotas, perfiles, feed y ajustes salvo descarga y apelar) |
 | Existentes con otra ruta o forma | 21 (24 con `/`, `/health` y `/Usuarios`) |
-| Por implementar | 59 |
+| Por implementar | 53 |
 
 Las 21 rutas actuales **no se tiran**: buena parte de cada ruta nueva es llamar a lo que ya existe
 (`Publicacion_Servicio`, `Mascota_Servicio`, `Sesion_Servicio`, `ClienteOodb`) y a los
@@ -62,12 +62,18 @@ Reutiliza `Mascota_Servicio`, `MascotaSeleccion`, los modelos `Mascota`, `Mascot
 | GET | `/mascotas` | — | `{mascotas:[{id, nombre, usuario, handle, especie, raza, sexo, fechaNacimiento, bio, avatar, privacidad}]}` | **hay** |
 | POST | `/mascotas` | `{nombre, nombre_usuario, especie_id, raza_id?, sexo?, fecha_nacimiento?, biografia?, privacidad?}` | `{mascota}` | **hay** |
 | POST | `/mascotas/{id}/seleccionar` | — | `{mascota_activa:{id, nombre, nombre_usuario, handle}}` | **hay** |
-| GET | `/perfiles/mios` | — | `Perfil` propio + `sugerencias` | falta |
-| PATCH | `/perfiles/mios` | `{nombre?, usuario?, bio?, especie?, raza?, sexo?, fechaNacimiento?, privacidad?, portada?}` | `Perfil` | falta |
-| GET | `/perfiles/{handle}` | — | `Perfil` + `similares` | falta (reusa `verificar_acceso_muro`) |
-| POST | `/perfiles/{handle}/seguir` | — | `{handle, siguiendo, pendiente}` | falta (`SEGUIMIENTO.estado`) |
-| POST | `/perfiles/{handle}/reportar` | `{categoria, detalle}` | `{reportado: true, id}` | falta (`REPORTE`) |
-| POST | `/perfiles/{handle}/bloquear` | — | `{bloqueado}` | falta (`BLOQUEO`) |
+| GET | `/perfiles/mios` | — | `Perfil` propio + `sugerencias` | **hay** |
+| PATCH | `/perfiles/mios` | `{nombre?, usuario?, bio?, especie_id?, raza_id?, sexo?, fechaNacimiento?, privacidad?, avatar?, portada?, sitio_web?}` | `Perfil` | **hay** |
+| GET | `/perfiles/{handle}` | — | `Perfil` + `sugerencias`; privado sin seguir ⇒ `contenidoBloqueado` | **hay** |
+| POST | `/perfiles/{handle}/seguir` | — | `{handle, siguiendo, pendiente}`; interruptor | **hay** |
+| POST | `/perfiles/{handle}/reportar` | `{categoria, detalle}` | `{id, categoria, reportado}`; 409 si ya hay uno abierto | **hay** |
+| POST | `/perfiles/{handle}/bloquear` | — | `{bloqueado}`; interruptor | **hay** |
+
+La ficha la arma `perfil_servicio`: especie y raza del catálogo, el **tutor principal** por
+`USUARIO_MASCOTA.creado_en` (el primero que registró a la mascota), `stats` contados en la base y la
+rejilla con la misma tarjeta del feed. La ubicación sólo se publica si la mascota activó
+`mostrar_ubicacion`; quien la administra siempre la ve. Seguir, bloquear y desbloquear delegan en
+`Seguimiento_Controlador`, así que respetan bloqueos, perfiles privados y notificaciones.
 
 ```jsonc
 // Perfil
