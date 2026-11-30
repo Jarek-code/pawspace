@@ -264,10 +264,14 @@ comprobar "GET /api/sugerencias" 200 "$CODIGO"
 
 pide GET /api/tendencias
 comprobar "GET /api/tendencias" 200 "$CODIGO"
-# La etiqueta que creó esta pasada tiene que salir entre las tendencias; no se
-# exige que sea la primera, porque la base es compartida.
-comprobar "las etiquetas salen de las publicaciones" "si" \
-    "$(printf '%s' "$CUERPO" | grep -q '"tag": "#otra"' && echo si || echo no)"
+# Una etiqueta propia y recién creada, para no depender de lo que haya en la base.
+ETIQUETA="humo$MARCA"
+pide POST /api/feed "{\"texto\":\"Prueba de tendencias #$ETIQUETA\"}"
+comprobar "publicación para la tendencia" 201 "$CODIGO"
+
+pide GET /api/tendencias
+comprobar "la etiqueta nueva sale en tendencias" "si" \
+    "$(printf '%s' "$CUERPO" | grep -q "\"#$ETIQUETA\"" && echo si || echo no)"
 comprobar "la etiqueta cuenta su uso" "1" "$(campo tendencias.0.total)"
 
 echo "### 5. adjuntos y OODB"
