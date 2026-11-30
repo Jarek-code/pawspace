@@ -36,6 +36,9 @@ class Usuario(Base):
     )
 
     activo = Column(Boolean, nullable=False, server_default=text('1'))
+
+    # Nulo mientras no se confirme el enlace del correo; lo lee el login.
+    email_verificado_en = Column(DateTime, nullable=True)
     plan = Column(
         ENUM('GRATUITO', 'PREMIUM'),
         nullable=False,
