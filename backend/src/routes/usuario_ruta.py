@@ -6,6 +6,7 @@ from src.config.database import get_db
 from src.config.database import get_logs
 from src.models.schema_c_usuario import UsuarioCrear, TokenSesion, UserLogin, CambioEstado
 from src.controllers.usuario_controller import UsuarioControl
+from src.middleware.chequea_medio import dame_usuario_ahorita
 from pawspace_logs import ClienteLogs
 
 #Con esta linea de codigo indico que todas las rutas de este archivo iniciaran con api/usuarios"
@@ -65,3 +66,26 @@ async def token_para_swagger(
         )
 
     return await UsuarioControl.chequea_login(credenciales, db, request, logs)
+
+@router.get("/yo")
+def ruta_quien_soy(
+    db: Session = Depends(get_db),
+    usuario_id: int = Depends(dame_usuario_ahorita),
+):
+    """La cuenta del token: lo que el shell necesita sin pedir los ajustes."""
+
+    from src.services import ajustes_servicio
+    from src.models.USUARIO import Usuario
+
+    usuario = db.query(Usuario).filter(Usuario.id == usuario_id).first()
+    datos = ajustes_servicio.cuenta(db, usuario)
+
+    return {
+        "id": datos["id"],
+        "nombre": datos["nombre"],
+        "email": datos["email"],
+        "handle": datos["handle"],
+        "avatar": datos["avatar"],
+        "rol": datos["rol"],
+        "es_admin": datos["esAdmin"],
+    }

@@ -1,0 +1,148 @@
+"""Avisos de la mascota: la campana y su contador.
+
+Los avisos se escriben con `sp_notificacion` (los crean los servicios que
+generan el hecho: seguimiento, comentario, reacción) y aquí se leen y se marcan
+como leídos. `NOTIFICACION` está fragmentada por `destinatario_id`, así que el
+envoltorio resuelve en qué nodo cae cada mascota.
+"""
+
+from __future__ import annotations
+
+from typing import Optional
+
+from fastapi import HTTPException, status
+from sqlalchemy import func
+from sqlalchemy.orm import Session
+
+from src.models.MASCOTA import Mascota, MascotaPerfil
+from src.models.NOTIFICACION import Notificacion
+from src.services.feed_servicio import hace
+
+TEXTOS = {
+    "SEGUIMIENTO": "empezó a seguirte",
+    "SOLICITUD_SEGUIMIENTO": "quiere seguirte",
+    "LIKE_PUBLICACION": "le gustó tu publicación",
+    "LIKE_COMENTARIO": "le gustó tu comentario",
+    "LIKE_HISTORIA": "le gustó tu historia",
+    "COMENTARIO": "comentó tu publicación",
+    "RESPUESTA": "respondió tu comentario",
+    "MENCION": "te mencionó",
+    "REPOST": "republicó tu publicación",
+    "MENSAJE": "te envió un mensaje",
+    "RESPUESTA_HISTORIA": "respondió tu historia",
+    "APELACION": "respondió tu apelación",
+    "SOPORTE": "respondió tu solicitud de soporte",
+}
+
+
+def _como_aviso(fila, mascota, avatar) -> dict:
+    notificacion = fila
+
+    return {
+        "id": notificacion.id,
+        "tipo": notificacion.tipo,
+        "texto": (
+            f"{mascota.nombre} {TEXTOS.get(notificacion.tipo, 'hizo algo')}"
+            if mascota
+            else TEXTOS.get(notificacion.tipo, "Nuevo aviso")
+        ),
+        "mascota": (
+            {
+                "id": mascota.id,
+                "nombre": mascota.nombre,
+                "handle": f"@{mascota.nombre_usuario}",
+                "avatar": avatar,
+            }
+            if mascota
+            else None
+        ),
+        "publicacionId": notificacion.publicacion_id,
+        "comentarioId": notificacion.comentario_id,
+        "historiaId": notificacion.historia_id,
+        "conversacionId": notificacion.conversacion_id,
+        "mensajeId": notificacion.mensaje_id,
+        "tiempo": hace(notificacion.creado_en),
+        "creadoEn": (
+            notificacion.creado_en.isoformat() if notificacion.creado_en else None
+        ),
+        "leida": notificacion.leida_en is not None,
+    }
+
+
+def bandeja(db: Session, mascota_id: int, limite: int = 30) -> dict:
+    limite = max(1, min(limite, 50))
+
+    filas = (
+        db.query(Notificacion, Mascota, MascotaPerfil.foto_perfil_url)
+        .outerjoin(Mascota, Mascota.id == Notificacion.actor_id)
+        .outerjoin(MascotaPerfil, MascotaPerfil.mascota_id == Notificacion.actor_id)
+        .filter(Notificacion.destinatario_id == mascota_id)
+        .order_by(Notificacion.creado_en.desc(), Notificacion.id.desc())
+        .limit(limite)
+        .all()
+    )
+
+    sin_leer = (
+        db.query(func.count())
+        .select_from(Notificacion)
+        .filter(
+            Notificacion.destinatario_id == mascota_id,
+            Notificacion.leida_en.is_(None),
+        )
+        .scalar()
+    )
+
+    return {
+        "notificaciones": [
+            _como_aviso(notificacion, mascota, avatar)
+            for notificacion, mascota, avatar in filas
+        ],
+        "sinLeer": int(sin_leer or 0),
+    }
+
+
+def _dame(db: Session, notificacion_id: int, mascota_id: int) -> Notificacion:
+    fila = (
+        db.query(Notificacion)
+        .filter(
+            Notificacion.id == notificacion_id,
+            Notificacion.destinatario_id == mascota_id,
+        )
+        .first()
+    )
+
+    if not fila:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="No encontramos ese aviso.",
+        )
+
+    return fila
+
+
+def marcar_leida(db: Session, notificacion_id: int, mascota_id: int) -> dict:
+    from datetime import datetime
+
+    aviso = _dame(db, notificacion_id, mascota_id)
+
+    if aviso.leida_en is None:
+        aviso.leida_en = datetime.now()
+        db.commit()
+
+    return {
+        "id": aviso.id,
+        "leida": True,
+        "sinLeer": bandeja(db, mascota_id)["sinLeer"],
+    }
+
+
+def marcar_todas(db: Session, mascota_id: int) -> dict:
+    from datetime import datetime
+
+    db.query(Notificacion).filter(
+        Notificacion.destinatario_id == mascota_id,
+        Notificacion.leida_en.is_(None),
+    ).update({Notificacion.leida_en: datetime.now()}, synchronize_session=False)
+    db.commit()
+
+    return {"sinLeer": 0}
