@@ -29,14 +29,11 @@ class Suspension(BaseModel):
 @router.get("/resumen")
 def ver_resumen(
     db: Session = Depends(get_db),
-    _: int = Depends(dame_rol(*ROLES_PANEL)),
+    quien: int = Depends(dame_rol(*ROLES_PANEL)),
 ) -> dict:
-    """Los números del panel y el estado del servicio."""
+    """Los números del panel, las colas del día y el estado del servicio."""
 
-    datos = panel_servicio.resumen(db)
-    datos["sistema"] = {"estado": "operativo"}
-
-    return datos
+    return panel_servicio.resumen(db, quien=quien)
 
 
 @router.post("/usuarios/{usuario_id}/suspender")
@@ -85,15 +82,23 @@ class Resolucion(BaseModel):
 def ver_reportes(
     estado: Optional[str] = Query(None),
     categoria: Optional[str] = Query(None),
+    tipo: Optional[str] = Query(None),
+    fecha: Optional[str] = Query(None),
     q: Optional[str] = Query(None, max_length=120),
     page: int = Query(1, ge=1),
     db: Session = Depends(get_db),
     _: int = Depends(dame_rol(*ROLES_PANEL)),
 ) -> dict:
-    """Bandeja de reportes con conteos por estado."""
+    """Bandeja de reportes con sus filtros y los conteos por estado."""
 
     return panel_servicio.listar_reportes(
-        db=db, estado=estado, categoria=categoria, q=q, pagina=page
+        db=db,
+        estado=estado,
+        categoria=categoria,
+        tipo=tipo,
+        fecha=fecha,
+        q=q,
+        pagina=page,
     )
 
 
