@@ -11,7 +11,7 @@ Base: `http://localhost:8000/api`. Documentación interactiva: `/docs`.
 | | Rutas |
 |---|---|
 | Del contrato | 84 |
-| Funcionando hoy | 41 (cuenta, verificación, mascotas, perfiles, feed, historias y ajustes salvo descarga y apelar) |
+| Funcionando hoy | 49 (cuenta, verificación, mascotas, perfiles, feed, historias, mensajería y ajustes salvo descarga y apelar) |
 | Existentes con otra ruta o forma | 21 (24 con `/`, `/health` y `/Usuarios`) |
 | Por implementar | 43 |
 
@@ -194,12 +194,12 @@ Reutiliza `CONVERSACION`, `CONVERSACION_PARTICIPANTE`, `MENSAJE`, `MENSAJE_LECTU
 
 | Método | Ruta | Cuerpo | Respuesta | Estado |
 |---|---|---|---|---|
-| GET | `/mensajes` | — | `{conversaciones, solicitudes, totales:{conversaciones, sinLeer, solicitudes}, sugerencias}` | falta |
-| GET | `/mensajes/{handle}` | — | `{conversacion, mensajes:[Mensaje]}`; 409 si la solicitud sigue pendiente | falta |
-| POST | `/mensajes/{handle}` | `{texto, adjunto?, clave_cliente?}` | `{mensaje, conversacion}` | falta |
-| POST | `/mensajes/solicitudes/{handle}/aceptar` | — | `{handle, conversacion}` | falta |
-| POST | `/mensajes/solicitudes/{handle}/ignorar` | — | `{handle, ignorada: true}` | falta |
-| POST | `/mensajes/{handle}/silenciar` | — | `{handle, silenciada}` | falta |
+| GET | `/mensajes` | — | `{conversaciones, solicitudes, totales}`; cacheado 30 s en Redis | **hay** |
+| GET | `/mensajes/{handle}` | — | `{conversacion, mensajes:[Mensaje]}`; 409 si la solicitud sigue pendiente; abrir marca leído | **hay** |
+| POST | `/mensajes/{handle}` | `{texto?, adjunto?, adjuntos?, clave_cliente?}` | `{mensaje, conversacion, repetido, aviso}` | **hay** |
+| POST | `/mensajes/solicitudes/{handle}/aceptar` | — | `{handle, conversacion}` | **hay** |
+| POST | `/mensajes/solicitudes/{handle}/ignorar` | — | `{handle, ignorada}` | **hay** |
+| POST | `/mensajes/{handle}/silenciar` | — | `{handle, silenciada}`; interruptor | **hay** |
 | POST | `/mensajes/{handle}/bloquear` | — | `{handle, bloqueada}` | falta (`BLOQUEO`) |
 | POST | `/mensajes/{handle}/reportar` | `{categoria, detalle}` | `{handle, reportado: true}` | falta (`REPORTE`) |
 
@@ -214,8 +214,27 @@ Reutiliza `CONVERSACION`, `CONVERSACION_PARTICIPANTE`, `MENSAJE`, `MENSAJE_LECTU
  "estado": "enviado", "adjunto": null}
 ```
 
-Abrir el hilo marca leído: inserta en `MENSAJE_LECTURA` y mueve el puntero `leido_hasta` del
-participante.
+Abrir el hilo marca leído: inserta en `MENSAJE_LECTURA` (con `sp_mensaje_lectura`) y mueve el
+puntero `leido_hasta` del participante.
+
+### 7bis. Mensajes en vivo (SSE)
+
+| Método | Ruta | Respuesta |
+|---|---|---|
+| GET | `/mensajes/eventos?token=…` | flujo `text/event-stream` con `event: mensaje.nuevo` y `event: conversacion.actualizada` |
+
+`EventSource` no puede mandar cabeceras, así que **este único endpoint** acepta el token en la
+consulta; el resto lo exige en `Authorization`. El aviso lleva identificadores (`conversacion`, `de`,
+`para`, `mensaje`), nunca el texto: el cliente lo pide al hilo. Se manda un latido cada 20 s para que
+nginx no cierre la conexión (`X-Accel-Buffering: no`).
+
+Lado cliente, sin recargar ni cambiar el diseño: se abre `EventSource` una vez por sesión y, al llegar
+un aviso, se repite la lectura que ya hace la pantalla (`loadInbox()` en la bandeja,
+`loadConversation(handle)` en el hilo). Con eso los mensajes nuevos y el contador de no leídos
+aparecen solos.
+
+**Caché**: `pawspace:bandeja:{mascota}` (30 s) y `pawspace:hilo:{mascota}:{otro}` (20 s) en Redis. Se
+invalida al escribir y al aceptar o silenciar.
 
 ## 8. Ajustes, privacidad y seguridad
 
