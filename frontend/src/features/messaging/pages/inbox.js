@@ -133,7 +133,7 @@ export function createPage({ router, query } = {}) {
       h(
         'div',
         { class: 'ps-messaging-head__info' },
-        h('h1', { class: 'ps-messaging-head__title', text: 'Mensajes' }),
+        h('h2', { class: 'ps-messaging-head__title', text: 'Mensajes' }),
         h('p', {
           class: 'ps-messaging-head__subtitle',
           text: subtitle.textContent,

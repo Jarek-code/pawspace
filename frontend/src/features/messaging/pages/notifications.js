@@ -120,7 +120,7 @@ export function createPage({ router } = {}) {
       h(
         'div',
         { class: 'ps-messaging-head__info' },
-        h('h1', { class: 'ps-messaging-head__title', text: 'Notificaciones' }),
+        h('h2', { class: 'ps-messaging-head__title', text: 'Notificaciones' }),
         h('p', {
           class: 'ps-messaging-head__subtitle',
           text: linea(),

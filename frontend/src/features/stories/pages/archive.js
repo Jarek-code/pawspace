@@ -127,7 +127,7 @@ export function createPage({ router } = {}) {
           h(
             'div',
             { class: 'ps-stories-summary__copy' },
-            h('h1', { class: 'ps-stories-summary__title', text: 'Historias' }),
+            h('h2', { class: 'ps-stories-summary__title', text: 'Historias' }),
             h('p', {
               class: 'ps-stories-summary__body',
               text: `${data.activas.length} activas · ${data.archivadas.length} en el archivo`,

@@ -89,9 +89,12 @@ export function createLegalSidebar({
 
   return h(
     'aside',
-    { class: 'ps-legal-sidebar' },
+    { class: 'ps-legal-sidebar', attrs: { 'aria-label': 'Índice del documento' } },
     h('p', { class: 'ps-legal-sidebar__overline', text: 'Documento' }),
-    h('h2', { class: 'ps-legal-sidebar__title', text: documento.documento.titulo }),
+    // El título del documento, aquí, es la etiqueta del índice: con un `h2`
+    // quedaba un encabezado de nivel dos antes del `h1` del artículo y la
+    // jerarquía del documento se rompía.
+    h('p', { class: 'ps-legal-sidebar__title', text: documento.documento.titulo }),
     h('div', { class: 'ps-legal-sidebar__divider' }),
     nav,
   );

@@ -126,7 +126,7 @@ export function createProfileHeader({
         h(
           'div',
           { class: 'ps-profile__title-row' },
-          h('h1', { class: 'ps-profile__name', text: profile.nombre }),
+          h('h2', { class: 'ps-profile__name', text: profile.nombre }),
           profile.privacidad === 'privado'
             ? h(
                 'span',

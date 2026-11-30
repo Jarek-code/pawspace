@@ -233,7 +233,7 @@ export function createPage({ router, params } = {}) {
       h(
         'div',
         { class: 'ps-chat-head__info' },
-        h('h1', { class: 'ps-chat-head__name', text: mascota.nombre }),
+        h('h2', { class: 'ps-chat-head__name', text: mascota.nombre }),
         h(
           'p',
           { class: 'ps-chat-head__status' },
