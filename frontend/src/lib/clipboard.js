@@ -13,7 +13,7 @@ export async function copiarTexto(texto) {
     return false;
   }
 
-  if (navigator.clipboard?.writeText && window.isSecureContext) {
+  if (navigator.clipboard?.writeText) {
     try {
       await navigator.clipboard.writeText(contenido);
       return true;

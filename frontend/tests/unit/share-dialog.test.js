@@ -43,10 +43,13 @@ describe('openShareDialog', () => {
     );
 
     copy.click();
-    await Promise.resolve();
+    // El copiado es asíncrono: primero intenta la API del portapapeles y, si
+    // falla, usa el respaldo del `textarea`.
+    await vi.waitFor(() =>
+      expect(document.querySelector('.ps-toast__message')?.textContent).toContain('Enlace copiado'),
+    );
 
     expect(writeText).toHaveBeenCalledWith(postUrl(post));
-    expect(document.querySelector('.ps-toast__message')?.textContent).toContain('Enlace copiado');
 
     modal.close();
   });
