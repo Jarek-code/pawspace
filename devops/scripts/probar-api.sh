@@ -75,6 +75,14 @@ print("" if dato is None else dato)
 ' "$1" 2>/dev/null
 }
 
+# enlace_verificacion CORREO -> token del último enlace emitido para ese correo
+enlace_verificacion() {
+    docker logs --tail 400 pawspace-backend 2>/dev/null \
+        | grep -F "enlace para $1:" \
+        | grep -o 'token=[A-Za-z0-9_-]*' \
+        | tail -1 | cut -d= -f2
+}
+
 # existe_en RUTA ID -> "si" si la lista contiene ese id, "no" si no
 existe_en() {
     printf '%s' "$CUERPO" | python3 -c '
@@ -100,6 +108,25 @@ comprobar "POST /api/usuarios/registro" 201 "$CODIGO"
 
 pide POST /api/usuarios/registro "{\"nombre\":\"Humo QA\",\"email\":\"$CORREO\",\"contrasena\":\"$CLAVE\"}"
 comprobar "registro con el correo repetido" 400 "$CODIGO"
+
+pide POST /api/usuarios/login "{\"email\":\"$CORREO\",\"contrasena\":\"$CLAVE\"}"
+comprobar "login antes de confirmar el correo" 403 "$CODIGO"
+
+# El alta no manda el enlace: lo pide la pantalla de verificación, que es
+# justo lo que hace el frontend al terminar el registro.
+pide POST /api/verificacion/reenviar "{\"email\":\"$CORREO\"}"
+comprobar "pedir el enlace de verificación" 200 "$CODIGO"
+
+ENLACE=$(enlace_verificacion "$CORREO")
+
+if [ -z "$ENLACE" ]; then
+    echo "  FALLA no pude leer el enlace de verificación del registro del servicio"
+    exit 1
+fi
+
+pide GET "/api/verificacion/confirmar?token=$ENLACE"
+comprobar "confirmar el correo del alta" 200 "$CODIGO"
+comprobar "la confirmación abre sesión" "si" "$([ -n "$(campo token_acceso)" ] && echo si || echo no)"
 
 pide POST /api/usuarios/login "{\"email\":\"$CORREO\",\"contrasena\":\"$CLAVE\"}"
 comprobar "POST /api/usuarios/login" 200 "$CODIGO"
@@ -311,6 +338,55 @@ comprobar "cerrar la sesión actual desde ajustes" 409 "$CODIGO"
 pide DELETE /api/ajustes/sesiones
 comprobar "cerrar las demás sesiones" 200 "$CODIGO"
 comprobar "queda solo la actual" "1" "$(campo lista:sesiones)"
+
+echo "### 11. verificación de correo"
+CORREO_SIN_VERIFICAR="sinverif.${MARCA}@example.com"
+
+TOKEN_GUARDADO=$TOKEN
+TOKEN=""
+pide POST /api/usuarios/registro "{\"nombre\":\"Sin Verificar\",\"email\":\"$CORREO_SIN_VERIFICAR\",\"contrasena\":\"secreto12345\"}"
+comprobar "registro de una cuenta sin verificar" 201 "$CODIGO"
+
+pide POST /api/usuarios/login "{\"email\":\"$CORREO_SIN_VERIFICAR\",\"contrasena\":\"secreto12345\"}"
+comprobar "login antes de confirmar el correo" 403 "$CODIGO"
+
+pide POST /api/verificacion/reenviar "{\"email\":\"$CORREO_SIN_VERIFICAR\"}"
+comprobar "reenviar el enlace" 200 "$CODIGO"
+comprobar "la respuesta no revela nada" "si" "$([ -z "$(campo token)" ] && echo si || echo no)"
+
+pide POST /api/verificacion/reenviar "{\"email\":\"$CORREO_SIN_VERIFICAR\"}"
+comprobar "reenviar dos veces seguidas" 429 "$CODIGO"
+
+pide POST /api/verificacion/cambiar-correo "{\"email_actual\":\"$CORREO_SIN_VERIFICAR\",\"email_nuevo\":\"$CORREO\"}"
+comprobar "cambiar a un correo ya usado" 409 "$CODIGO"
+
+pide POST /api/verificacion/cambiar-correo "{\"email_actual\":\"$CORREO_SIN_VERIFICAR\",\"email_nuevo\":\"$CORREO_SIN_VERIFICAR\"}"
+comprobar "cambiar al mismo correo" 422 "$CODIGO"
+
+pide GET "/api/verificacion/confirmar?token=inventado1234"
+comprobar "confirmar con un token inventado" 400 "$CODIGO"
+
+# El enlace no se devuelve en la respuesta: sin emisor de correo se lee del
+# registro del servicio para poder cerrar el flujo.
+ENLACE=$(enlace_verificacion "$CORREO_SIN_VERIFICAR")
+
+if [ -n "$ENLACE" ]; then
+    pide GET "/api/verificacion/confirmar?token=$ENLACE"
+    comprobar "confirmar el enlace del registro" 200 "$CODIGO"
+    comprobar "la confirmación abre sesión" "si" "$([ -n "$(campo token_acceso)" ] && echo si || echo no)"
+
+    pide GET "/api/verificacion/confirmar?token=$ENLACE"
+    comprobar "el enlace no se puede reusar" 400 "$CODIGO"
+
+    pide POST /api/usuarios/login "{\"email\":\"$CORREO_SIN_VERIFICAR\",\"contrasena\":\"secreto12345\"}"
+    comprobar "login después de confirmar" 200 "$CODIGO"
+else
+    echo "  aviso el enlace no está en el registro del servicio: se omiten las comprobaciones de confirmación"
+fi
+
+TOKEN=$TOKEN_GUARDADO
+
+echo "### 12. cierre de la sesión de prueba"
 
 echo "### 6. borrado"
 pide DELETE "/api/feed/$PUBLICACION"
