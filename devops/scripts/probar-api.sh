@@ -83,6 +83,15 @@ enlace_verificacion() {
         | tail -1 | cut -d= -f2
 }
 
+# calcular EXPRESION -> evalúa una expresión python con `d` ya cargado
+calcular() {
+    printf '%s' "$CUERPO" | python3 -c "
+import json, sys
+d = json.load(sys.stdin)
+print($1)
+" 2>/dev/null || echo "error"
+}
+
 # existe_en RUTA ID -> "si" si la lista contiene ese id, "no" si no
 existe_en() {
     printf '%s' "$CUERPO" | python3 -c '
@@ -273,7 +282,8 @@ echo "### 7. ajustes"
 pide GET /api/ajustes
 comprobar "GET /api/ajustes" 200 "$CODIGO"
 comprobar "la cuenta trae su handle" "@humo" "$(campo cuenta.handle | cut -c1-5)"
-comprobar "la sesión actual viene marcada" "True" "$(campo sesiones.0.actual)"
+comprobar "hay una sola sesión marcada como actual" "1" \
+    "$(calcular 'sum(1 for s in d["sesiones"] if s["actual"])')"
 
 pide PATCH /api/ajustes/privacidad '{"perfilPublico":false,"mostrarUbicacion":true}'
 comprobar "PATCH /api/ajustes/privacidad" 200 "$CODIGO"
@@ -331,7 +341,8 @@ comprobar "la lista no inventa publicaciones" "no" "$(existe_en publicaciones 99
 pide PATCH /api/ajustes/seguridad '{"filtrarPalabrasClave":false}'
 comprobar "apagar el filtro de palabras" 200 "$CODIGO"
 
-SESION_ACTUAL=$(pide GET /api/ajustes; campo sesiones.0.id)
+pide GET /api/ajustes
+SESION_ACTUAL=$(calcular '[s["id"] for s in d["sesiones"] if s["actual"]][0]')
 pide DELETE "/api/ajustes/sesiones/$SESION_ACTUAL"
 comprobar "cerrar la sesión actual desde ajustes" 409 "$CODIGO"
 
