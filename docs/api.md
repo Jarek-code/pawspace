@@ -11,9 +11,9 @@ Base: `http://localhost:8000/api`. Documentación interactiva: `/docs`.
 | | Rutas |
 |---|---|
 | Del contrato | 84 |
-| Funcionando hoy | 79 (queda el panel de ayuda: 5 rutas) |
+| Funcionando hoy | 83 (quedan explorar, buscar y el panel de ayuda) |
 | Existentes con otra ruta o forma | 21 (24 con `/`, `/health` y `/Usuarios`) |
-| Por implementar | 5 |
+| Por implementar | 9 |
 
 Las 21 rutas actuales **no se tiran**: buena parte de cada ruta nueva es llamar a lo que ya existe
 (`Publicacion_Servicio`, `Mascota_Servicio`, `Sesion_Servicio`, `ClienteOodb`) y a los
@@ -41,7 +41,7 @@ procedimientos que ya genera la distribución (`sp_publicacion_crear`, `sp_me_gu
 |---|---|---|---|---|
 | POST | `/usuarios/login` | `{email, contrasena}` | `{token_acceso, token_tipo, access_token, token_type, sesion_id, rol, es_admin}` | **hay** |
 | POST | `/usuarios/registro` | `{nombre, email, contrasena}` | 201 `{mensaje}` | **hay** |
-| GET | `/usuarios/yo` | — | `{id, nombre, email, handle, avatar, rol, es_admin}` | falta |
+| GET | `/usuarios/yo` | — | `{id, nombre, email, handle, avatar, rol, es_admin}` | **hay** |
 
 `es_admin` decide qué shell muestra el frontend (`app/guards.js`), pero la autoridad es el backend:
 `dame_rol("ADMIN", "MODERADOR", "SOPORTE", "EDITOR")` ya existe en `middleware/autorizacion.py`.
@@ -176,9 +176,9 @@ Reutiliza `NOTIFICACION` (fragmentada por `destinatario_id`) y el procedimiento 
 
 | Método | Ruta | Cuerpo | Respuesta | Estado |
 |---|---|---|---|---|
-| GET | `/notificaciones` | — | `{notificaciones:[Notificacion], sinLeer, sugerencias}` | falta |
-| POST | `/notificaciones/{id}/leer` | — | `{id, leida, sinLeer}` | falta |
-| POST | `/notificaciones/leer-todas` | — | `{sinLeer: 0}` | falta |
+| GET | `/notificaciones?limite` | — | `{notificaciones, sinLeer}` | **hay** |
+| POST | `/notificaciones/{id}/leer` | — | `{id, leida, sinLeer}`; 404 si el aviso no es tuyo | **hay** |
+| POST | `/notificaciones/leer-todas` | — | `{sinLeer: 0}` | **hay** |
 
 ```jsonc
 // Notificacion
