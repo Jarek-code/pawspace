@@ -508,10 +508,11 @@ comprobar "escribir a quien bloqueé" 403 "$CODIGO"
 pide POST "/api/mensajes/${USUARIO}b/bloquear"
 comprobar "desbloquear desde la conversación" "False" "$(campo bloqueada)"
 
-# Los perfiles ya reportaron a esta mascota: reportar desde la conversación el
-# mismo caso tiene que avisar, no duplicar.
 pide POST "/api/mensajes/${USUARIO}b/reportar" '{"categoria":"ACOSO","detalle":"Reporte de humo."}'
-comprobar "reportar la conversación repite el reporte abierto" 409 "$CODIGO"
+comprobar "reportar la conversación" 201 "$CODIGO"
+
+pide POST "/api/mensajes/${USUARIO}b/reportar" '{"categoria":"ACOSO","detalle":"Otra vez."}'
+comprobar "el reporte repetido avisa" 409 "$CODIGO"
 
 pide POST "/api/mensajes/${USUARIO}b/reportar" '{"categoria":"INVENTADA"}'
 comprobar "categoría de reporte inexistente" 422 "$CODIGO"
@@ -572,11 +573,10 @@ comprobar "el segundo clic deja de seguir" "False" "$(campo siguiendo)"
 pide POST "/api/perfiles/$USUARIO/seguir"
 comprobar "seguir a la propia mascota" 400 "$CODIGO"
 
+# La conversación ya reportó a esta mascota más arriba: el perfil avisa del
+# reporte abierto en vez de duplicarlo.
 pide POST "/api/perfiles/${USUARIO}b/reportar" '{"categoria":"SPAM","detalle":"Reporte de humo"}'
-comprobar "reportar un perfil" 201 "$CODIGO"
-
-pide POST "/api/perfiles/${USUARIO}b/reportar" '{"categoria":"SPAM","detalle":"Otra vez"}'
-comprobar "el reporte repetido avisa" 409 "$CODIGO"
+comprobar "reportar un perfil ya reportado avisa" 409 "$CODIGO"
 
 pide POST "/api/perfiles/${USUARIO}b/reportar" '{"categoria":"INVENTADA"}'
 comprobar "categoría de reporte inexistente" 422 "$CODIGO"
