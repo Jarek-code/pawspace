@@ -2,7 +2,9 @@ import { createIcon } from '@/components/primitives/icon.js';
 import { h } from '@/lib/dom.js';
 
 const MAX_LENGTH = 4000;
-const MAX_FILE_SIZE = 5 * 1024 * 1024;
+// La foto se comprime en el navegador antes de salir: el tope es sólo para no
+// intentar abrir un archivo imposible.
+const MAX_FILE_SIZE = 60 * 1024 * 1024;
 
 function formatSize(bytes) {
   if (bytes >= 1024 * 1024) {
@@ -157,7 +159,7 @@ export function createMessageComposer({
     }
 
     if (file.size > MAX_FILE_SIZE) {
-      error.textContent = 'El archivo supera los 5 MB. Elige uno más pequeño.';
+      error.textContent = 'Esa foto es demasiado grande. Elige una de menos de 60 MB.';
       error.hidden = false;
       fileInput.value = '';
       return;

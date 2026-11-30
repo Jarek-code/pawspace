@@ -12,7 +12,8 @@ import { subirImagen } from '@/services/attachments.js';
 
 const MAX_SUBJECT = 120;
 const MAX_DESCRIPTION = 2000;
-const MAX_ATTACHMENT = 5 * 1024 * 1024;
+// La captura se comprime al subirla: el tope es sólo de cordura.
+const MAX_ATTACHMENT = 60 * 1024 * 1024;
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 /**
@@ -88,7 +89,7 @@ export function createSupportForm({
 
   const captura = createDropzone({
     label: 'Adjuntar captura (opcional)',
-    help: 'PNG o JPG · máximo 5 MB',
+    help: 'PNG o JPG. Si pesa mucho, se comprime al subirla.',
     accept: 'image/png,image/jpeg',
     maxSize: MAX_ATTACHMENT,
   });

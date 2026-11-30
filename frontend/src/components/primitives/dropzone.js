@@ -18,9 +18,12 @@ function formatSize(bytes) {
  */
 export function createDropzone({
   label = 'Foto de perfil',
-  help = 'JPEG o PNG, máximo 5 MB.',
+  help = 'JPEG o PNG. Si pesa mucho, se comprime antes de subirla.',
   accept = 'image/png,image/jpeg',
-  maxSize = 5 * 1024 * 1024,
+  // Tope sólo de cordura: la foto se comprime antes de subirla, así que un
+  // archivo de 20 MB de un móvil entra sin problema. El límite real lo pone la
+  // compresión, no el tamaño de origen.
+  maxSize = 60 * 1024 * 1024,
   onChange = null,
 } = {}) {
   dropzoneCounter += 1;
@@ -145,7 +148,10 @@ export function createDropzone({
     }
 
     if (nextFile.size > maxSize) {
-      setError(`La imagen pesa ${formatSize(nextFile.size)}. El máximo es ${formatSize(maxSize)}.`);
+      setError(
+        `La imagen pesa ${formatSize(nextFile.size)}. El máximo es ${formatSize(maxSize)}; ` +
+          'las fotos grandes se comprimen al subirlas.',
+      );
       input.value = '';
       return;
     }
