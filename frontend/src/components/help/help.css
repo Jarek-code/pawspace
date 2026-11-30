@@ -87,6 +87,8 @@
   gap: var(--ps-space-6);
   width: 100%;
   max-width: 820px;
+  /* La columna de lectura se centra en el ancho que le queda al contenido. */
+  margin-inline: auto;
 }
 
 .ps-help-center,
@@ -531,6 +533,7 @@
   gap: var(--ps-space-4);
   width: 100%;
   max-width: 820px;
+  margin-inline: auto;
 }
 
 .ps-help-article {
