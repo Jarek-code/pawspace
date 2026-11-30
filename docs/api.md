@@ -229,7 +229,13 @@ Reutiliza `Sesion_Servicio` (`listar_actividades`, `cerrar_una`, `cerrada_todas`
 
 La privacidad y los filtros son **por mascota** y se guardan al instante: `perfilPublico` mueve
 `MASCOTA.es_privada` y el resto vive en `MASCOTA_PREFERENCIAS`. Las palabras se normalizan a
-minúsculas y se deduplican. Cerrar la sesión desde la que se pide devuelve 409: para eso está el
+minúsculas y se deduplican.
+
+El feed y los comentarios **ya aplican** dos de esos filtros al leer: las palabras clave (sin
+distinguir tildes ni mayúsculas) y «ocultar cuentas sin foto». Lo propio nunca se oculta a quien lo
+escribió, y la respuesta del feed trae `filtradas` para saber cuántas quedaron fuera de la página.
+`ocultarComentariosOfensivos` se aplica al **escribir** (el comentario con esas palabras se rechaza),
+no al leer. Cerrar la sesión desde la que se pide devuelve 409: para eso está el
 botón de salir.
 
 ```jsonc
