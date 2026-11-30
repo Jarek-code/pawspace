@@ -195,7 +195,7 @@ Puedes pedir una copia de tus datos desde los ajustes de tu cuenta. La descarga 
 
 ## Si necesitas algo más
 
-La descarga cubre los datos que están en tu cuenta. Si tienes una duda puntual sobre un dato o quieres ejercer otro derecho, escribe a [CORREO DE PRIVACIDAD] o usa el formulario de contacto del Centro de ayuda: [/ayuda/contacto](/ayuda/contacto). El equipo responde en un plazo estimado de 48 horas y puedes reabrir la solicitud durante 30 días.
+La descarga cubre los datos que están en tu cuenta. Si tienes una duda puntual sobre un dato o quieres ejercer otro derecho, escribe a privacidad@pawspace.space o usa el formulario de contacto del Centro de ayuda: [/ayuda/contacto](/ayuda/contacto). El equipo responde en un plazo estimado de 48 horas y puedes reabrir la solicitud durante 30 días.
 
 ¿No lo resolviste? [Escríbenos por el formulario de contacto](/ayuda/contacto). Respondemos en un plazo estimado de 48 horas y puedes reabrir tu solicitud durante 30 días.$md$, 1, 'PUBLICADO', 5, now()
   FROM ayuda_categoria c WHERE c.slug = 'cuenta'
@@ -833,7 +833,7 @@ INSERT INTO documento_legal (slug, titulo, obligatorio)
 VALUES ('terminos', 'Términos y condiciones de uso', true)
 ON CONFLICT (slug) DO UPDATE SET titulo = EXCLUDED.titulo;
 
--- terminos v1 · sha256 b71a13622aa529b6…
+-- terminos v1 · sha256 3fe1598a4b700754…
 INSERT INTO documento_legal_version
     (documento_id, version, contenido, hash, estado, vigente_desde)
 SELECT d.id, 1, $md$Última actualización: 29 de noviembre de 2026
@@ -844,7 +844,7 @@ SELECT d.id, 1, $md$Última actualización: 29 de noviembre de 2026
 
 ### Quién opera el servicio
 
-PawSpace es una red social de mascotas en español. [RAZÓN SOCIAL], con RFC [RFC] y domicilio en [DOMICILIO], opera el servicio y responde por él ante ti.
+PawSpace es una red social de mascotas en español. PawSpace Social, S.A. de C.V., con RFC PSS261130KQ7 y domicilio en Av. ITR Tepic #3320, Col. Otay Sección Tecnológico, CP 22454, Tijuana, opera el servicio y responde por él ante ti.
 
 Estos términos se rigen por la Ley Federal de Protección al Consumidor (LFPC) mexicana y por las demás normas aplicables.
 
@@ -924,7 +924,7 @@ La responsabilidad es solidaria. Si una mascota comete una infracción, responde
 
 Las medidas de moderación se aplican a las cuentas de tutor. No se suspende a una cuenta administradora del servicio. Si una tutora es sancionada, la suspensión queda registrada con motivo, autor y fecha en el historial de esa cuenta.
 
-Si necesitas ayuda con una invitación, escribe a [CORREO DE SOPORTE] o usa el formulario de contacto del Centro de ayuda: [/ayuda/contacto](/ayuda/contacto). La respuesta estimada es de 48 horas.
+Si necesitas ayuda con una invitación, escribe a soporte@pawspace.space o usa el formulario de contacto del Centro de ayuda: [/ayuda/contacto](/ayuda/contacto). La respuesta estimada es de 48 horas.
 
 ## 5. Contenido del usuario
 
@@ -991,7 +991,7 @@ La respuesta estimada de soporte es de 48 horas. Puedes reabrir tu solicitud dur
 
 ### Disponibilidad y fallas
 
-El servicio se ofrece tal cual. No garantizamos disponibilidad continua. Si hay una falla, repórtala por el formulario de contacto del Centro de ayuda: [/ayuda/contacto](/ayuda/contacto) o a [CORREO DE SOPORTE]. La respuesta estimada es de 48 horas y puedes reabrir la solicitud durante 30 días después del cierre. Repórtala aunque la falla parezca momentánea.
+El servicio se ofrece tal cual. No garantizamos disponibilidad continua. Si hay una falla, repórtala por el formulario de contacto del Centro de ayuda: [/ayuda/contacto](/ayuda/contacto) o a soporte@pawspace.space. La respuesta estimada es de 48 horas y puedes reabrir la solicitud durante 30 días después del cierre. Repórtala aunque la falla parezca momentánea.
 
 ### Cambios y versiones
 
@@ -1025,25 +1025,25 @@ Estos términos se rigen por la legislación de México. Se aplica la Ley Federa
 
 ### Cómo resolver un conflicto
 
-Ante un conflicto, busca primero una solución amistosa. Escribe a [CORREO DE SOPORTE] o usa el formulario de contacto del Centro de ayuda: [/ayuda/contacto](/ayuda/contacto). La respuesta estimada es de 48 horas y puedes reabrir la solicitud durante 30 días después del cierre. Adjunta una captura si el conflicto viene de un contenido o de una decisión.
+Ante un conflicto, busca primero una solución amistosa. Escribe a soporte@pawspace.space o usa el formulario de contacto del Centro de ayuda: [/ayuda/contacto](/ayuda/contacto). La respuesta estimada es de 48 horas y puedes reabrir la solicitud durante 30 días después del cierre. Adjunta una captura si el conflicto viene de un contenido o de una decisión.
 
-Si no hay acuerdo, las partes se someten a los tribunales competentes de la Ciudad de México. Renunciamos a cualquier otro fuero, salvo disposición legal irrenunciable en contrario. El domicilio para notificaciones es [DOMICILIO].
+Si no hay acuerdo, las partes se someten a los tribunales competentes de la Ciudad de México. Renunciamos a cualquier otro fuero, salvo disposición legal irrenunciable en contrario. El domicilio para notificaciones es Av. ITR Tepic #3320, Col. Otay Sección Tecnológico, CP 22454, Tijuana.
 
 ## 11. Contacto
 
 ### Dónde preguntar
 
-Para dudas sobre estos términos, escribe a [CORREO DE SOPORTE]. También puedes usar el formulario de contacto del Centro de ayuda: [/ayuda/contacto](/ayuda/contacto). El Centro de ayuda tiene búsqueda. Empieza por ahí si tu duda es sobre registro, verificación, sesiones, tutorías, reportes, historias o baja de cuenta.
+Para dudas sobre estos términos, escribe a soporte@pawspace.space. También puedes usar el formulario de contacto del Centro de ayuda: [/ayuda/contacto](/ayuda/contacto). El Centro de ayuda tiene búsqueda. Empieza por ahí si tu duda es sobre registro, verificación, sesiones, tutorías, reportes, historias o baja de cuenta.
 
 La respuesta estimada de soporte es de 48 horas. Si el cierre de tu solicitud no resolvió el caso, puedes reabrirla durante 30 días. Al reabrir, conserva el número de la solicitud original y adjunta una captura del problema. Eso permite seguir el mismo expediente.
 
 ### Privacidad, apelación e identificación
 
-Si tu duda es sobre datos personales, finalidades, bases legales o plazos, escribe a [CORREO DE PRIVACIDAD]. El aviso de privacidad integral te fue entregado al crear la cuenta y es el documento que define ese tratamiento.
+Si tu duda es sobre datos personales, finalidades, bases legales o plazos, escribe a privacidad@pawspace.space. El aviso de privacidad integral te fue entregado al crear la cuenta y es el documento que define ese tratamiento.
 
 Para apelar una decisión de moderación, sigue la sección 7. El plazo es de 30 días contados desde la decisión. La reapertura de una solicitud de soporte no amplía ese plazo.
 
-Nuestros datos de identificación son [RAZÓN SOCIAL], RFC [RFC] y domicilio en [DOMICILIO].$md$, 'b71a13622aa529b6d2dabdf79e40838984f9a6107008af3dd152b0c605c617d6', 'VIGENTE', now()
+Nuestros datos de identificación son PawSpace Social, S.A. de C.V., RFC PSS261130KQ7 y domicilio en Av. ITR Tepic #3320, Col. Otay Sección Tecnológico, CP 22454, Tijuana.$md$, '3fe1598a4b700754e83feddcdf70b5fd6007092036973d080620b13ae044aa3c', 'VIGENTE', now()
   FROM documento_legal d WHERE d.slug = 'terminos'
 ON CONFLICT (documento_id, version) DO UPDATE
    SET contenido = EXCLUDED.contenido, hash = EXCLUDED.hash,
@@ -1052,7 +1052,7 @@ INSERT INTO documento_legal (slug, titulo, obligatorio)
 VALUES ('privacidad', 'Política de privacidad', true)
 ON CONFLICT (slug) DO UPDATE SET titulo = EXCLUDED.titulo;
 
--- privacidad v1 · sha256 2c4855c5f0d3dee3…
+-- privacidad v1 · sha256 19b6ac3e83b19584…
 INSERT INTO documento_legal_version
     (documento_id, version, contenido, hash, estado, vigente_desde)
 SELECT d.id, 1, $md$Última actualización: 29 de noviembre de 2026
@@ -1063,7 +1063,7 @@ SELECT d.id, 1, $md$Última actualización: 29 de noviembre de 2026
 
 ### Quién es el responsable
 
-[RAZÓN SOCIAL], con RFC [RFC] y domicilio en [DOMICILIO], es el responsable del tratamiento de tus datos. Para cualquier duda o para ejercer tus derechos, escribe a [CORREO DE PRIVACIDAD]. Si el asunto es de soporte, escribe a [CORREO DE SOPORTE] o usa el formulario de contacto del Centro de ayuda: [/ayuda/contacto](/ayuda/contacto).
+PawSpace Social, S.A. de C.V., con RFC PSS261130KQ7 y domicilio en Av. ITR Tepic #3320, Col. Otay Sección Tecnológico, CP 22454, Tijuana, es el responsable del tratamiento de tus datos. Para cualquier duda o para ejercer tus derechos, escribe a privacidad@pawspace.space. Si el asunto es de soporte, escribe a soporte@pawspace.space o usa el formulario de contacto del Centro de ayuda: [/ayuda/contacto](/ayuda/contacto).
 
 Tratamos tus datos conforme al Reglamento General de Protección de Datos de la Unión Europea, RGPD (UE) 2016/679, y a la Ley Federal de Protección de Datos Personales en Posesión de los Particulares, LFPDPPP (México), según corresponda a tu lugar de residencia.
 
@@ -1161,7 +1161,7 @@ Compartimos datos solo en tres casos. Ninguno autoriza a un tercero a usar tus d
 
 No entregamos datos a anunciantes. No compartimos tus conversaciones con otras mascotas fuera de los destinatarios de cada mensaje. Las tutorías compartidas permiten que hasta 5 personas administren la misma mascota. Eso no es una cesión de datos a terceros.
 
-Puedes pedir la lista de encargados y el detalle de su función a [CORREO DE PRIVACIDAD]. La respuesta estimada de soporte es de 48 horas y puedes reabrir la solicitud durante 30 días.
+Puedes pedir la lista de encargados y el detalle de su función a privacidad@pawspace.space. La respuesta estimada de soporte es de 48 horas y puedes reabrir la solicitud durante 30 días.
 
 ## 7. Transferencias internacionales
 
@@ -1177,7 +1177,7 @@ En transferencias desde la Unión Europea aplicamos el RGPD (UE) 2016/679. Verif
 
 En transferencias desde México aplicamos la LFPDPPP (México). Informamos el destino en el aviso de privacidad integral que te entregamos al crear la cuenta y obtenemos tu consentimiento informado, salvo que la ley prevea una excepción.
 
-Puedes pedir a [CORREO DE PRIVACIDAD] una copia de las garantías y el detalle de los países. Si retiras tu consentimiento desde ajustes, dejamos de transferir por esa base. El retiro no afecta las transferencias ya realizadas.
+Puedes pedir a privacidad@pawspace.space una copia de las garantías y el detalle de los países. Si retiras tu consentimiento desde ajustes, dejamos de transferir por esa base. El retiro no afecta las transferencias ya realizadas.
 
 ## 8. Plazos de conservación
 
@@ -1211,7 +1211,7 @@ Si no estás conforme, puedes reclamar ante la autoridad de control competente d
 
 Desde la aplicación puedes hacer dos cosas sin escribirnos. En ajustes, elige descargar tus datos para obtener una copia de tus datos de cuenta, mascotas, contenido y conversaciones. La aplicación te avisa cuando la descarga está lista. En ajustes, elige eliminar la cuenta para darte de baja lógica. Puedes reactivarla al volver a entrar.
 
-Para cualquier otro derecho, escribe a [CORREO DE PRIVACIDAD]. Indica tu correo de cuenta, el derecho que ejerces y el dato o la mascota relacionada. Si adjuntas una captura, úsala para identificar el contenido.
+Para cualquier otro derecho, escribe a privacidad@pawspace.space. Indica tu correo de cuenta, el derecho que ejerces y el dato o la mascota relacionada. Si adjuntas una captura, úsala para identificar el contenido.
 
 ### Plazos y seguimiento
 
@@ -1233,7 +1233,7 @@ Registramos cada acceso en diarios que se conservan 180 días. Ese registro perm
 
 Las imágenes y los vídeos adjuntos se guardan en nuestra base de objetos, no en un repositorio de terceros, y quedan anclados a la fila que los originó.
 
-El enlace de verificación dura 24 horas y su reenvío exige 2 minutos de espera. Si ves una sesión o un acceso que no reconoces, cambia la contraseña y escribe a [CORREO DE SOPORTE] con una captura. La respuesta estimada es de 48 horas.
+El enlace de verificación dura 24 horas y su reenvío exige 2 minutos de espera. Si ves una sesión o un acceso que no reconoces, cambia la contraseña y escribe a soporte@pawspace.space con una captura. La respuesta estimada es de 48 horas.
 
 ## 11. Menores de edad
 
@@ -1241,7 +1241,7 @@ El enlace de verificación dura 24 horas y su reenvío exige 2 minutos de espera
 
 PawSpace es un servicio para mayores de 18 años. No permitimos cuentas de menores. Tampoco permitimos contenido que involucre a menores ni el uso de su información.
 
-Si ves una cuenta o un contenido de este tipo, repórtalo desde la publicación, el comentario, el mensaje o el perfil. También puedes escribir a [CORREO DE SOPORTE] o al formulario de contacto del Centro de ayuda: [/ayuda/contacto](/ayuda/contacto). Adjunta una captura si ayuda a identificar el caso.
+Si ves una cuenta o un contenido de este tipo, repórtalo desde la publicación, el comentario, el mensaje o el perfil. También puedes escribir a soporte@pawspace.space o al formulario de contacto del Centro de ayuda: [/ayuda/contacto](/ayuda/contacto). Adjunta una captura si ayuda a identificar el caso.
 
 El reporte entra en estado PENDIENTE y pasa a EN_REVISION. Termina en RESUELTO o RECHAZADO. Los datos que recibamos para atenderlo se usan solo para revisar el caso y no para otro fin.
 
@@ -1265,7 +1265,7 @@ Las versiones anteriores se conservan para consulta en el Centro de ayuda, que t
 
 Si no estás de acuerdo con una versión nueva, puedes retirar tu consentimiento desde ajustes o dar de baja tu cuenta. La baja es lógica: cuenta y mascotas desactivadas, contenido y conversaciones conservados para reactivación.
 
-Para comparar versiones o pedir la huella de la que aceptaste, escribe a [CORREO DE PRIVACIDAD]. La respuesta estimada de soporte es de 48 horas y puedes reabrir la solicitud durante 30 días.$md$, '2c4855c5f0d3dee3caaecb83b2a8af6e10b7cc5c07ac8a33d243f6614f19860a', 'VIGENTE', now()
+Para comparar versiones o pedir la huella de la que aceptaste, escribe a privacidad@pawspace.space. La respuesta estimada de soporte es de 48 horas y puedes reabrir la solicitud durante 30 días.$md$, '19b6ac3e83b19584895367bc08a3d644d4f063ff27c912a7698f5b2e9e745f1a', 'VIGENTE', now()
   FROM documento_legal d WHERE d.slug = 'privacidad'
 ON CONFLICT (documento_id, version) DO UPDATE
    SET contenido = EXCLUDED.contenido, hash = EXCLUDED.hash,
@@ -1274,7 +1274,7 @@ INSERT INTO documento_legal (slug, titulo, obligatorio)
 VALUES ('normas-comunidad', 'Normas de la comunidad', true)
 ON CONFLICT (slug) DO UPDATE SET titulo = EXCLUDED.titulo;
 
--- normas-comunidad v1 · sha256 7fc45e19e5d2a2f6…
+-- normas-comunidad v1 · sha256 00060b8eeb8bdf92…
 INSERT INTO documento_legal_version
     (documento_id, version, contenido, hash, estado, vigente_desde)
 SELECT d.id, 1, $md$Última actualización: 29 de noviembre de 2026
@@ -1339,7 +1339,7 @@ El reporte queda en PENDIENTE al recibirse. Pasa a EN_REVISION cuando el equipo 
 
 La respuesta estimada de soporte es de 48 horas. Puedes reabrir tu solicitud durante 30 días después del cierre, por ejemplo para añadir una captura. La reapertura no cambia el estado del reporte por sí sola.
 
-Si fuiste sancionado, apela dentro de los 30 días posteriores a la decisión. Usa el formulario de contacto del Centro de ayuda: [/ayuda/contacto](/ayuda/contacto) o escribe a [CORREO DE SOPORTE].
+Si fuiste sancionado, apela dentro de los 30 días posteriores a la decisión. Usa el formulario de contacto del Centro de ayuda: [/ayuda/contacto](/ayuda/contacto) o escribe a soporte@pawspace.space.
 
 ## 4. Qué pasa cuando se incumple
 
@@ -1366,7 +1366,7 @@ Toda decisión puede revisarse. Tienes 30 días para apelar desde que se notific
 Si no estás de acuerdo con una decisión, tienes 30 días para apelar. El plazo se cuenta desde la notificación de la decisión, no desde el reporte.
 
 1. Reúne los datos del caso: perfil o contenido, fecha de la decisión y motivo indicado.
-2. Abre el formulario de contacto del Centro de ayuda: [/ayuda/contacto](/ayuda/contacto) o escribe a [CORREO DE SOPORTE].
+2. Abre el formulario de contacto del Centro de ayuda: [/ayuda/contacto](/ayuda/contacto) o escribe a soporte@pawspace.space.
 3. Explica por qué pides la revisión en frases cortas.
 4. Adjunta una captura si el contenido ya no está visible.
 5. Envía la solicitud antes de que pasen los 30 días.
@@ -1399,7 +1399,7 @@ Ajusta la privacidad de cada mascota: perfil público o privado, mostrar ubicaci
 
 Usa descargar tus datos si quieres una copia. Usa eliminar la cuenta si quieres darte de baja lógica. Puedes reactivarla.
 
-Si ves algo que incumple, reporta en lugar de responder. El Centro de ayuda tiene búsqueda: empieza ahí. La respuesta estimada de soporte es de 48 horas.$md$, '7fc45e19e5d2a2f6e8895fe6931e595576329f7a1313e8379a2b6348fb71a8af', 'VIGENTE', now()
+Si ves algo que incumple, reporta en lugar de responder. El Centro de ayuda tiene búsqueda: empieza ahí. La respuesta estimada de soporte es de 48 horas.$md$, '00060b8eeb8bdf9286fc4e7d7edebc8dc3199b820ba1906fbd75d3de1eb6b90d', 'VIGENTE', now()
   FROM documento_legal d WHERE d.slug = 'normas-comunidad'
 ON CONFLICT (documento_id, version) DO UPDATE
    SET contenido = EXCLUDED.contenido, hash = EXCLUDED.hash,
