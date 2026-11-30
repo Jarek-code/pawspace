@@ -19,9 +19,15 @@ from fastapi import HTTPException, status
 from sqlalchemy import func, text
 from sqlalchemy.orm import Session
 
-from src.models.MASCOTA import Mascota, MascotaPerfil, MascotaPreferencias
+from src.models.MASCOTA import (
+    Mascota,
+    MascotaPerfil,
+    MascotaPreferencias,
+    UsuarioMascota,
+)
+from src.models.SESION import Sesion
 from src.models.SEGUIMIENTO import Bloqueo
-from src.models.USUARIO import Usuario, UsuarioPerfil
+from src.models.USUARIO import Usuario, Usuario_Credenciales, UsuarioPerfil
 from src.services.feed_servicio import hace
 from src.services.sesion_servicio import Sesion_Servicio
 
@@ -446,3 +452,92 @@ def actualizar_filtros(db: Session, mascota_id: int, datos) -> dict:
     db.refresh(preferencias)
 
     return filtros(db, mascota_id)
+
+
+def cambiar_contrasena(db: Session, usuario: Usuario, actual: str, nueva: str) -> None:
+    """Cambia la contraseña; el resto de sesiones se cierra fuera, con su motivo."""
+
+    from src.services.check_this import Auten_Token, contra_encrip
+
+    credenciales = (
+        db.query(Usuario_Credenciales)
+        .filter(Usuario_Credenciales.usuario_id == usuario.id)
+        .first()
+    )
+
+    if credenciales is None or not Auten_Token.verifica_contra(actual, credenciales.contrasena_hash):
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="La contraseña actual no es correcta.",
+        )
+
+    if actual == nueva:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="La contraseña nueva debe ser distinta de la actual.",
+        )
+
+    credenciales.contrasena_hash = contra_encrip.hash(nueva)
+    # Esta marca es la que invalida los tokens vivos: el guard compara el `iat`
+    # del token con ella.
+    usuario.contrasena_actualizada_en = datetime.now()
+
+    db.commit()
+
+
+def dar_de_baja(db: Session, usuario: Usuario, handle: str) -> dict:
+    """Baja lógica en cascada: no se borra ninguna fila.
+
+    La cuenta y sus mascotas quedan marcadas; el contenido, los seguidores y las
+    conversaciones se conservan. `USUARIO_MASCOTA` no se toca: es la prueba de
+    quién administraba la mascota, y las preferencias se guardan por si la cuenta
+    vuelve.
+    """
+
+    esperado = f"@{usuario.nombre_usuario}" if usuario.nombre_usuario else None
+
+    if not esperado:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="La cuenta no tiene nombre de usuario que confirmar.",
+        )
+
+    escrito = (handle or "").strip().lower()
+
+    if escrito not in (esperado.lower(), esperado.lstrip("@").lower()):
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="Escribe el nombre de usuario exacto para confirmar.",
+        )
+
+    mascotas = [
+        fila[0]
+        for fila in db.query(UsuarioMascota.mascota_id)
+        .join(Mascota, Mascota.id == UsuarioMascota.mascota_id)
+        .filter(
+            UsuarioMascota.usuario_id == usuario.id,
+            Mascota.eliminada_en.is_(None),
+        )
+        .all()
+    ]
+
+    ahora = datetime.now()
+
+    usuario.eliminada_en = ahora
+    usuario.activo = False
+
+    if mascotas:
+        db.query(Mascota).filter(Mascota.id.in_(mascotas)).update(
+            {Mascota.eliminada_en: ahora}, synchronize_session=False
+        )
+
+    db.query(Sesion).filter(
+        Sesion.usuario_id == usuario.id, Sesion.cerrada_en.is_(None)
+    ).update(
+        {Sesion.cerrada_en: ahora, Sesion.cerrada_por: "CUENTA_ELIMINADA"},
+        synchronize_session=False,
+    )
+
+    db.commit()
+
+    return {"mascotasInactivas": len(mascotas)}

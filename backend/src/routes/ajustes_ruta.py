@@ -20,6 +20,7 @@ from src.middleware.chequea_medio import (
 )
 from src.models.USUARIO import Usuario
 from src.models.scheme_ajustes import (
+    ContrasenaCambiar,
     CuentaActualizar,
     FiltrosActualizar,
     PrivacidadActualizar,
@@ -165,4 +166,53 @@ def desbloquear(
 
     return {
         "bloqueados": ajustes_servicio.bloqueados(db, contexto["mascota_id"]),
+    }
+
+
+@router.post("/contrasena")
+async def cambiar_contrasena(
+    datos: ContrasenaCambiar,
+    request: Request,
+    db: Session = Depends(get_db),
+    usuario_id: int = Depends(dame_usuario_ahorita),
+    sesion_actual: str = Depends(dame_sesion_ahorita),
+    logs=Depends(get_logs),
+) -> dict:
+    """Cambia la contraseña y cierra las demás sesiones, como pide el flujo."""
+
+    usuario = _cuenta_del_token(db, usuario_id)
+
+    ajustes_servicio.cambiar_contrasena(
+        db=db, usuario=usuario, actual=datos.actual, nueva=datos.nueva
+    )
+
+    await Sesion_Controlador.cerrar_todas(db, logs, sesion_actual, usuario_id)
+
+    return {"mensaje": "Contraseña actualizada. Cerramos las demás sesiones."}
+
+
+@router.delete("/cuenta")
+async def eliminar_cuenta(
+    handle: str,
+    request: Request,
+    db: Session = Depends(get_db),
+    usuario_id: int = Depends(dame_usuario_ahorita),
+    sesion_actual: str = Depends(dame_sesion_ahorita),
+    logs=Depends(get_logs),
+) -> dict:
+    """Baja lógica: la cuenta y sus mascotas se marcan, nada se borra."""
+
+    usuario = _cuenta_del_token(db, usuario_id)
+
+    resultado = ajustes_servicio.dar_de_baja(db=db, usuario=usuario, handle=handle)
+
+    try:
+        await logs.cerrar_sesion(sesion_actual, "revocada")
+    except Exception:
+        # El rastro en MongoDB no puede impedir la baja; la fila ya está marcada.
+        pass
+
+    return {
+        "mensaje": "Tu cuenta fue eliminada.",
+        **resultado,
     }

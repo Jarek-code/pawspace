@@ -65,3 +65,19 @@ class FiltrosActualizar(BaseModel):
                 limpias.append(limpia[:60])
 
         return limpias
+
+
+class ContrasenaCambiar(BaseModel):
+    actual: str = Field(..., min_length=1, max_length=255)
+    nueva: str = Field(..., min_length=8, max_length=255)
+
+    @field_validator("nueva")
+
+    @classmethod
+
+    def distinta_de_la_actual(cls, valor: str, info) -> str:
+
+        if not valor.strip():
+            raise ValueError("La contraseña nueva no puede estar vacía.")
+
+        return valor
