@@ -198,6 +198,37 @@ def comprobar(
     print(f"  ok    {nombre}")
 
 
+def comprobar_legal(token: str) -> None:
+    """Los subtemas necesitan slug propio: con uno repetido sólo se abre el
+    primero de la sección y el índice marca varios a la vez."""
+
+    global pruebas, fallos
+
+    for documento in ("terminos", "privacidad", "normas-comunidad"):
+        pruebas += 1
+        codigo, datos = _pedir(f"/api/legal/{documento}")
+
+        if codigo != 200:
+            fallos += 1
+            print(f"  FALLA legal/{documento}: {codigo}")
+            continue
+
+        repetidos = []
+
+        for tema in datos.get("temas") or []:
+            slugs = [subtema.get("slug") for subtema in tema.get("subtemas") or []]
+
+            if len(slugs) != len(set(slugs)):
+                repetidos.append(tema.get("slug"))
+
+        if repetidos:
+            fallos += 1
+            print(f"  FALLA legal/{documento}: subtemas con el mismo slug en {', '.join(repetidos[:3])}")
+            continue
+
+        print(f"  ok    legal/{documento}: cada subtema con su slug")
+
+
 def omitir(nombre: str, motivo: str) -> None:
     global omitidas
 
@@ -247,6 +278,26 @@ FORMA_AYUDA = {
     "guias": [{"slug": TEXTO, "title": TEXTO, "readingTime": NUMERO}],
     "estado": ESTADO_SERVICIO,
     "sugerencias": [],
+}
+
+FORMA_MASCOTA_EN_CHARLA = {
+    "nombre": TEXTO,
+    "handle": TEXTO,
+    "especie": NULO,
+    "raza": NULO,
+    "avatar": NULO,
+}
+
+FORMA_CONVERSACION = {
+    "id": ID,
+    "mascota": FORMA_MASCOTA_EN_CHARLA,
+    "enLinea": BOOLEANO,
+    "ultimoMensaje": TEXTO,
+    "tiempo": TEXTO,
+    "noLeidos": NUMERO,
+    "silenciada": BOOLEANO,
+    "bloqueada": BOOLEANO,
+    "archivos": [],
 }
 
 FORMA_SOPORTE = {
@@ -398,6 +449,105 @@ RUTAS = [
         False,
     ),
     ("/api/soporte", "soporte: el formulario y mis solicitudes", FORMA_SOPORTE, False),
+    (
+        "/api/mensajes",
+        "mensajes: la bandeja, las solicitudes y las sugeridas",
+        {
+            "conversaciones": [FORMA_CONVERSACION],
+            "solicitudes": [FORMA_CONVERSACION],
+            "totales": {
+                "conversaciones": NUMERO,
+                "sinLeer": NUMERO,
+                "solicitudes": NUMERO,
+            },
+            "sugerencias": [TARJETA_MASCOTA],
+        },
+        False,
+    ),
+    (
+        "/api/notificaciones",
+        "avisos: la lista y su resumen",
+        {
+            "notificaciones": [],
+            "sinLeer": NUMERO,
+            "resumen": {"sinLeer": NUMERO},
+            "sugerencias": [TARJETA_MASCOTA],
+        },
+        False,
+    ),
+    (
+        "/api/ajustes",
+        "ajustes: cuenta, sesiones y privacidad",
+        {
+            "cuenta": {"nombre": TEXTO, "email": TEXTO, "handle": NULO},
+            "sesiones": [],
+            "privacidad": {},
+            "filtros": {},
+        },
+        False,
+    ),
+    (
+        "/api/feed",
+        "feed: las publicaciones de quien sigo",
+        {
+            "publicaciones": [
+                {
+                    "id": ID,
+                    "texto": NULO,
+                    "tiempo": TEXTO,
+                    "likes": NUMERO,
+                    "comentarios": NUMERO,
+                    "meGusta": BOOLEANO,
+                    "guardado": BOOLEANO,
+                    "mascota": {"nombre": TEXTO, "handle": TEXTO},
+                }
+            ],
+            "next_cursor": NULO,
+            "has_more": BOOLEANO,
+        },
+        False,
+    ),
+    (
+        "/api/historias",
+        "historias: el riel del feed",
+        {"historias": [{"mascota": {"nombre": TEXTO, "handle": TEXTO}, "estado": TEXTO}]},
+        False,
+    ),
+    (
+        "/api/tendencias",
+        "tendencias: las etiquetas de la semana",
+        {"tendencias": [{"tag": TEXTO, "count": TEXTO}]},
+        False,
+    ),
+    (
+        "/api/sugerencias",
+        "sugerencias: mascotas para seguir",
+        {"sugerencias": [TARJETA_MASCOTA]},
+        False,
+    ),
+    (
+        "/api/legal/terminos",
+        "legal: el documento con sus tres niveles",
+        {
+            "documento": {"slug": TEXTO, "titulo": TEXTO},
+            "temas": [
+                {
+                    "slug": TEXTO,
+                    "titulo": TEXTO,
+                    "intro": TEXTO,
+                    "subtemas": [
+                        {
+                            "slug": TEXTO,
+                            "titulo": TEXTO,
+                            "lead": TEXTO,
+                            "apartados": [{"slug": TEXTO, "titulo": TEXTO, "parrafos": []}],
+                        }
+                    ],
+                }
+            ],
+        },
+        False,
+    ),
     (
         "/api/perfiles/mios",
         "perfil: la ficha propia",
@@ -599,6 +749,8 @@ def main() -> int:
         )
     else:
         omitir("historias: el visor con sus grupos", "no hay historias vivas en la base")
+
+    comprobar_legal(token)
 
     print()
 
