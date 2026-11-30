@@ -11,9 +11,9 @@ Base: `http://localhost:8000/api`. Documentación interactiva: `/docs`.
 | | Rutas |
 |---|---|
 | Del contrato | 84 |
-| Funcionando hoy | 74 (queda ayuda y soporte del usuario) |
+| Funcionando hoy | 79 (queda el panel de ayuda: 5 rutas) |
 | Existentes con otra ruta o forma | 21 (24 con `/`, `/health` y `/Usuarios`) |
-| Por implementar | 10 |
+| Por implementar | 5 |
 
 Las 21 rutas actuales **no se tiran**: buena parte de cada ruta nueva es llamar a lo que ya existe
 (`Publicacion_Servicio`, `Mascota_Servicio`, `Sesion_Servicio`, `ClienteOodb`) y a los
@@ -314,12 +314,12 @@ captura anclada en la OODB (`Tabla::TicketSoporte`).
 
 | Método | Ruta | Cuerpo | Respuesta | Estado |
 |---|---|---|---|---|
-| GET | `/ayuda?q&categoria` | — | `{categorias, populares, preguntas, resultados?, total}` | falta (lee PostgreSQL) |
-| GET | `/ayuda/{slug}` | — | `{articulo, relacionados, feedback}` | falta |
-| POST | `/ayuda/{slug}/feedback` | `{valor: "SI"\|"NO"}` | `{feedback, yaEnviado}` | falta (`ayuda_articulo_util`) |
-| GET | `/soporte` | — | `{temas, tickets:[Ticket], plazoHoras: 48}` | falta |
-| POST | `/soporte` | `{tema, correo, asunto, descripcion, privacidad, adjunto?}` | `{ticket}` con `numero` (`#1042`) | falta |
-| POST | `/soporte/{id}/reabrir` | — | `{ticket, tickets}` (30 días desde `cerrada_en`) | falta |
+| GET | `/ayuda?q&categoria` | — | `{categorias, populares, preguntas, resultados, total}`; búsqueda `tsvector` | **hay** |
+| GET | `/ayuda/{slug}` | — | `{articulo, relacionados, feedback}` | **hay** |
+| POST | `/ayuda/{slug}/feedback` | `{valor}` | `{feedback, yaEnviado}` | **hay** |
+| GET | `/soporte` | — | `{temas, tickets, plazoHoras}` | **hay** |
+| POST | `/soporte` | `{tema, correo, asunto, descripcion, privacidad}` | `{ticket, plazoHoras}` | **hay** |
+| POST | `/soporte/{id}/reabrir` | — | `{ticket}`; 409 fuera de los 30 días | **hay** |
 
 ## 10. Panel de administración
 
