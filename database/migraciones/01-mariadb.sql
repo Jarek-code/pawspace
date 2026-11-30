@@ -8,8 +8,10 @@
 -- Despues hay que aplicar, en este orden y segun el nodo:
 --
 --     dn_a     02-mariadb-admin.sql, 03-mariadb-ayuda-legal.sql,
---              05-mariadb-cuentas.sql, 07-mariadb-verificacion.sql
---     dn_b     06-fragmentos-notificacion.sql (fragmento de NOTIFICACION)
+--              05-mariadb-cuentas.sql, 07-mariadb-verificacion.sql,
+--              08-fragmentos-sin-fk.sql
+--     dn_b     06-fragmentos-notificacion.sql (fragmento de NOTIFICACION),
+--              08-fragmentos-sin-fk.sql
 --     spider   04-distribucion.sql, 05b-spider-cuentas.sql,
 --              07b-spider-verificacion.sql
 --
