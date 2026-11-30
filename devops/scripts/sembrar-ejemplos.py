@@ -225,6 +225,20 @@ def main() -> int:
                 if publicacion.get("texto"):
                     ya_publicado.add(publicacion["texto"].split("\n")[0].strip())
 
+        # Las mascotas de ejemplo se siguen entre ellas: así el feed de la
+        # demo tiene contenido desde el primer momento.
+        for persona, token in sesiones:
+            for otra in personas:
+                if otra["usuario"] == persona["usuario"]:
+                    continue
+
+                codigo, perfil = peticion("GET", f"/api/perfiles/{otra['usuario']}", token)
+
+                if codigo == 200 and perfil.get("siguiendo"):
+                    continue
+
+                peticion("POST", f"/api/perfiles/{otra['usuario']}/seguir", token)
+
         for indice, entrada in enumerate(lista):
             if entrada["titulo"].strip() in ya_publicado:
                 print(f"  ya estaba: {entrada['titulo'][:46]}")
