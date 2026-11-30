@@ -4,8 +4,9 @@ Este módulo no sabe de base de datos ni de HTTP: recibe números entre 0 y 1 y
 devuelve una puntuación. Así se puede probar solo, con casos escritos a mano, y
 cambiar las reglas sin tocar el resto del sistema.
 
-Es un sistema **Takagi-Sugeno de orden cero**: los antecedentes son conjuntos
-difusos con trapecios y el consecuente de cada regla es una constante. La salida
+Es un sistema **Takagi-Sugeno de primer orden**: los antecedentes son conjuntos
+difusos con trapecios y el consecuente de cada regla es un número, la constante
+del nivel más un término lineal sobre la afinidad (`PESO_AFINIDAD`). La salida
 es la media de esas constantes ponderada por la fuerza de cada regla. No hay
 conjuntos difusos en la salida ni desdifusión por centroide: eso es Mamdani.
 
