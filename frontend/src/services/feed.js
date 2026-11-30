@@ -77,6 +77,11 @@ export async function deletePost(id) {
   return del(`/feed/${encodeURIComponent(id)}`);
 }
 
+/** Borrado lógico de un comentario propio. */
+export async function deleteComment(id) {
+  return del(`/comentarios/${encodeURIComponent(id)}/borrar`);
+}
+
 /** Levanta un reporte de moderación sobre la publicación. */
 export async function reportPost(id, { categoria = 'OTRO', detalle = '' } = {}) {
   return post(`/feed/${encodeURIComponent(id)}/reportar`, { categoria, detalle });

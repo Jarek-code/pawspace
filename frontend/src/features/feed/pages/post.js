@@ -10,7 +10,8 @@ import { createSkeleton } from '@/components/primitives/skeleton.js';
 import { h } from '@/lib/dom.js';
 import { currentSession, logout } from '@/services/auth.js';
 import { subirImagen } from '@/services/attachments.js';
-import { addComment, loadFeed, loadPost, toggleLike } from '@/services/feed.js';
+import { addComment, deleteComment, loadFeed, loadPost, toggleLike } from '@/services/feed.js';
+import { confirmarBorrado } from '@/components/primitives/confirm.js';
 import { crearAccionesDePublicacion } from '@/features/feed/post-actions.js';
 import { getCurrentPet, listPets } from '@/services/pets.js';
 import {
@@ -130,21 +131,64 @@ function createDetail({ detail, pet, router }) {
 
   const list = h('ul', { class: 'ps-comments__list' });
 
+  // Sólo los comentarios de la mascota activa llevan botón de borrar. El id
+  // manda cuando las dos partes lo tienen; el handle sirve de respaldo para las
+  // fichas guardadas en el navegador.
+  function esMio(comment) {
+    const autor = comment.mascota || {};
+    const handleActivo = (pet.handle || '').trim().toLowerCase();
+    const handleAutor = (autor.handle || '').trim().toLowerCase();
+
+    if (pet.id && autor.id) {
+      return Number(autor.id) === Number(pet.id);
+    }
+
+    return Boolean(handleActivo && handleAutor && handleActivo === handleAutor);
+  }
+
+  function borrarComentario(comment) {
+    confirmarBorrado({
+      title: '¿Eliminar tu comentario?',
+      description: 'Desaparecerá de la publicación. No se puede deshacer.',
+      confirmLabel: 'Eliminar comentario',
+      successMessage: 'Comentario eliminado.',
+      errorMessage: 'No pudimos eliminar el comentario.',
+      onConfirm: async () => {
+        await deleteComment(comment.id);
+
+        const restantes = comentarios.filter((item) => item.id !== comment.id);
+        comentarios.length = 0;
+        comentarios.push(...restantes);
+        renderComments(comentarios);
+        count.textContent = String(comentarios.length);
+        publicacion.comentarios = comentarios.length;
+        postCard.comment.setCount(comentarios.length);
+      },
+    });
+  }
+
   function renderComments(items) {
-    list.replaceChildren(...items.map((comment) => createCommentItem({ comment })));
+    list.replaceChildren(
+      ...items.map((comment) =>
+        createCommentItem({
+          comment,
+          onDelete: esMio(comment) ? borrarComentario : null,
+        }),
+      ),
+    );
+
+    if (!items.length) {
+      list.append(
+        h(
+          'li',
+          { class: 'ps-comments__empty' },
+          'Todavía no hay comentarios. Sé la primera mascota en comentar.',
+        ),
+      );
+    }
   }
 
   renderComments(comentarios);
-
-  if (!comentarios.length) {
-    list.append(
-      h(
-        'li',
-        { class: 'ps-comments__empty' },
-        'Todavía no hay comentarios. Sé la primera mascota en comentar.',
-      ),
-    );
-  }
 
   input.addEventListener('input', () => {
     send.setDisabled(input.value.trim().length === 0);

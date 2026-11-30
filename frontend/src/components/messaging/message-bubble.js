@@ -5,9 +5,10 @@ import { h } from '@/lib/dom.js';
  * CMP-52 — MessageBubble.
  * Entrante en superficie blanca, saliente en coral. La hora va al pie y los
  * mensajes propios muestran el estado de envío. Un fallo conserva el texto y
- * ofrece reintentar.
+ * ofrece reintentar. Con `onDelete`, el mensaje propio lleva su botón de
+ * borrar: la pantalla confirma y llama a la API.
  */
-export function createMessageBubble({ mensaje, onRetry = null } = {}) {
+export function createMessageBubble({ mensaje, onRetry = null, onDelete = null } = {}) {
   const propia = Boolean(mensaje.propia);
   const adjunto = mensaje.adjunto || null;
   const estado = mensaje.estado || (propia ? 'enviado' : '');
@@ -55,6 +56,20 @@ export function createMessageBubble({ mensaje, onRetry = null } = {}) {
         )
       : null;
 
+  const borrar =
+    propia && onDelete && estado !== 'enviando' && estado !== 'error'
+      ? h(
+          'button',
+          {
+            class: 'ps-message__delete',
+            type: 'button',
+            attrs: { 'aria-label': 'Eliminar tu mensaje' },
+            onClick: () => onDelete(mensaje),
+          },
+          createIcon('trash-2', { size: 14 }),
+        )
+      : null;
+
   return h(
     'div',
     {
@@ -83,6 +98,7 @@ export function createMessageBubble({ mensaje, onRetry = null } = {}) {
             h('span', { class: 'ps-sr-only', text: 'Enviado' }),
           )
         : null,
+      borrar,
     ),
     retry,
   );

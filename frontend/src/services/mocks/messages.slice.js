@@ -120,6 +120,34 @@ export function sendMessage({ handle, body }) {
   return { mensaje, conversacion: conversation };
 }
 
+/** Borra un mensaje propio del hilo. El ajeno no se toca. */
+export function deleteMessage(id) {
+  for (const conversation of conversationsState) {
+    const indice = conversation.mensajes.findIndex((item) => item.id === id);
+
+    if (indice === -1) {
+      continue;
+    }
+
+    const [mensaje] = conversation.mensajes.splice(indice, 1);
+
+    if (!mensaje.propia) {
+      conversation.mensajes.splice(indice, 0, mensaje);
+
+      throw new ApiError('Sólo puedes borrar tus propios mensajes.', 403, {
+        detail: 'Mensaje ajeno',
+      });
+    }
+
+    conversation.ultimoMensaje =
+      conversation.mensajes[conversation.mensajes.length - 1]?.texto || 'Sin mensajes';
+
+    return { id, eliminado: true };
+  }
+
+  throw new ApiError('No encontramos ese mensaje.', 404, { detail: 'Mensaje inexistente' });
+}
+
 export function acceptRequest(handle) {
   const request = findRequest(handle);
 

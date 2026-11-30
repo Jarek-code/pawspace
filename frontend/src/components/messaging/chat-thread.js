@@ -7,7 +7,7 @@ import { createMessageBubble } from './message-bubble.js';
  * Separadores de día, burbujas agrupadas por emisor y auto-scroll al final.
  * El contenedor es un registro accesible para anunciar mensajes nuevos.
  */
-export function createChatThread({ mensajes = [], onRetry = null } = {}) {
+export function createChatThread({ mensajes = [], onRetry = null, onDelete = null } = {}) {
   const list = h('div', {
     class: 'ps-chat-thread',
     attrs: { role: 'log', 'aria-label': 'Mensajes de la conversación' },
@@ -40,7 +40,7 @@ export function createChatThread({ mensajes = [], onRetry = null } = {}) {
       );
     }
 
-    const bubble = createMessageBubble({ mensaje, onRetry });
+    const bubble = createMessageBubble({ mensaje, onRetry, onDelete });
 
     if (previousSender === Boolean(mensaje.propia)) {
       bubble.classList.add('ps-message--stacked');

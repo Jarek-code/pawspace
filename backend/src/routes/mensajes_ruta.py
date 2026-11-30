@@ -164,6 +164,24 @@ async def enviar(
     )
 
 
+@router.delete("/{mensaje_id}")
+async def borrar(
+    mensaje_id: int,
+    db: Session = Depends(get_db),
+    contexto: dict = Depends(dame_mascota_ahorita),
+    oodb: ClienteOodb = Depends(cliente_oodb),
+) -> dict:
+    """Borra un mensaje propio. Los ajenos devuelven 403."""
+
+    return await mensaje_servicio.borrar_mensaje(
+        db=db,
+        mascota_id=contexto["mascota_id"],
+        mensaje_id=mensaje_id,
+        cache=CACHE,
+        oodb=oodb,
+    )
+
+
 @router.post("/solicitudes/{handle}/aceptar")
 async def aceptar(
     handle: str,

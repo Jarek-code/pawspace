@@ -5,6 +5,7 @@ import { createEmptyState } from '@/components/primitives/empty-state.js';
 import { createSelectField, createTextareaField } from '@/components/primitives/field.js';
 import { createIcon } from '@/components/primitives/icon.js';
 import { createModal } from '@/components/primitives/modal.js';
+import { confirmarBorrado } from '@/components/primitives/confirm.js';
 import { createSkeleton } from '@/components/primitives/skeleton.js';
 import { showToast } from '@/components/primitives/toast.js';
 import { createChatDetails } from '@/components/messaging/chat-details.js';
@@ -16,6 +17,7 @@ import { subirImagen } from '@/services/attachments.js';
 import { loadProfile } from '@/services/profiles.js';
 import { getCurrentPet, listPets } from '@/services/pets.js';
 import {
+  deleteMessage,
   loadConversation,
   onMensajeNuevo,
   reportConversation,
@@ -263,6 +265,7 @@ export function createPage({ router, params } = {}) {
     const thread = createChatThread({
       mensajes: data.mensajes,
       onRetry: retryMessage,
+      onDelete: borrarMensaje,
     });
 
     threadHost.replaceChildren(thread.element);
@@ -335,6 +338,29 @@ export function createPage({ router, params } = {}) {
       paintThread();
       showToast(error?.message || 'No pudimos enviar el mensaje.', { variant: 'error' });
     }
+  }
+
+  function borrarMensaje(mensaje) {
+    // Un mensaje que nunca llegó al servidor se quita de la lista sin llamar a
+    // la API: no existe allí.
+    if (String(mensaje.id).startsWith('msg_error_')) {
+      data.mensajes = data.mensajes.filter((item) => item.id !== mensaje.id);
+      paintThread();
+      return;
+    }
+
+    confirmarBorrado({
+      title: '¿Eliminar el mensaje?',
+      description: 'Desaparecerá de la conversación para las dos mascotas.',
+      confirmLabel: 'Eliminar mensaje',
+      successMessage: 'Mensaje eliminado.',
+      errorMessage: 'No pudimos eliminar el mensaje.',
+      onConfirm: async () => {
+        await deleteMessage(mensaje.id);
+        data.mensajes = data.mensajes.filter((item) => item.id !== mensaje.id);
+        paintThread();
+      },
+    });
   }
 
   async function retryMessage(mensaje) {

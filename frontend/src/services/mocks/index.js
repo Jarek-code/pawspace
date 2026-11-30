@@ -49,6 +49,7 @@ import {
 } from './settings.slice.js';
 import {
   acceptRequest,
+  deleteMessage,
   findConversation,
   findRequest,
   ignoreRequest,
@@ -982,6 +983,54 @@ function createComment({ path, body }) {
   return { comentario, comentarios: post.comentarios };
 }
 
+function deleteFeedPost({ path }) {
+  const id = path.split('/')[2];
+  const post = findPost(id);
+
+  if (!post) {
+    throw new ApiError('Esta publicación ya no está disponible.', 404, {
+      detail: 'Publicación inexistente',
+    });
+  }
+
+  // `feedState` y `profilePosts` son constantes: se vacían y se rellenan en
+  // sitio para que las referencias que ya guardaron las pantallas sigan siendo
+  // las mismas listas.
+  const sinPublicacion = (item) => item.id !== id;
+
+  feedState.splice(0, feedState.length, ...feedState.filter(sinPublicacion));
+  profilePosts.splice(0, profilePosts.length, ...profilePosts.filter(sinPublicacion));
+  delete commentsState[id];
+
+  return { mensaje: 'Publicación eliminada.' };
+}
+
+function deleteCommentFromPost({ path }) {
+  const id = decodeURIComponent(path.split('/')[2] || '');
+
+  for (const [publicacionId, comentarios] of Object.entries(commentsState)) {
+    const indice = comentarios.findIndex((item) => item.id === id);
+
+    if (indice === -1) {
+      continue;
+    }
+
+    comentarios.splice(indice, 1);
+
+    const post = findPost(publicacionId);
+
+    if (post) {
+      post.comentarios = comentarios.length;
+    }
+
+    return { id, publicacion_id: publicacionId, mensaje: 'Comentario eliminado.' };
+  }
+
+  throw new ApiError('Ese comentario ya no está disponible.', 404, {
+    detail: 'Comentario inexistente',
+  });
+}
+
 function savedFeed() {
   return { publicaciones: feedState.filter((post) => post.guardado) };
 }
@@ -1062,6 +1111,16 @@ const routes = [
     method: 'POST',
     pattern: /^\/feed\/[^/]+\/guardar$/,
     handler: toggleFeedSave,
+  },
+  {
+    method: 'DELETE',
+    pattern: /^\/feed\/[^/]+$/,
+    handler: deleteFeedPost,
+  },
+  {
+    method: 'DELETE',
+    pattern: /^\/comentarios\/[^/]+\/borrar$/,
+    handler: deleteCommentFromPost,
   },
   {
     method: 'POST',
@@ -1462,6 +1521,11 @@ const routes = [
     method: 'POST',
     pattern: /^\/mensajes\/[^/]+$/,
     handler: createMessage,
+  },
+  {
+    method: 'DELETE',
+    pattern: /^\/mensajes\/[^/]+$/,
+    handler: ({ path }) => deleteMessage(decodeURIComponent(path.split('/')[2] || '')),
   },
   {
     method: 'POST',

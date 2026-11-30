@@ -665,6 +665,30 @@
   border-radius: var(--ps-radius-md);
 }
 
+.ps-comment-item__delete {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: auto;
+  padding: 2px 6px;
+  border: 0;
+  border-radius: var(--ps-radius-sm);
+  background: transparent;
+  color: var(--ps-text-muted);
+  font-size: var(--ps-text-caption);
+  cursor: pointer;
+}
+
+.ps-comment-item__delete:hover {
+  color: var(--ps-danger);
+  background: var(--ps-danger-soft, transparent);
+}
+
+.ps-comment-item__delete:focus-visible {
+  outline: 2px solid var(--ps-focus);
+  outline-offset: 2px;
+}
+
 .ps-comment-form {
   display: flex;
   flex-wrap: wrap;

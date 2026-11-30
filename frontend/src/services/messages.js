@@ -1,6 +1,6 @@
 import { config } from '@/app/config.js';
 import { getActivePet, getToken } from '@/lib/storage.js';
-import { get, post } from '@/services/http.js';
+import { del, get, post } from '@/services/http.js';
 
 /**
  * Servicio de mensajería directa.
@@ -41,6 +41,11 @@ export async function sendMessage(
     adjuntos: lista,
     clave_cliente,
   });
+}
+
+/** Borra un mensaje propio. El ajeno responde 403. */
+export async function deleteMessage(id) {
+  return del(`/mensajes/${encodeURIComponent(id)}`);
 }
 
 export async function acceptRequest(handle) {

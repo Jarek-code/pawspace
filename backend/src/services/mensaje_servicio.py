@@ -899,6 +899,77 @@ async def alternar_bloqueo(
     return {"handle": _handle(otro), "bloqueada": not bloqueado}
 
 
+async def borrar_mensaje(
+    db: Session,
+    mascota_id: int,
+    mensaje_id: int,
+    cache: Cache,
+    oodb: Optional[ClienteOodb] = None,
+) -> dict:
+    """Borra el mensaje propio: sólo quien lo escribió, y sin rastro en el hilo.
+
+    Es un borrado lógico (`eliminado_en`): las lecturas ya filtran por esa
+    columna, así que desaparece del hilo de las dos mascotas. El adjunto se
+    desancla de la OODB para que no quede huérfano.
+    """
+
+    mensaje = db.query(Mensaje).filter(Mensaje.id == mensaje_id).first()
+
+    if not mensaje or mensaje.eliminado_en is not None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="No encontramos ese mensaje.",
+        )
+
+    if mensaje.remitente_id != mascota_id:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Sólo puedes borrar tus propios mensajes.",
+        )
+
+    participantes = _participantes(db, mensaje.conversacion_id)
+    otro_id = next(
+        (fila.mascota_id for fila in participantes if fila.mascota_id != mascota_id),
+        None,
+    )
+
+    mensaje.eliminado_en = _ahora()
+    db.commit()
+
+    if oodb is not None and oodb.disponible:
+        try:
+            await oodb.borrar("MENSAJE", mensaje.id)
+        except OodbError:
+            # El mensaje ya no se ve; el archivo huérfano lo limpia la revisión
+            # periódica de la OODB.
+            pass
+
+    await cache.olvidar(
+        cache_mod.clave_bandeja(mascota_id),
+        *(
+            [
+                cache_mod.clave_bandeja(otro_id),
+                cache_mod.clave_hilo(mascota_id, otro_id),
+                cache_mod.clave_hilo(otro_id, mascota_id),
+            ]
+            if otro_id
+            else []
+        ),
+    )
+
+    if otro_id:
+        await cache.publicar(
+            {
+                "tipo": "conversacion.actualizada",
+                "conversacion": mensaje.conversacion_id,
+                "de": mascota_id,
+                "para": otro_id,
+            }
+        )
+
+    return {"id": mensaje.id, "eliminado": True}
+
+
 async def reportar(
     db: Session,
     mascota_id: int,
