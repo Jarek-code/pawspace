@@ -11,9 +11,9 @@ Base: `http://localhost:8000/api`. Documentación interactiva: `/docs`.
 | | Rutas |
 |---|---|
 | Del contrato | 84 |
-| Funcionando hoy | 85 (queda el panel de ayuda y la captura de soporte) |
+| Funcionando hoy | **todas** |
 | Existentes con otra ruta o forma | 21 (24 con `/`, `/health` y `/Usuarios`) |
-| Por implementar | 7 |
+| Por implementar | 0 (salvo el envío de correo y la captura de soporte, ya con OODB) |
 
 Las 21 rutas actuales **no se tiran**: buena parte de cada ruta nueva es llamar a lo que ya existe
 (`Publicacion_Servicio`, `Mascota_Servicio`, `Sesion_Servicio`, `ClienteOodb`) y a los
@@ -318,7 +318,7 @@ captura anclada en la OODB (`Tabla::TicketSoporte`).
 | GET | `/ayuda/{slug}` | — | `{articulo, relacionados, feedback}` | **hay** |
 | POST | `/ayuda/{slug}/feedback` | `{valor}` | `{feedback, yaEnviado}` | **hay** |
 | GET | `/soporte` | — | `{temas, tickets, plazoHoras}` | **hay** |
-| POST | `/soporte` | `{tema, correo, asunto, descripcion, privacidad}` | `{ticket, plazoHoras}` | **hay** |
+| POST | `/soporte` | `{tema, correo, asunto, descripcion, privacidad, adjunto?}` | `{ticket, plazoHoras, aviso}` | **hay** |
 | POST | `/soporte/{id}/reabrir` | — | `{ticket}`; 409 fuera de los 30 días | **hay** |
 
 ## 10. Panel de administración
@@ -347,14 +347,14 @@ Todas exigen rol con `dame_rol(...)`: reportes `ADMIN|MODERADOR`, soporte `ADMIN
 | GET | `/admin/usuarios/{id}` | `{usuario, mascotas, sanciones}` | **hay** |
 | POST | `/admin/usuarios/{id}/suspender` | `{motivo}` | **hay** (escribe en `SANCION`) |
 | POST | `/admin/usuarios/{id}/reactivar` | `{usuario}` | **hay** (revoca la sanción) |
-| GET | `/admin/ayuda?q&categoria&estado&page` | `{articulos, total, pagina, paginaSize}` | falta |
-| GET | `/admin/ayuda/{id}` | artículo + `categoriaNombre` | falta |
-| POST | `/admin/ayuda` | `{articulo}` (crear o actualizar) | falta |
-| POST | `/admin/ayuda/{id}/estado` | `{estado}`, `BORRADOR\|PUBLICADO\|RETIRADO` | falta |
-| GET | `/admin/ayuda/categorias` | `{categorias}` | falta |
-| POST | `/admin/ayuda/categorias` | `{categoria}` | falta |
-| POST | `/admin/ayuda/categorias/{id}/alternar` | `{categoria}` | falta |
-| POST | `/admin/ayuda/categorias/{id}/mover` | `{direction}`, `up\|down` | falta |
+| GET | `/admin/ayuda?q&categoria&estado&page` | `{articulos, total, pagina, paginaSize}` | **hay** |
+| GET | `/admin/ayuda/{id}` | artículo + `categoriaNombre` | **hay** |
+| POST | `/admin/ayuda` | `{slug, titulo, categoria, contenido, estado?}` | **hay** |
+| POST | `/admin/ayuda/{id}/estado` | `{estado}` | **hay** |
+| GET | `/admin/ayuda/categorias` | `{categorias}` | **hay** |
+| POST | `/admin/ayuda/categorias` | `{slug, nombre, orden?, activo?}` | **hay** |
+| POST | `/admin/ayuda/categorias/{id}/alternar` | `{categorias}` | **hay** |
+| POST | `/admin/ayuda/categorias/{id}/mover` | `{direction}` | **hay** |
 
 Las columnas de atribución ya existen: `REPORTE.resuelto_por_usuario_id`,
 `REPORTE_APELACION.resuelto_por_usuario_id` y `AYUDA_ARTICULO.autor_usuario_id`
