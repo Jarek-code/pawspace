@@ -1,4 +1,5 @@
 import { currentSession } from '@/services/auth.js';
+import { post } from '@/services/http.js';
 import { nameFromEmail } from '@/lib/people.js';
 import { getActivePet, setActivePet as persistActivePet } from '@/lib/storage.js';
 
@@ -384,4 +385,62 @@ export function getCurrentPet() {
   }
 
   return pet;
+}
+
+
+/**
+ * Manda la mascota al servidor y la deja activa en la sesión.
+ *
+ * El registro vive en `localStorage` desde el esqueleto, pero la API tiene la
+ * última palabra: sin una mascota creada y **seleccionada** en `SESION`, todas
+ * las llamadas que actúan como mascota responden 403. Por eso, después de crear
+ * la ficha local se sincroniza y se guarda el id del servidor.
+ */
+export async function syncPet(pet, email = currentSession().email) {
+  const catalogo = await fetch('/api/especies').then((r) => r.json()).catch(() => null);
+  const especies = catalogo?.especies || [];
+  const buscada = String(pet.especie || '').toLowerCase();
+  const especie = especies.find((e) => e.nombre.toLowerCase() === buscada);
+  const raza = especie?.razas?.find(
+    (nombre) => nombre.toLowerCase() === String(pet.raza || '').toLowerCase(),
+  );
+
+  const creada = await post('/mascotas', {
+    nombre: pet.nombre,
+    nombre_usuario: pet.usuario,
+    // Si la especie no está en el catálogo, se toma la primera: la ficha real
+    // puede corregirse en el perfil sin bloquear el onboarding.
+    especie_id: especie?.id ?? especies[0]?.id ?? 1,
+    raza_id: null,
+    sexo: pet.sexo || null,
+    fecha_nacimiento: pet.fechaNacimiento || null,
+    biografia: pet.bio || null,
+  }).catch(() => null);
+
+  const idServidor = creada?.mascota?.id;
+
+  if (!idServidor) {
+    return pet;
+  }
+
+  await post(`/mascotas/${idServidor}/seleccionar`).catch(() => null);
+
+  const sincronizada = {
+    ...pet,
+    id: idServidor,
+    raza: raza || pet.raza,
+    especie: creada.mascota.especie || pet.especie,
+  };
+
+  const todas = readAll() || [];
+  const indice = todas.findIndex((item) => item.id === pet.id);
+  const siguientes = indice === -1 ? [...todas, sincronizada] : todas;
+
+  if (indice !== -1) {
+    siguientes[indice] = sincronizada;
+  }
+
+  writeAll(siguientes);
+
+  return sincronizada;
 }

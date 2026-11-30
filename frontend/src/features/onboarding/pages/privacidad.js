@@ -5,7 +5,7 @@ import { createSelectableCard } from '@/components/primitives/selectable-card.js
 import { createIcon } from '@/components/primitives/icon.js';
 import { h } from '@/lib/dom.js';
 import { currentSession } from '@/services/auth.js';
-import { createPet } from '@/services/pets.js';
+import { activatePet, createPet, syncPet } from '@/services/pets.js';
 import { clearDraft, getDraft, setPendingPet } from '@/features/onboarding/draft.js';
 import { createOnboardingLayout } from '@/features/onboarding/layout.js';
 
@@ -93,7 +93,10 @@ export function createPage({ router } = {}) {
 
         try {
           const email = currentSession().email;
-          const pet = createPet(email, { ...draft, privacidad });
+          const local = createPet(email, { ...draft, privacidad });
+          // El servidor es quien manda: se crea allí y se deja activa en SESION.
+          const pet = await syncPet(local, email);
+          activatePet(pet);
           setPendingPet(pet);
           clearDraft();
           await router.navigate('/onboarding/listo', { replace: true });
