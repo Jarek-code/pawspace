@@ -4,10 +4,92 @@ from sqlalchemy import text
 from fastapi import HTTPException, status
 from datetime import datetime, timedelta, timezone
 from src.models.scheme_c_mascota import MascotaCrear
-from src.models.MASCOTA import Raza, Mascota, UsuarioMascota
+from src.models.MASCOTA import Especie, Mascota, MascotaPerfil, Raza, UsuarioMascota
 from src.middleware.chequea_medio import Llave_super_secreta, Algoritmo_Cifrador
 
 class Mascota_Servicio:
+
+    @staticmethod
+    def _como_mascota(mascota: Mascota, perfil, especie, raza) -> dict:
+        """Da la forma que ya consume services/pets.js: el handle sin arroba en
+        `usuario` y la privacidad como texto, para que el frontend no traduzca."""
+
+        return {
+            "id": mascota.id,
+            "nombre": mascota.nombre,
+            "usuario": mascota.nombre_usuario,
+            "handle": f"@{mascota.nombre_usuario}",
+            "especie": especie,
+            "raza": raza,
+            "sexo": mascota.sexo,
+            "fechaNacimiento": (
+                mascota.fecha_nacimiento.isoformat() if mascota.fecha_nacimiento else None
+            ),
+            # Biografía y foto viven en el satélite MASCOTA_PERFIL: la fila
+            # caliente de MASCOTA no las lleva.
+            "bio": perfil.biografia if perfil else None,
+            "avatar": perfil.foto_perfil_url if perfil else None,
+            "portada": perfil.foto_portada_url if perfil else None,
+            "privacidad": "privado" if mascota.es_privada else "publico",
+            "verificada": bool(mascota.verificada),
+            "creadoEn": mascota.creado_en.isoformat() if mascota.creado_en else None,
+        }
+
+    @staticmethod
+    def listar_mascotas(db: Session, usuario_id: int) -> list[dict]:
+        """Mascotas que administra la cuenta, con especie y raza resueltas."""
+
+        filas = (
+            db.query(Mascota, MascotaPerfil, Especie.nombre, Raza.nombre)
+            .join(UsuarioMascota, UsuarioMascota.mascota_id == Mascota.id)
+            .outerjoin(MascotaPerfil, MascotaPerfil.mascota_id == Mascota.id)
+            .outerjoin(Especie, Especie.id == Mascota.especie_id)
+            .outerjoin(Raza, Raza.id == Mascota.raza_id)
+            .filter(
+                UsuarioMascota.usuario_id == usuario_id,
+                Mascota.eliminada_en.is_(None),
+            )
+            .order_by(Mascota.creado_en.asc(), Mascota.id.asc())
+            .all()
+        )
+
+        return [Mascota_Servicio._como_mascota(*fila) for fila in filas]
+
+    @staticmethod
+    def dame_mascota(db: Session, mascota_id: int, usuario_id: int) -> dict:
+        """Una mascota de la cuenta; 404 si no existe y 403 si es de otra cuenta."""
+
+        fila = (
+            db.query(Mascota, MascotaPerfil, Especie.nombre, Raza.nombre)
+            .outerjoin(MascotaPerfil, MascotaPerfil.mascota_id == Mascota.id)
+            .outerjoin(Especie, Especie.id == Mascota.especie_id)
+            .outerjoin(Raza, Raza.id == Mascota.raza_id)
+            .filter(Mascota.id == mascota_id, Mascota.eliminada_en.is_(None))
+            .first()
+        )
+
+        if not fila:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="La mascota no existe o fue eliminada.",
+            )
+
+        vinculo = (
+            db.query(UsuarioMascota.usuario_id)
+            .filter(
+                UsuarioMascota.usuario_id == usuario_id,
+                UsuarioMascota.mascota_id == mascota_id,
+            )
+            .first()
+        )
+
+        if not vinculo:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="No tienes permisos sobre esta mascota.",
+            )
+
+        return Mascota_Servicio._como_mascota(*fila)
 
     @staticmethod
     def validar_raza_especie(db:Session, especie_id, raza_id):
