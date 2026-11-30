@@ -155,6 +155,7 @@ export function createAdminShell({
     {
       class: 'ps-admin__search',
       role: 'search',
+      attrs: { 'aria-label': 'Buscar en la administración' },
       onSubmit: (event) => {
         event.preventDefault();
         onSearch?.(searchInput.value.trim());

@@ -150,6 +150,7 @@ export function createPage({ router } = {}) {
         {
           class: 'ps-explore__search',
           role: 'search',
+          attrs: { 'aria-label': 'Buscar mascotas y temas' },
           onSubmit: (event) => {
             event.preventDefault();
             submitSearch(router, searchInput.value);

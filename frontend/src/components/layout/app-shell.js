@@ -412,6 +412,9 @@ function renderSearch(onSearch) {
     {
       class: 'ps-topbar__search',
       role: 'search',
+      // Con dos buscadores en la misma pantalla (el de la barra y el de la
+      // página) cada región de búsqueda necesita su propio nombre.
+      attrs: { 'aria-label': 'Buscar en PawSpace' },
       onSubmit: (event) => {
         event.preventDefault();
         onSearch?.(input.value.trim());

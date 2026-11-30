@@ -46,10 +46,13 @@ export function createStoryCard({ story, onOpen = null, onDelete = null } = {}) 
         {
           class: 'ps-story-card__open',
           type: 'button',
-          attrs: { 'aria-label': `Ver ${caption}` },
           onClick: () => onOpen(story),
         },
         media,
+        // El nombre accesible se compone del texto oculto y del visible (la
+        // fecha y las vistas): con un `aria-label` que no los contenía, el
+        // control decía una cosa y mostraba otra.
+        h('span', { class: 'ps-sr-only', text: `Ver ${caption}. ` }),
         stats,
       )
     : h('div', { class: 'ps-story-card__open' }, media, stats);

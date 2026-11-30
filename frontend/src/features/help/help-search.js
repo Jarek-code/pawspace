@@ -34,7 +34,7 @@ export function createHelpSearch({ value = '', onSubmit = null } = {}) {
 
   const form = h(
     'form',
-    { class: 'ps-help-search', attrs: { role: 'search' } },
+    { class: 'ps-help-search', attrs: { role: 'search', 'aria-label': 'Buscar en el centro de ayuda' } },
     h('label', { class: 'ps-sr-only', for: inputId }, 'Buscar en el centro de ayuda'),
     h(
       'span',

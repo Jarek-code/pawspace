@@ -244,6 +244,7 @@ function searchHeader(title, subtitle, onSubmit = null, value = '', action = nul
         {
           class: 'ps-search__form',
           role: 'search',
+          attrs: { 'aria-label': 'Buscar mascotas, temas y publicaciones' },
           onSubmit: (event) => {
             event.preventDefault();
             clearTimeout(espera);

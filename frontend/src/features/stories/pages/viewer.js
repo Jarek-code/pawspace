@@ -275,13 +275,18 @@ export function createPage({ router, params, query } = {}) {
 
   function buildLike(story) {
     const count = h('span', { text: String(story.likes || 0) });
+    // El nombre accesible lleva también el número que se ve: un `aria-label`
+    // que lo omitía hacía que el botón dijera una cosa y mostrara otra.
+    const etiqueta = () =>
+      `${story.meGusta ? 'Quitar me gusta' : 'Me gusta'}: ${story.likes || 0}`;
+
     const button = h(
       'button',
       {
         class: `ps-story-viewer__like${story.meGusta ? ' is-liked' : ''}`,
         type: 'button',
         attrs: {
-          'aria-label': story.meGusta ? 'Quitar me gusta' : 'Me gusta',
+          'aria-label': etiqueta(),
           'aria-pressed': String(Boolean(story.meGusta)),
         },
         onClick: async () => {
@@ -290,8 +295,8 @@ export function createPage({ router, params, query } = {}) {
           story.likes = Math.max(0, story.likes + (story.meGusta ? 1 : -1));
           button.classList.toggle('is-liked', story.meGusta);
           button.setAttribute('aria-pressed', String(story.meGusta));
-          button.setAttribute('aria-label', story.meGusta ? 'Quitar me gusta' : 'Me gusta');
           count.textContent = String(story.likes);
+          button.setAttribute('aria-label', etiqueta());
 
           try {
             const result = await toggleStoryLike(story.id);
@@ -299,11 +304,13 @@ export function createPage({ router, params, query } = {}) {
             story.likes = result.likes;
             button.classList.toggle('is-liked', story.meGusta);
             count.textContent = String(story.likes);
+            button.setAttribute('aria-label', etiqueta());
           } catch (error) {
             story.meGusta = previous.meGusta;
             story.likes = previous.likes;
             button.classList.toggle('is-liked', story.meGusta);
             count.textContent = String(story.likes);
+            button.setAttribute('aria-label', etiqueta());
             showToast(error?.message || 'No pudimos registrar tu me gusta.', {
               variant: 'error',
             });
