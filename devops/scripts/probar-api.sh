@@ -226,6 +226,62 @@ comprobar "el ancla trae su adjunto" "1" "$(campo lista:adjuntos)"
 pide GET "/api/adjuntos/PUBLICACION/$PUBLICACION"
 comprobar "la publicación de texto no tiene ancla" 404 "$CODIGO"
 
+echo "### 7. ajustes"
+pide GET /api/ajustes
+comprobar "GET /api/ajustes" 200 "$CODIGO"
+comprobar "la cuenta trae su handle" "@humo" "$(campo cuenta.handle | cut -c1-5)"
+comprobar "la sesión actual viene marcada" "True" "$(campo sesiones.0.actual)"
+
+pide PATCH /api/ajustes/privacidad '{"perfilPublico":false,"mostrarUbicacion":true}'
+comprobar "PATCH /api/ajustes/privacidad" 200 "$CODIGO"
+comprobar "el perfil queda privado" "False" "$(campo privacidad.perfilPublico)"
+
+pide PATCH /api/ajustes/privacidad '{"perfilPublico":true}'
+comprobar "volver a público" "True" "$(campo privacidad.perfilPublico)"
+
+pide PATCH /api/ajustes/seguridad '{"ocultarComentariosOfensivos":true,"palabras":["Tonto","tonto","insulto"]}'
+comprobar "PATCH /api/ajustes/seguridad" 200 "$CODIGO"
+comprobar "las palabras se limpian y deduplican" "['tonto', 'insulto']" "$(campo filtros.palabras)"
+
+pide PATCH /api/ajustes/cuenta '{"usuario":"ab"}'
+comprobar "handle demasiado corto" 422 "$CODIGO"
+
+pide PATCH /api/ajustes/cuenta '{"nombre":"Humo QA","ubicacion":"Madrid, España","bio":"Tutora de prueba."}'
+comprobar "PATCH /api/ajustes/cuenta" 200 "$CODIGO"
+comprobar "la ubicación se parte en ciudad y país" "Madrid, España" "$(campo cuenta.ubicacion)"
+
+pide PATCH /api/ajustes/cuenta "{\"usuario\":\"$USUARIO\"}"
+comprobar "handle igual al de una mascota" 409 "$CODIGO"
+
+pide PATCH /api/ajustes/cuenta "{\"usuario\":\"humo.$MARCA\"}"
+comprobar "handle propio" 200 "$CODIGO"
+
+pide DELETE "/api/ajustes/bloqueos/no.existe"
+comprobar "desbloquear un handle inexistente" 404 "$CODIGO"
+
+# Para bloquear hace falta otra mascota: la activa no puede bloquearse a sí misma.
+pide POST /api/mascotas "{\"nombre\":\"Otra\",\"nombre_usuario\":\"${USUARIO}b\",\"especie_id\":2}"
+comprobar "segunda mascota para bloquear" 201 "$CODIGO"
+OTRA_MASCOTA=$(campo mascota.id)
+
+pide POST "/api/mascota/social/$OTRA_MASCOTA/bloquear" '{}'
+comprobar "bloquear una mascota" 201 "$CODIGO"
+
+pide GET /api/ajustes
+comprobar "la lista de bloqueados la trae" "1" "$(campo lista:bloqueados)"
+
+pide DELETE "/api/ajustes/bloqueos/${USUARIO}b"
+comprobar "desbloquear por handle" 200 "$CODIGO"
+comprobar "la lista queda vacía" "0" "$(campo lista:bloqueados)"
+
+SESION_ACTUAL=$(pide GET /api/ajustes; campo sesiones.0.id)
+pide DELETE "/api/ajustes/sesiones/$SESION_ACTUAL"
+comprobar "cerrar la sesión actual desde ajustes" 409 "$CODIGO"
+
+pide DELETE /api/ajustes/sesiones
+comprobar "cerrar las demás sesiones" 200 "$CODIGO"
+comprobar "queda solo la actual" "1" "$(campo lista:sesiones)"
+
 echo "### 6. borrado"
 pide DELETE "/api/feed/$PUBLICACION"
 comprobar "DELETE /api/feed/{id}" 200 "$CODIGO"
