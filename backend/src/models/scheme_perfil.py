@@ -24,6 +24,21 @@ class PerfilActualizar(BaseModel):
         from src.services.mascota_servicio import sexo_a_columna
 
         return sexo_a_columna(valor)
+
+    @field_validator("fechaNacimiento", mode="before")
+    @classmethod
+    def fecha_vacia(cls, valor):
+        """El formulario manda cadena vacía cuando no hay fecha: se guarda nula.
+
+        Sin esto, guardar cualquier otro campo de una mascota sin fecha de
+        nacimiento devolvía 422 y el perfil no se podía editar.
+        """
+
+        if isinstance(valor, str) and not valor.strip():
+            return None
+
+        return valor
+
     fechaNacimiento: Optional[date] = None
     privacidad: Optional[Literal["publico", "privado"]] = None
     avatar: Optional[str] = Field(None, max_length=2048)
