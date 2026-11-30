@@ -314,9 +314,28 @@ async def bandeja(db: Session, mascota_id: int, cache: Cache) -> dict:
     }
     conversaciones = [item for item in conversaciones if item["mascota"]["id"] not in bloqueados]
 
+    # A quién sigue la mascota activa: es la lista con la que se empieza una
+    # conversación sin tener que buscarla en el directorio.
+    seguidos = [
+        _ficha_mascota(db, mascota)
+        for mascota in (
+            db.query(Mascota)
+            .join(Seguimiento, Seguimiento.seguido_id == Mascota.id)
+            .filter(
+                Seguimiento.seguidor_id == mascota_id,
+                Seguimiento.estado == "ACEPTADO",
+                Mascota.eliminada_en.is_(None),
+            )
+            .order_by(Mascota.nombre.asc())
+            .limit(50)
+            .all()
+        )
+    ]
+
     datos = {
         "conversaciones": conversaciones,
         "solicitudes": solicitudes,
+        "seguidos": seguidos,
         "totales": {
             "conversaciones": len(conversaciones),
             "sinLeer": sum(item["noLeidos"] for item in conversaciones),

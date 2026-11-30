@@ -285,38 +285,83 @@ export function createPage({ router, query } = {}) {
         onClose: () => modal.element.remove(),
       });
 
-      modal.body.append(
-        data.sugerencias.length
-          ? h(
-              'ul',
-              { class: 'ps-new-message-list' },
-              data.sugerencias.map((suggestion) =>
-                h(
-                  'li',
-                  { class: 'ps-new-message-list__row' },
-                  h(
-                    'span',
-                    { class: 'ps-new-message-list__info' },
-                    h('span', { class: 'ps-new-message-list__name', text: suggestion.nombre }),
-                    h('span', { class: 'ps-new-message-list__handle', text: suggestion.handle }),
-                  ),
-                  createButton({
-                    label: 'Mensaje',
-                    size: 'sm',
-                    variant: 'secondary',
-                    onClick: () => {
-                      modal.close();
-                      openConversation(suggestion);
-                    },
-                  }).element,
-                ),
-              ),
-            )
-          : h('p', {
+      // Dos listas: a quien ya sigues y a quien se te sugiere. Con el buscador
+      // se filtra por nombre o handle, así se encuentra a cualquiera que sigas.
+      const buscador = h('input', {
+        class: 'ps-inbox__search-input',
+        type: 'search',
+        placeholder: 'Buscar por nombre o @handle',
+        attrs: { 'aria-label': 'Buscar una mascota para escribirle' },
+      });
+
+      const listado = h('div', { class: 'ps-new-message-host' });
+      const seguidos = data.seguidos || [];
+      const sugeridas = data.sugerencias || [];
+
+      function fila(persona) {
+        return h(
+          'li',
+          { class: 'ps-new-message-list__row' },
+          h(
+            'span',
+            { class: 'ps-new-message-list__info' },
+            h('span', { class: 'ps-new-message-list__name', text: persona.nombre }),
+            h('span', { class: 'ps-new-message-list__handle', text: persona.handle }),
+          ),
+          createButton({
+            label: 'Mensaje',
+            size: 'sm',
+            variant: 'secondary',
+            onClick: () => {
+              modal.close();
+              openConversation(persona);
+            },
+          }).element,
+        );
+      }
+
+      function pintar() {
+        const termino = buscador.value.trim().toLowerCase().replace(/^@/, '');
+        const coincide = (persona) =>
+          !termino ||
+          `${persona.nombre || ''} ${persona.handle || ''}`.toLowerCase().includes(termino);
+
+        const misSeguidos = seguidos.filter(coincide);
+        const misSugerencias = sugeridas.filter(coincide);
+        const bloques = [];
+
+        if (misSeguidos.length) {
+          bloques.push(
+            h('p', { class: 'ps-new-message-list__title', text: 'A quien sigues' }),
+            h('ul', { class: 'ps-new-message-list' }, misSeguidos.map(fila)),
+          );
+        }
+
+        if (misSugerencias.length) {
+          bloques.push(
+            h('p', { class: 'ps-new-message-list__title', text: 'Sugerencias' }),
+            h('ul', { class: 'ps-new-message-list' }, misSugerencias.map(fila)),
+          );
+        }
+
+        if (!bloques.length) {
+          bloques.push(
+            h('p', {
               class: 'ps-chat-empty',
-              text: 'Todavía no hay mascotas sugeridas.',
+              text: termino
+                ? 'No encontramos esa mascota entre tus seguidas ni en las sugerencias.'
+                : 'Todavía no hay mascotas para escribirles.',
             }),
-      );
+          );
+        }
+
+        listado.replaceChildren(...bloques);
+      }
+
+      buscador.addEventListener('input', pintar);
+      pintar();
+
+      modal.body.append(buscador, listado);
 
       shell.append(modal.element);
       modal.open();

@@ -689,3 +689,7 @@
     padding: var(--ps-space-4);
   }
 }
+
+.ps-pet-card--abre {
+  cursor: pointer;
+}

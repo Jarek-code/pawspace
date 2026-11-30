@@ -18,7 +18,11 @@ export function createPetCard({ pet, onOpen = null, onFollow = null, onFollowErr
 
   return h(
     'article',
-    { class: 'ps-pet-card' },
+    {
+      class: 'ps-pet-card ps-pet-card--abre',
+      // Toda la tarjeta lleva al perfil; el botón de seguir no se propaga.
+      onClick: () => onOpen?.(pet),
+    },
     h(
       'div',
       { class: 'ps-pet-card__cover', attrs: { 'aria-hidden': 'true' } },

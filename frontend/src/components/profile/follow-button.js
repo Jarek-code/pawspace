@@ -49,7 +49,9 @@ export function createFollowButton({
     }
   }
 
-  button.element.addEventListener('click', async () => {
+  button.element.addEventListener('click', async (event) => {
+    // Dentro de una tarjeta que abre el perfil, este clic es sólo del botón.
+    event.stopPropagation();
     const previous = { ...state };
 
     if (state.pendiente || state.siguiendo) {
