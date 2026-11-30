@@ -11,9 +11,9 @@ Base: `http://localhost:8000/api`. Documentación interactiva: `/docs`.
 | | Rutas |
 |---|---|
 | Del contrato | 84 |
-| Funcionando hoy | 34 (cuenta, verificación, mascotas, perfiles, feed y ajustes salvo descarga y apelar) |
+| Funcionando hoy | 41 (cuenta, verificación, mascotas, perfiles, feed, historias y ajustes salvo descarga y apelar) |
 | Existentes con otra ruta o forma | 21 (24 con `/`, `/health` y `/Usuarios`) |
-| Por implementar | 50 |
+| Por implementar | 43 |
 
 Las 21 rutas actuales **no se tiran**: buena parte de cada ruta nueva es llamar a lo que ya existe
 (`Publicacion_Servicio`, `Mascota_Servicio`, `Sesion_Servicio`, `ClienteOodb`) y a los
@@ -140,13 +140,17 @@ Reutiliza el modelo `HISTORIA`, los procedimientos `sp_historia_vista` y `sp_me_
 
 | Método | Ruta | Cuerpo | Respuesta | Estado |
 |---|---|---|---|---|
-| GET | `/historias` | — | `{historias:[{mascota, estado}]}`, estado `propia\|no-vista\|vista` | falta |
-| POST | `/historias` | `{media, mascota?}` | `{historia}` | falta (+ OODB) |
-| GET | `/historias/{handle}` | — | `{inicio, grupos:[{handle, nombre, propia, stories:[Historia]}]}` | falta |
-| GET | `/historias/archivo` | — | `{activas:[Historia], archivadas:[Historia]}` | falta (`HISTORIA_DESTACADA`) |
-| POST | `/historias/{id}/vista` | — | `{id, vistas}` | falta (`sp_historia_vista`) |
-| POST | `/historias/{id}/me-gusta` | — | `{id, meGusta, likes}` | falta (`sp_me_gusta_historia`) |
-| DELETE | `/historias/{id}` | — | `{eliminada: true, id}` | falta (borrado lógico + `ClienteOodb.borrar`) |
+| GET | `/historias` | — | `{historias:[{mascota, estado, cantidad}]}`, estado `propia\|no-vista\|vista` | **hay** |
+| POST | `/historias` | `{media, texto?, audiencia?, permite_respuestas?}` | `{historia, aviso}` | **hay** |
+| GET | `/historias/{handle}` | — | `{inicio, grupos:[{handle, nombre, propia, stories:[Historia]}]}` | **hay** |
+| GET | `/historias/archivo` | — | `{activas, archivadas, diasArchivo}` | **hay** |
+| POST | `/historias/{id}/vista` | — | `{id, vistas}`; repetir no duplica | **hay** |
+| POST | `/historias/{id}/me-gusta` | — | `{id, meGusta, likes}`; interruptor | **hay** |
+| DELETE | `/historias/{id}` | — | `{eliminada, id}`; 403 si no es tuya | **hay** |
+
+La audiencia manda: `SOLO_YO` no se muestra a nadie más, `SEGUIDORES` exige seguimiento aceptado y
+`PUBLICO` se ve sin sesión. Una historia vencida sale del visor y del carrusel pero **no se borra**:
+aparece en el archivo. Borrar es lógico y sólo lo puede hacer la mascota que la publicó.
 
 ```jsonc
 // Historia
