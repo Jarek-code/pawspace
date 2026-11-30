@@ -4,31 +4,34 @@ Este módulo no sabe de base de datos ni de HTTP: recibe números entre 0 y 1 y
 devuelve una puntuación. Así se puede probar solo, con casos escritos a mano, y
 cambiar las reglas sin tocar el resto del sistema.
 
-Cómo funciona, en tres pasos:
+Es un sistema **Takagi-Sugeno de orden cero**: los antecedentes son conjuntos
+difusos con trapecios y el consecuente de cada regla es una constante. La salida
+es la media de esas constantes ponderada por la fuerza de cada regla. No hay
+conjuntos difusos en la salida ni desdifusión por centroide: eso es Mamdani.
+
+Cómo funciona, en dos pasos:
 
 1. **Difuminar**. Cada variable se convierte en el grado de pertenencia a tres
    conjuntos (bajo, medio, alto) con funciones trapezoidales. Un valor no
    pertenece a un solo conjunto: 0,55 puede ser «medio» en 0,75 y «alto» en 0,25.
-2. **Evaluar reglas**. Cada regla combina antecedentes con el mínimo y aporta su
-   conclusión recortada a ese grado. Las reglas que concluyen lo mismo se suman
-   con el máximo.
-3. **Desdifuminar**. Se recorre el universo de salida en pasos y se calcula el
-   centroide de la figura resultante: el punto donde se equilibra.
+2. **Ponderar**. Cada regla combina sus antecedentes con el mínimo y aporta su
+   constante, ponderada por esa fuerza. La salida es el promedio ponderado.
 
 Se eligió lógica difusa y no una suma ponderada porque los criterios no son
 independientes ni lineales: una mascota con mucha actividad pero de otra especie
 interesa menos que una con poca actividad y la misma especie, y esa frontera no
 es un corte limpio. Las reglas lo expresan sin inventar pesos exactos.
+
+Se eligió Takagi-Sugeno y no Mamdani porque la salida es continua: dos candidatas
+que encienden las mismas reglas con fuerzas distintas no empatan, y no aparece la
+saturación del centroide cuando varias reglas empujan al techo.
 """
 
 from __future__ import annotations
 
 from typing import Iterable, Mapping
 
-# Universo de entrada y de salida. Todos los valores se normalizan antes de
-# entrar, así que el motor sólo conoce el rango [0, 1].
-PASO = 0.05
-UNIVERSO = [i * PASO for i in range(int(1 / PASO) + 1)]
+# Todos los valores se normalizan antes de entrar: el motor sólo conoce [0, 1].
 
 
 def pertenencia(valor: float, conjunto: tuple[float, float, float, float]) -> float:
@@ -114,12 +117,26 @@ ENTRADAS = {
 # Cuatro niveles de salida. Con tres, dos publicaciones de la misma especie pero
 # con conversación muy distinta acababan empatadas: el nivel de arriba permite
 # separar «buena» de «muy buena».
-SALIDA = {
-    "baja": (0.0, 0.0, 0.18, 0.36),
-    "media": (0.28, 0.45, 0.50, 0.65),
-    "alta": (0.58, 0.72, 0.80, 0.90),
-    "muy alta": (0.82, 0.92, 1.0, 1.0),
+CONSECUENTES = {
+    "baja": 0.15,
+    "media": 0.45,
+    "alta": 0.75,
+    "muy alta": 0.95,
 }
+
+# Término lineal del consecuente: la afinidad no entra como una regla más, que
+# promediaría a la baja cuando hay reglas específicas encendidas, sino que suma
+# a todas. Es lo que hace que este motor sea de Takagi-Sugeno de orden uno y no
+# de orden cero. Con 0,12 una candidata de la misma raza sube lo suficiente para
+# separarse de una de otra especie sin adelantar a la que además tiene
+# conversación.
+PESO_AFINIDAD = 0.12
+
+
+def consecuente(nivel: str, afinidad: float) -> float:
+    """Valor que aporta una regla: la constante del nivel más el término lineal."""
+
+    return min(1.0, CONSECUENTES[nivel] + PESO_AFINIDAD * max(0.0, min(1.0, afinidad)))
 
 
 # ------------------------------------------------------------------ reglas
@@ -162,47 +179,42 @@ def difuminar(variable: str, valor: float) -> dict[str, float]:
     return {nombre: pertenencia(acotado, trapecio) for nombre, trapecio in conjuntos.items()}
 
 
-def evaluar(varianzas: Mapping[str, float]) -> tuple[dict[str, float], float]:
-    """Evalúa las reglas y devuelve la figura de salida y su grado máximo.
+def evaluar(varianzas: Mapping[str, float]) -> list[tuple[str, float, float]]:
+    """Fuerza de cada regla y constante que aporta.
 
-    La figura es el grado con el que cada conjunto de salida está encendido,
-    después de aplicar máximo entre las reglas que concluyen lo mismo.
+    Devuelve una terna por regla encendida: nombre, fuerza y consecuente. La
+    fuerza es el mínimo de los grados de sus antecedentes, que es la conjunción
+    difusa habitual.
     """
 
     grados = {variable: difuminar(variable, varianzas.get(variable, 0.0)) for variable in ENTRADAS}
-    salida = {nombre: 0.0 for nombre in SALIDA}
-    disparadas = 0
+    encendidas = []
 
-    for _, antecedentes, conclusion in REGLAS:
+    for nombre, antecedentes, conclusion in REGLAS:
         fuerza = min(grados[variable][conjunto] for variable, conjunto in antecedentes)
 
         if fuerza > 0:
-            disparadas += 1
+            encendidas.append(
+                (nombre, fuerza, consecuente(conclusion, varianzas.get("afinidad", 0.0)))
+            )
 
-        salida[conclusion] = max(salida[conclusion], fuerza)
-
-    return salida, float(disparadas)
+    return encendidas
 
 
-def desdifuminar(salida: Mapping[str, float]) -> float:
-    """Centroide de la figura de salida sobre el universo discreto."""
+def agregar(encendidas: list[tuple[str, float, float]]) -> float:
+    """Promedio ponderado de Takagi-Sugeno: Σ w·z / Σ w.
 
-    numerador = 0.0
-    denominador = 0.0
+    Es una media, no un centroide: la salida es continua y crece con la fuerza de
+    las reglas que concluyen lo más alto. Si ninguna regla se enciende no hay
+    evidencia y se devuelve el neutro.
+    """
 
-    for punto in UNIVERSO:
-        altura = max(
-            min(grado, pertenencia(punto, SALIDA[nombre]))
-            for nombre, grado in salida.items()
-        )
+    peso = sum(fuerza for _, fuerza, _ in encendidas)
 
-        numerador += punto * altura
-        denominador += altura
-
-    if denominador < 1e-9:
+    if peso < 1e-9:
         return NEUTRO
 
-    return numerador / denominador
+    return sum(fuerza * consecuente for _, fuerza, consecuente in encendidas) / peso
 
 
 def relevancia(
@@ -219,7 +231,7 @@ def relevancia(
     comparando.
     """
 
-    salida, _ = evaluar(
+    encendidas = evaluar(
         {
             "afinidad": afinidad,
             "actividad": actividad,
@@ -228,7 +240,7 @@ def relevancia(
         }
     )
 
-    return round(desdifuminar(salida), 4)
+    return round(agregar(encendidas), 4)
 
 
 def explicar(

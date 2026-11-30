@@ -25,14 +25,19 @@ demás**.
 
 ## Cómo funciona el motor
 
+Es un **Takagi-Sugeno de orden uno**: los antecedentes son conjuntos difusos con trapecios y el
+consecuente de cada regla es numérico (una constante por nivel más un término lineal sobre la afinidad).
+No hay conjuntos en la salida ni desdifusión por centroide, que es lo que haría un Mamdani.
+
 1. **Difuminar**: cada señal se convierte en su grado de pertenencia a tres conjuntos (bajo, medio, alto)
    con funciones trapezoidales. Un valor de 0,6 pertenece a «media» y a «alta» a la vez.
-2. **Reglas**: doce reglas combinan antecedentes con el mínimo y concluyen un nivel de salida. Las que
-   concluyen lo mismo se suman con el máximo.
-3. **Desdifuminar**: se recorre el universo de salida en pasos de 0,05 y se calcula el centroide.
+2. **Ponderar**: cada regla combina sus antecedentes con el mínimo y aporta su consecuente, ponderado por
+   esa fuerza. La salida es el promedio ponderado.
 
-Salida en cuatro niveles: baja, media, alta y muy alta. El techo se reserva para lo que se parece **y**
-ya generó conversación; parecerse y estar activo es bueno, pero no lo mejor.
+Cuatro niveles de salida: baja (0,15), media (0,45), alta (0,75) y muy alta (0,95), más `0,12 × afinidad`
+en todas. El techo se reserva para lo que se parece **y** ya generó conversación; parecerse y estar activo
+es bueno, pero no lo mejor. Al ser un promedio y no un centroide, la salida es continua: dos candidatas con
+las mismas reglas y distinta fuerza no empatan.
 
 ### Las reglas
 
