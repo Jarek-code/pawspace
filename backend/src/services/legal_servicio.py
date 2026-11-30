@@ -30,6 +30,17 @@ def _celdas(linea: str) -> list[str]:
     return [celda.strip() for celda in linea.strip().strip("|").split("|")]
 
 
+def _es_separador_de_tabla(linea: str) -> bool:
+    """La línea de guiones que separa el encabezado de las filas de una tabla."""
+
+    limpia = (linea or "").strip()
+
+    if not limpia.startswith("|"):
+        return False
+
+    return all(set(celda) <= set("-: ") for celda in _celdas(limpia))
+
+
 def _apartado(titulo: str, lineas: list[str]) -> dict:
     """Separa párrafos, listas y tablas: la pantalla pinta cada uno a su modo."""
 
@@ -38,27 +49,29 @@ def _apartado(titulo: str, lineas: list[str]) -> dict:
     tablas: list[dict] = []
     pendiente: list[str] = []
 
-    for linea in lineas:
+    for indice, linea in enumerate(lineas):
         limpia = linea.strip()
 
         if not limpia:
             continue
 
-        # Tabla: fila con tuberías y, debajo, la línea de guiones del encabezado.
         if limpia.startswith("|"):
-            celdas = _celdas(limpia)
-
-            if all(set(celda) <= set("-: ") for celda in celdas):
+            # La línea de guiones del encabezado no es una fila de datos.
+            if _es_separador_de_tabla(limpia):
                 continue
 
-            if (
-                not tablas
-                or len(tablas[-1]["filas"]) == 0
-                and tablas[-1]["cabecera"] != celdas
-            ):
+            celdas = _celdas(limpia)
+            siguiente = lineas[indice + 1] if indice + 1 < len(lineas) else ""
+
+            if _es_separador_de_tabla(siguiente):
+                # Encabezado: empieza una tabla.
                 tablas.append({"cabecera": celdas, "filas": []})
-            else:
+            elif tablas:
+                # Fila de la tabla en curso. Antes cada fila abría una tabla
+                # nueva y el documento salía con una tabla por renglón.
                 tablas[-1]["filas"].append(celdas)
+            else:
+                tablas.append({"cabecera": [], "filas": [celdas]})
 
             continue
 
