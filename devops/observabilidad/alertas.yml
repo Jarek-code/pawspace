@@ -1,0 +1,52 @@
+# Umbrales fijados sobre la linea base (p95 de 7 dias), no sobre el promedio.
+groups:
+  - name: pawspace-replica
+    rules:
+      - alert: ReplicaDetenida
+        expr: mysql_slave_status_slave_io_running == 0 or mysql_slave_status_slave_sql_running == 0
+        for: 1m
+        labels: { severidad: critica }
+        annotations:
+          summary: "Réplica detenida en {{ $labels.nodo }}"
+          description: "El hilo de réplica no está corriendo: los datos de ese nodo dejaron de converger."
+
+      - alert: RetrasoReplica
+        expr: mysql_slave_status_seconds_behind_master > 30
+        for: 5m
+        labels: { severidad: alta }
+        annotations:
+          summary: "Retraso de réplica en {{ $labels.nodo }}"
+          description: "Más de 30 s de retraso; revisar contención en el secundario."
+
+  - name: pawspace-carga
+    rules:
+      - alert: ConexionesAltas
+        expr: mysql_global_status_threads_connected / mysql_global_variables_max_connections > 0.8
+        for: 5m
+        labels: { severidad: alta }
+        annotations:
+          summary: "Conexiones al 80% en {{ $labels.nodo }}"
+
+      - alert: ConsultasLentas
+        expr: increase(mysql_global_status_slow_queries[10m]) > 20
+        for: 10m
+        labels: { severidad: media }
+        annotations:
+          summary: "Más de 20 consultas lentas en 10 min en {{ $labels.nodo }}"
+          description: "Revisar performance_schema.events_statements_summary_by_digest."
+
+      - alert: BloqueosLargos
+        expr: mysql_innodb_lock_waits_current > 5
+        for: 3m
+        labels: { severidad: alta }
+        annotations:
+          summary: "Bloqueos de InnoDB en {{ $labels.nodo }}"
+
+  - name: pawspace-servicio
+    rules:
+      - alert: NodoCaido
+        expr: up{job="nodos"} == 0
+        for: 1m
+        labels: { severidad: critica }
+        annotations:
+          summary: "No se puede consultar {{ $labels.nodo }}"

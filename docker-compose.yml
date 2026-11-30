@@ -18,6 +18,7 @@ services:
       MARIADB_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:-rootpass}
     volumes:
       - spider_data:/var/lib/mysql
+      - auditoria_spider:/var/log/mysql
       - ./database/conf/spider.cnf:/etc/mysql/conf.d/zz-nodo.cnf:ro
       # El plugin y los CREATE SERVER se instalan en el arranque: no sobreviven
       # a un volumen de datos nuevo y ha_spider.so no viene en la imagen.
@@ -44,7 +45,11 @@ services:
       MARIADB_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:-rootpass}
     volumes:
       - dn_a_data:/var/lib/mysql
+      - auditoria_dn_a:/var/log/mysql
       - ./database/conf/dn_a.cnf:/etc/mysql/conf.d/zz-nodo.cnf:ro
+      # mariabackup lee el directorio de datos, asi que el destino tiene que
+      # estar montado en el propio nodo. Vive fuera de los volumenes de datos.
+      - ${RESPALDO_DESTINO:-../respaldos-pawspace}:/respaldos
     ports:
       - "127.0.0.1:14307:3306"
     networks:
@@ -128,6 +133,9 @@ services:
       # el usuario de la aplicación y no el de administración.
       MONGO_URL: mongodb://${MONGO_APP_USER:-pawlogs}:${MONGO_APP_PASSWORD:-logspass}@mongo:27017/${MONGO_BD:-pawspace_logs}?authSource=${MONGO_BD:-pawspace_logs}
       MONGO_BD: ${MONGO_BD:-pawspace_logs}
+      # Centro de ayuda y documentos legales (PostgreSQL). Sin esta cadena
+      # /api/ayuda responde 503 y el resto de la API sigue igual.
+      AYUDA_URL: postgresql+psycopg://${PG_USER:-pawspace}:${PG_PASSWORD:-pawpass}@postgres:5432/${PG_BD:-ayuda}
       LOGS_SAL: ${LOGS_SAL:-cambia-esta-sal}
       LOGS_MUESTREO: ${LOGS_MUESTREO:-0.1}
       LOGS_RETENCION_DIAS: ${LOGS_RETENCION_DIAS:-180}
@@ -140,9 +148,6 @@ services:
       OODB_TIEMPO_MAX: ${OODB_TIEMPO_MAX:-2.0}
       # Dirección con la que se anuncian los archivos al navegador.
       PUBLIC_URL: ${PUBLIC_URL:-http://localhost:8000}
-      # Centro de ayuda y documentos legales: viven en PostgreSQL. Sin esta
-      # cadena, /api/ayuda responde 503 y el resto de la API sigue igual.
-      AYUDA_URL: postgresql+psycopg://${PG_USER:-pawspace}:${PG_PASSWORD:-pawspace}@postgres:5432/${PG_BD:-ayuda}
       # Mensajería instantánea: caché de la bandeja y bus de avisos. Sin
       # REDIS_URL el backend sigue funcionando, sólo que sin caché ni SSE.
       REDIS_URL: redis://:${REDIS_PASSWORD:-redispass}@redis:6379/0
@@ -265,14 +270,300 @@ services:
     networks:
       - pawspace-net
 
+  # Centro de ayuda y documentos legales. Vive aparte de la base distribuida
+  # porque la busqueda de texto completo no cruza el envoltorio de Spider.
+  postgres:
+    image: postgres:17-alpine
+    container_name: pawspace-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${PG_BD:-ayuda}
+      POSTGRES_USER: ${PG_USER:-pawspace}
+      POSTGRES_PASSWORD: ${PG_PASSWORD:-pawpass}
+    volumes:
+      - ayuda_data:/var/lib/postgresql/data
+      - ./database/postgres:/docker-entrypoint-initdb.d:ro
+    ports:
+      - "127.0.0.1:5432:5432"
+    networks:
+      - pawspace-net
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${PG_USER:-pawspace} -d ${PG_BD:-ayuda}"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 10s
+
+  # MONITOREO. Un exportador por nodo porque cada uno necesita su DSN.
+  exporter_dn_a: &exporter_mysql
+    image: prom/mysqld-exporter:v0.15.1
+    container_name: pawspace-exporter-dn-a
+    restart: unless-stopped
+    profiles: ["observabilidad"]
+    environment:
+      MYSQLD_EXPORTER_PASSWORD: ${DB_OPERADOR_PASSWORD:-operadorpass}
+    command:
+      - --mysqld.address=dn_a:3306
+      - --mysqld.username=operador
+      # El collector de réplica no viene activo por omisión y es el que alimenta
+      # la alerta de hilos detenidos y el retraso.
+      - --collect.slave_status
+      - --collect.global_status
+      - --collect.global_variables
+      - --collect.info_schema.processlist
+      - --collect.perf_schema.eventsstatements
+    depends_on:
+      dn_a:
+        condition: service_healthy
+    networks:
+      - pawspace-net
+      - red_bd
+
+  exporter_dn_b:
+    <<: *exporter_mysql
+    container_name: pawspace-exporter-dn-b
+    command:
+      - --mysqld.address=dn_b:3306
+      - --mysqld.username=operador
+    depends_on:
+      dn_b:
+        condition: service_healthy
+
+  exporter_rep_a:
+    <<: *exporter_mysql
+    container_name: pawspace-exporter-rep-a
+    command:
+      - --mysqld.address=rep_a:3306
+      - --mysqld.username=operador
+    depends_on:
+      rep_a:
+        condition: service_healthy
+
+  exporter_rep_b:
+    <<: *exporter_mysql
+    container_name: pawspace-exporter-rep-b
+    command:
+      - --mysqld.address=rep_b:3306
+      - --mysqld.username=operador
+    depends_on:
+      rep_b:
+        condition: service_healthy
+
+  exporter_spider:
+    <<: *exporter_mysql
+    container_name: pawspace-exporter-spider
+    command:
+      - --mysqld.address=spider:3306
+      - --mysqld.username=operador
+    depends_on:
+      spider:
+        condition: service_healthy
+
+  mongodb_exporter:
+    image: percona/mongodb_exporter:0.40
+    container_name: pawspace-mongodb-exporter
+    restart: unless-stopped
+    profiles: ["observabilidad"]
+    command:
+      - --mongodb.uri=mongodb://${MONGO_ROOT_USER:-root}:${MONGO_ROOT_PASSWORD:-rootpass}@mongo:27017/?authSource=admin
+      - --collect-all
+    networks:
+      - pawspace-net
+    depends_on:
+      mongo:
+        condition: service_healthy
+
+  node_exporter:
+    image: prom/node-exporter:v1.8.2
+    container_name: pawspace-node-exporter
+    restart: unless-stopped
+    profiles: ["observabilidad"]
+    networks:
+      - pawspace-net
+
+  prometheus:
+    image: prom/prometheus:v2.54.1
+    container_name: pawspace-prometheus
+    restart: unless-stopped
+    profiles: ["observabilidad"]
+    volumes:
+      - ./devops/observabilidad/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./devops/observabilidad/alertas.yml:/etc/prometheus/alertas.yml:ro
+      - prometheus_data:/prometheus
+    ports:
+      - "127.0.0.1:9090:9090"
+    networks:
+      - pawspace-net
+
+  grafana:
+    image: grafana/grafana:11.2.0
+    container_name: pawspace-grafana
+    restart: unless-stopped
+    profiles: ["observabilidad"]
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_PASSWORD:-admin}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      # Lectura anónima para poder capturar el tablero desde un navegador sin
+      # sesión. No permite editar nada.
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: "Viewer"
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /var/lib/grafana/dashboards/pawspace.json
+    volumes:
+      - ./devops/observabilidad/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./devops/observabilidad/grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - grafana_data:/var/lib/grafana
+    ports:
+      - "127.0.0.1:3001:3000"
+    networks:
+      - pawspace-net
+    depends_on:
+      - prometheus
+
+  # Agente: el manager no reenvía a análisis los ficheros que él mismo vigila,
+  # así que un agente los lee y los empuja por remoted.
+  wazuh-agente:
+    build:
+      context: ./devops/wazuh/agente
+    image: pawspace-wazuh-agent:4.9.2
+    container_name: pawspace-wazuh-agent
+    restart: unless-stopped
+    profiles: ["seguridad"]
+    volumes:
+      - wazuh_app:/var/siem/app:ro
+      # La clave del agente vive aquí: sin esto se vuelve a registrar en cada
+      # recreación y el manager rechaza la IP duplicada.
+      - wazuh_agente_etc:/var/ossec/etc
+    depends_on:
+      - wazuh
+    networks:
+      - pawspace-net
+
+  # SIEM. Analiza las trazas de auditoría del motor y los eventos de la
+  # aplicación, y correlaciona. Sólo arranca con: --profile seguridad
+  wazuh:
+    image: wazuh/wazuh-manager:4.9.2
+    container_name: pawspace-wazuh
+    restart: unless-stopped
+    # analysisd necesita etc/shared/ar.conf y el arranque de la imagen no lo
+    # crea: sin este paso el analizador muere y con él remoted.
+    entrypoint: ["/bin/sh", "-c", "mkdir -p /var/ossec/etc/shared && touch /var/ossec/etc/shared/ar.conf && chown -R wazuh:wazuh /var/ossec/etc/shared && exec /init"]
+    profiles: ["seguridad"]
+    depends_on:
+      - wazuh-indexer
+    environment:
+      # Filebeat entrega las alertas al indexador para que el tablero tenga de
+      # dónde leer. Estas tres variables las recoge /etc/cont-init.d/1-config-filebeat
+      # de la imagen y las escribe en el filebeat.yml de fábrica, que apunta a
+      # https://wazuh.indexer:9200, un nombre que aquí no existe.
+      INDEXER_URL: "https://wazuh-indexer:9200"
+      INDEXER_USERNAME: ${WAZUH_INDEXER_USER:-admin}
+      INDEXER_PASSWORD: ${WAZUH_INDEXER_PASSWORD:-admin}
+      FILEBEAT_SSL_VERIFICATION_MODE: "none"
+    volumes:
+      - wazuh_data:/var/ossec/data
+      # logs escribible: analysisd crea aqui archives/ y alerts/ al arrancar
+      - wazuh_logs:/var/ossec/logs
+      - wazuh_app:/var/siem/app:ro
+      - auditoria_dn_a:/var/siem/auditoria/dn_a:ro
+      - auditoria_spider:/var/siem/auditoria/spider:ro
+      - ./devops/wazuh/ossec.conf:/wazuh-config-mount/etc/ossec.conf:ro
+      # El manager sólo copia ossec.conf desde el punto de montaje: las reglas y
+      # los decodificadores se montan directamente donde los lee.
+      - ./devops/wazuh/rules/local_rules.xml:/var/ossec/etc/rules/local_rules.xml:ro
+    ports:
+      - "127.0.0.1:1514:1514/udp"
+      - "127.0.0.1:1514:1514/tcp"
+      - "127.0.0.1:55000:55000"
+    networks:
+      - pawspace-net
+    healthcheck:
+      # `wazuh-control status` devuelve error cuando algún demonio opcional no
+      # corre (maild, agentlessd, integratord), que es el caso normal aquí, así
+      # que el contenedor salía siempre como unhealthy. Se comprueban los dos que
+      # sí tienen que estar: el analizador y el que recibe del agente.
+      test: ["CMD-SHELL", "s=$$(/var/ossec/bin/wazuh-control status); echo \"$$s\" | grep -q 'wazuh-analysisd is running' && echo \"$$s\" | grep -q 'wazuh-remoted is running'"]
+      interval: 20s
+      timeout: 5s
+      retries: 20
+      start_period: 60s
+
+  # Almacén del tablero: guarda los índices de alertas y los objetos guardados de
+  # la interfaz. Es derivado; se puede reconstruir a partir del archivo de alertas.
+  wazuh-indexer:
+    image: wazuh/wazuh-indexer:4.9.2
+    container_name: pawspace-wazuh-indexer
+    restart: unless-stopped
+    profiles: ["seguridad"]
+    environment:
+      # Con -Xmx512m la memoria directa queda en 256 MB, que es menos de lo que
+      # pide el asignador de red al arrancar (291 MB) y el nodo muere. Se deja el
+      # giga de la imagen y se declara la memoria directa aparte.
+      OPENSEARCH_JAVA_OPTS: "-Xms1g -Xmx1g -XX:MaxDirectMemorySize=1g"
+    ulimits:
+      memlock: { soft: -1, hard: -1 }
+      nofile: { soft: 65536, hard: 65536 }
+    volumes:
+      - wazuh_indexer_data:/var/lib/wazuh-indexer
+      # Los certificados los genera devops/scripts/preparar-tablero-wazuh.sh.
+      # El admin.pem y su clave son los que usa securityadmin.sh y no salen de aquí.
+      # Van dentro de /usr/share/wazuh-indexer porque el gestor de seguridad sólo
+      # deja leer esa ruta: con /etc/wazuh-indexer/certs el nodo no arranca.
+      - ./devops/wazuh/certificados:/usr/share/wazuh-indexer/certs:ro
+      - ./devops/wazuh/opensearch.yml:/usr/share/wazuh-indexer/opensearch.yml:ro
+    ports:
+      - "127.0.0.1:9200:9200"
+    networks:
+      - pawspace-net
+
+  # Interfaz del SIEM. Se sirve por TLS con un certificado propio, así que el
+  # navegador avisará de que la autoridad no es conocida: la CA la generamos
+  # nosotros y no está en el almacén del sistema.
+  wazuh-dashboard:
+    image: wazuh/wazuh-dashboard:4.9.2
+    container_name: pawspace-wazuh-dashboard
+    restart: unless-stopped
+    profiles: ["seguridad"]
+    depends_on:
+      - wazuh-indexer
+    environment:
+      DASHBOARD_USERNAME: ${WAZUH_DASHBOARD_USER:-kibanaserver}
+      DASHBOARD_PASSWORD: ${WAZUH_DASHBOARD_PASSWORD:-kibanaserver}
+      # Las vistas de agentes y de estado salen de la API del manager; las de
+      # alertas, del indexador.
+      WAZUH_API_URL: "https://wazuh"
+      API_PORT: "55000"
+      API_USERNAME: ${WAZUH_API_USER:-wazuh-wui}
+      API_PASSWORD: ${WAZUH_API_PASSWORD:-wazuh-wui}
+    volumes:
+      - ./devops/wazuh/opensearch_dashboards.yml:/usr/share/wazuh-dashboard/config/opensearch_dashboards.yml:ro
+      - ./devops/wazuh/certificados:/etc/wazuh-dashboard/certs:ro
+    # El arranque de la imagen guarda el usuario y la contraseña del tablero en un
+    # almacén de claves dentro de /etc/wazuh-dashboard, que en la imagen no existe
+    # y el proceso no puede crear porque corre sin privilegios. Con este montaje
+    # temporal sí lo crea, y como es tmpfs las credenciales no quedan en disco.
+    tmpfs:
+      - /etc/wazuh-dashboard:uid=1000,gid=1000,mode=0750
+    ports:
+      - "127.0.0.1:5601:5601"
+    networks:
+      - pawspace-net
+
   # Logs de acciones y sesiones. Es un almacén derivado: si se pierde un evento se
   # pierde auditoría, nunca datos de negocio.
   mongo:
     image: mongo:8
     container_name: pawspace-mongo
     restart: unless-stopped
+    # --auth explicito: el registro no puede quedar abierto si el volumen ya
+    # existia y el arranque no crea usuarios.
+    command: ["mongod", "--auth"]
     environment:
+      MONGO_INITDB_ROOT_USERNAME: ${MONGO_ROOT_USER:-root}
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_ROOT_PASSWORD:-rootpass}
       MONGO_INITDB_DATABASE: ${MONGO_BD:-pawspace_logs}
+      # Cuenta de la aplicacion: solo escribe en la base del registro.
+      MONGO_APP_USER: ${MONGO_APP_USER:-pawlogs}
+      MONGO_APP_PASSWORD: ${MONGO_APP_PASSWORD:-logspass}
     volumes:
       - mongo_data:/data/db
       # El esquema, los índices y el catálogo se crean en el primer arranque,
@@ -325,6 +616,19 @@ services:
       - pawspace-net
 
 volumes:
+  # Trazas de auditoria del motor, una por nodo. El SIEM las lee en solo lectura.
+  auditoria_dn_a:
+  auditoria_spider:
+  # Cola de eventos de aplicación ya normalizados para el SIEM.
+  wazuh_app:
+  wazuh_data:
+  wazuh_agente_etc:
+  wazuh_logs:
+  # Índices del tablero (alertas y objetos guardados).
+  wazuh_indexer_data:
+  ayuda_data:
+  prometheus_data:
+  grafana_data:
   spider_data:
   dn_a_data:
   dn_b_data:

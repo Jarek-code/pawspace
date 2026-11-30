@@ -15,6 +15,14 @@ perder detalle.
 | `04-esquema-federado` | El mismo hecho en los cuatro modelos |
 | `05-esquema-externo` | Qué ve cada consumidor y de qué motor sale |
 | `06-esquema-asignacion` | Qué vive en cada sitio y cómo se respalda |
+| `07-esquema-seguridad` | Esquema de seguridad: RPO/RTO por fuente, respaldos, monitoreo, trazas y SIEM |
 
-Los diagramas se generan con `dot`. Las fuentes no se guardan en el repositorio, así que se editan a
-partir del PNG o del SVG que está aquí.
+Los diagramas se generan con `dot`. Sólo `07-esquema-seguridad` conserva su fuente
+(`07-esquema-seguridad.dot`) y se regenera con:
+
+```bash
+dot -Tsvg docs/esquema/07-esquema-seguridad.dot -o docs/esquema/07-esquema-seguridad.svg
+dot -Tpng -Gdpi=110 docs/esquema/07-esquema-seguridad.dot -o docs/esquema/07-esquema-seguridad.png
+```
+
+Los demás se editan a partir del PNG o del SVG que está aquí, porque sus fuentes no se versionaron.

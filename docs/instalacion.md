@@ -111,3 +111,80 @@ python3 devops/scripts/generar_sql.py
 El script reescribe los archivos que llevan la cabecera de generación. Los que se escriben a mano no
 se tocan: el despliegue del plugin de Spider, el usuario de la aplicación, los usuarios de
 replicación y las validaciones.
+
+## 8. Cuentas y roles
+
+Las cuentas de base de datos no se crean con contrasenas escritas en el repositorio.
+Los roles estan en `database/seguridad/01-roles.sql` y las cuentas las crea un script que lee los
+secretos del `.env`:
+
+```bash
+./devops/scripts/crear-usuarios.sh
+```
+
+Deja las cuentas por funcion (`pawuser`, `pawlector`, `operador`, `auditor`, `respaldo`, `dbadmin`) y
+guarda en `.env.local` las claves que haya tenido que generar. Ese archivo no se versiona.
+
+MongoDB arranca con autenticacion: la cuenta de la aplicacion solo escribe en la base del registro.
+
+## 9. Respaldos y recuperacion
+
+```bash
+./devops/scripts/respaldar.sh              # incremental diario (completo los domingos)
+./devops/scripts/respaldar.sh --completo   # fuerza el fisico completo
+./devops/scripts/verificar-respaldo.sh     # restaura en una instancia desechable y valida
+./devops/scripts/recuperar-a-instante.sh --cota "2026-11-27 14:36:59" --si
+```
+
+Los respaldos van a `RESPALDO_DESTINO` (por omision `../respaldos-pawspace`, fuera del repositorio).
+El nodo `dn_a` monta esa carpeta en `/respaldos` porque `mariabackup` lee el directorio de datos.
+El procedimiento completo esta en `docs/seguridad/recuperacion.md`.
+
+## 10. Auditoria y SIEM
+
+`server_audit` registra conexiones, DDL, privilegios y DML en `/var/log/mysql/server_audit.log`,
+dentro de los volumenes `auditoria_dn_a` y `auditoria_spider`.
+
+El SIEM se levanta aparte para no cargar el entorno normal:
+
+```bash
+docker compose --profile seguridad up -d wazuh
+./devops/scripts/enviar-eventos-mongo.sh
+docker exec pawspace-wazuh tail -n 20 /var/ossec/logs/alerts/alerts.json
+```
+
+Los detalles estan en `docs/seguridad/auditoria.md` y `docs/seguridad/siem.md`.
+
+## 11. Centro de ayuda en PostgreSQL
+
+Las tablas editoriales y los documentos legales viven en PostgreSQL: la busqueda
+de texto completo no cruza el envoltorio de Spider.
+
+```bash
+docker compose up -d postgres
+docker exec -i pawspace-postgres psql -U pawspace -d ayuda -c "\dt"
+./devops/scripts/migrar-ayuda.sh             # carga y reconcilia contra MariaDB
+./devops/scripts/migrar-ayuda.sh --solo-huella
+```
+
+El consentimiento de los documentos legales (`ACEPTACION_DOCUMENTO`) se queda en
+MariaDB. Detalles en `docs/seguridad/migracion.md`.
+
+## 12. Monitoreo
+
+```bash
+docker compose --profile observabilidad up -d
+# Prometheus http://127.0.0.1:9090   Grafana http://127.0.0.1:3001
+```
+
+Los umbrales y el tablero estan en `docs/seguridad/monitoreo.md`.
+
+## 13. Conmutacion
+
+```bash
+./devops/scripts/promover-replica.sh --nodo rep_a        # ensayo
+./devops/scripts/promover-replica.sh --nodo rep_a --si   # promueve
+```
+
+Detalles en `docs/seguridad/espejeo.md`.
+

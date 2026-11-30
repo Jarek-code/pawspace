@@ -1,0 +1,32 @@
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+
+rule_files:
+  - /etc/prometheus/alertas.yml
+
+scrape_configs:
+  - job_name: nodos
+    static_configs:
+      - targets: ["exporter_dn_a:9104"]
+        labels: { nodo: dn_a, papel: maestro }
+      - targets: ["exporter_dn_b:9104"]
+        labels: { nodo: dn_b, papel: datos }
+      - targets: ["exporter_rep_a:9104"]
+        labels: { nodo: rep_a, papel: replica }
+      - targets: ["exporter_rep_b:9104"]
+        labels: { nodo: rep_b, papel: replica }
+      - targets: ["exporter_spider:9104"]
+        labels: { nodo: spider, papel: acceso }
+
+  - job_name: mongo
+    static_configs:
+      - targets: ["mongodb_exporter:9216"]
+
+  - job_name: host
+    static_configs:
+      - targets: ["node_exporter:9100"]
+
+  - job_name: prometheus
+    static_configs:
+      - targets: ["localhost:9090"]

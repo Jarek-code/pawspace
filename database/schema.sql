@@ -1519,7 +1519,6 @@ CREATE TABLE AYUDA_ARTICULO (
 
     INDEX idx_aa_autor
         (autor_usuario_id),
-
     FULLTEXT idx_aa_busqueda
         (titulo, resumen, contenido)
 ) ENGINE=InnoDB;
@@ -1547,6 +1546,59 @@ CREATE TABLE AYUDA_ARTICULO_UTIL (
         REFERENCES MASCOTA(id)
         ON UPDATE CASCADE
         ON DELETE CASCADE
+) ENGINE=InnoDB;
+
+
+-- MIGRACION
+
+-- Registro de que migracion se aplico y con que contenido: sin esto, dos bases
+-- con el mismo nombre de archivo pueden tener esquemas distintos.
+CREATE TABLE MIGRACION (
+    id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    version VARCHAR(20) NOT NULL,
+    archivo VARCHAR(120) NOT NULL,
+    checksum CHAR(64) NOT NULL,
+    aplicada_en DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    aplicada_por VARCHAR(100) NOT NULL,
+
+    CONSTRAINT pk_migracion
+        PRIMARY KEY (id),
+
+    CONSTRAINT uq_migracion_version
+        UNIQUE (version),
+
+    INDEX idx_migracion_archivo (archivo)
+) ENGINE=InnoDB;
+
+
+-- ACEPTACION_DOCUMENTO
+
+-- El consentimiento se queda en MariaDB aunque el texto viva en PostgreSQL: es
+-- dato de usuario con clave ajena. Se guarda la huella de la version aceptada,
+-- no solo el numero, para probar que texto se acepto.
+CREATE TABLE ACEPTACION_DOCUMENTO (
+    id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    usuario_id BIGINT UNSIGNED NOT NULL,
+    documento_slug VARCHAR(60) NOT NULL,
+    documento_version SMALLINT UNSIGNED NOT NULL,
+    documento_hash CHAR(64) NOT NULL,
+    aceptado_en DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    ip_hash CHAR(64) NULL,
+
+    CONSTRAINT pk_aceptacion_documento
+        PRIMARY KEY (id),
+
+    CONSTRAINT uq_ad_usuario_version
+        UNIQUE (usuario_id, documento_slug, documento_version),
+
+    CONSTRAINT fk_ad_usuario
+        FOREIGN KEY (usuario_id)
+        REFERENCES USUARIO(id)
+        ON UPDATE CASCADE
+        ON DELETE CASCADE,
+
+    INDEX idx_ad_documento (documento_slug, documento_version),
+    INDEX idx_ad_usuario (usuario_id, aceptado_en)
 ) ENGINE=InnoDB;
 
 
@@ -1628,16 +1680,34 @@ DO
 
 -- USUARIO ADMINISTRADOR DE LA BD
 
-DROP USER IF EXISTS 'admin'@'localhost';
+CREATE EVENT ev_historia_archivo
+ON SCHEDULE EVERY 1 DAY
+STARTS CURRENT_TIMESTAMP + INTERVAL 1 HOUR
+DO
+    UPDATE HISTORIA h
+       SET h.eliminada_en = NOW()
+     WHERE h.eliminada_en IS NULL
+       AND h.vence_en < NOW() - INTERVAL 30 DAY
+       AND NOT EXISTS (SELECT 1
+                         FROM HISTORIA_DESTACADA_ELEMENTO e
+                        WHERE e.historia_id = h.id);
 
-CREATE USER 'admin'@'localhost'
-    IDENTIFIED BY 'admin123';
+CREATE EVENT ev_reporte_archivo
+ON SCHEDULE EVERY 1 DAY
+STARTS CURRENT_TIMESTAMP + INTERVAL 2 HOUR
+DO
+    UPDATE REPORTE r
+       SET r.archivado_en = NOW()
+     WHERE r.archivado_en IS NULL
+       AND r.resuelto_en IS NOT NULL
+       AND r.resuelto_en < NOW() - INTERVAL 90 DAY;
 
-GRANT ALL PRIVILEGES
-    ON pawspace.*
-    TO 'admin'@'localhost';
 
-FLUSH PRIVILEGES;
+-- USUARIOS Y ROLES DE LA BD
+
+-- Las cuentas no se crean aqui: no debe haber contrasenas en el repositorio.
+-- Los roles estan en database/seguridad/01-roles.sql y las cuentas con sus
+-- secretos las crea devops/scripts/crear-usuarios.sh leyendo el .env.
 
 
 -- VERIFICACION

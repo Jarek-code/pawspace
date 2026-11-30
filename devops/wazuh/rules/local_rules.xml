@@ -1,0 +1,46 @@
+<group name="pawspace,">
+
+  <!-- Acceso fallido de la aplicacion; la frecuencia de la regla siguiente
+       convierte cinco seguidos en una alerta de fuerza bruta. -->
+  <rule id="100011" level="4">
+    <field name="accion">cuenta.fallar</field>
+    <description>PawSpace: intento de acceso fallido</description>
+  </rule>
+
+  <rule id="100010" level="10" frequency="5" timeframe="300">
+    <if_matched_sid>100011</if_matched_sid>
+    <description>PawSpace: cinco accesos fallidos en cinco minutos</description>
+    <mitre><id>T1110</id></mitre>
+  </rule>
+
+  <!-- Cambio de esquema en cualquier nodo: alta, baja o alteracion de tabla. -->
+  <rule id="100020" level="7">
+    <field name="operacion">QUERY_DDL</field>
+    <description>PawSpace: cambio de esquema en $(nodo) por $(usuario)</description>
+    <mitre><id>T1565.001</id></mitre>
+  </rule>
+
+  <!-- Privilegios: GRANT, REVOKE, CREATE ROLE, SET DEFAULT ROLE. -->
+  <rule id="100030" level="10">
+    <field name="operacion">QUERY_DCL</field>
+    <description>PawSpace: cambio de privilegios en $(nodo) por $(usuario)</description>
+    <mitre><id>T1098</id></mitre>
+  </rule>
+
+  <!-- Conexion rechazada: codigo de retorno distinto de cero. -->
+  <rule id="100040" level="8">
+    <field name="operacion">CONNECT</field>
+    <field name="codigo">[1-9][0-9]*</field>
+    <description>PawSpace: conexion rechazada en $(nodo) para $(usuario) desde $(host)</description>
+    <mitre><id>T1078</id></mitre>
+  </rule>
+
+  <!-- Escritura directa sobre tablas de control (no por la API). El CSV de
+       server_audit no trae el texto de la sentencia en DML, solo el objeto. -->
+  <rule id="100050" level="9">
+    <field name="operacion">QUERY_DML_NO_SELECT</field>
+    <field name="objeto">USUARIO|ACEPTACION_DOCUMENTO|REPORTE|HISTORIA</field>
+    <description>PawSpace: escritura directa sobre $(objeto) por $(usuario) en $(nodo)</description>
+    <mitre><id>T1485</id></mitre>
+  </rule>
+</group>

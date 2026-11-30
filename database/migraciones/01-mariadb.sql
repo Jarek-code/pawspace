@@ -5,8 +5,13 @@
 --     docker exec -i pawspace-dn-a mariadb -uroot -p"$DB_ROOT_PASSWORD" \
 --         < database/migraciones/01-mariadb.sql
 --
--- Despues hay que aplicar 02-mariadb-admin.sql, 03-distribucion.sql (fragmento
--- del lado de dn_b y envoltorios del nodo Spider) y 04-usuarios.sql.
+-- Despues hay que aplicar, en este orden y segun el nodo:
+--
+--     dn_a     02-mariadb-admin.sql, 03-mariadb-ayuda-legal.sql,
+--              05-mariadb-cuentas.sql, 07-mariadb-verificacion.sql
+--     dn_b     06-fragmentos-notificacion.sql (fragmento de NOTIFICACION)
+--     spider   04-distribucion.sql, 05b-spider-cuentas.sql,
+--              07b-spider-verificacion.sql
 --
 -- Los eventos de retencion que crea este archivo necesitan
 -- event_scheduler=ON: MariaDB lo trae apagado por defecto.

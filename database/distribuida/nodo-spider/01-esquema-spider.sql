@@ -532,3 +532,27 @@ CREATE TABLE AYUDA_ARTICULO_UTIL (
         PRIMARY KEY (articulo_id, mascota_id)
 ) ENGINE=SPIDER
   COMMENT='wrapper "mysql", srv "dn_a"';
+
+CREATE TABLE MIGRACION (
+    id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    version VARCHAR(20) NOT NULL,
+    archivo VARCHAR(120) NOT NULL,
+    aplicada_en DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    aplicada_por VARCHAR(100) NOT NULL,
+    CONSTRAINT pk_migracion
+        PRIMARY KEY (id)
+) ENGINE=SPIDER
+  COMMENT='wrapper "mysql", srv "dn_a"';
+
+CREATE TABLE ACEPTACION_DOCUMENTO (
+    id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    usuario_id BIGINT UNSIGNED NOT NULL,
+    documento_slug VARCHAR(60) NOT NULL,
+    documento_version SMALLINT UNSIGNED NOT NULL,
+    documento_hash CHAR(64) NOT NULL,
+    aceptado_en DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    ip_hash CHAR(64) NULL,
+    CONSTRAINT pk_aceptacion_documento
+        PRIMARY KEY (id)
+) ENGINE=SPIDER
+  COMMENT='wrapper "mysql", srv "dn_a"';
