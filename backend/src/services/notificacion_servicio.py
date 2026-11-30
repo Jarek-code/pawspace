@@ -8,6 +8,7 @@ envoltorio resuelve en qué nodo cae cada mascota.
 
 from __future__ import annotations
 
+from datetime import datetime
 from typing import Optional
 
 from fastapi import HTTPException, status
@@ -35,12 +36,70 @@ TEXTOS = {
 }
 
 
+def _grupo(fecha) -> str:
+    """El bloque del día en el que la pantalla agrupa los avisos."""
+
+    if fecha is None:
+        return "Antes"
+
+    hoy = datetime.now().date()
+    dia = fecha.date()
+
+    if dia == hoy:
+        return "Hoy"
+
+    if (hoy - dia).days == 1:
+        return "Ayer"
+
+    if (hoy - dia).days < 7:
+        return "Esta semana"
+
+    return "Antes"
+
+
+def _destino(notificacion, mascota) -> Optional[str]:
+    """A dónde lleva pulsar el aviso."""
+
+    handle = f"@{mascota.nombre_usuario}" if mascota else ""
+
+    if notificacion.tipo in ("SEGUIMIENTO", "SOLICITUD_SEGUIMIENTO"):
+        return f"/mascota/{mascota.nombre_usuario}" if mascota else None
+
+    if notificacion.tipo == "MENSAJE" and handle:
+        return f"/mensajes/{mascota.nombre_usuario}"
+
+    if notificacion.publicacion_id:
+        return f"/publicacion/{notificacion.publicacion_id}"
+
+    if notificacion.historia_id and handle:
+        return f"/historias/{mascota.nombre_usuario}"
+
+    return None
+
+
 def _como_aviso(fila, mascota, avatar) -> dict:
     notificacion = fila
+
+    actor = (
+        {
+            "id": mascota.id,
+            "nombre": mascota.nombre,
+            "handle": f"@{mascota.nombre_usuario}",
+            "avatar": avatar,
+        }
+        if mascota
+        else None
+    )
 
     return {
         "id": notificacion.id,
         "tipo": notificacion.tipo,
+        # La pantalla pinta `actor` + `accion` + `cuerpo`, y agrupa por `grupo`.
+        "actor": actor,
+        "accion": TEXTOS.get(notificacion.tipo, "hizo algo"),
+        "cuerpo": "",
+        "grupo": _grupo(notificacion.creado_en),
+        "destino": _destino(notificacion, mascota),
         "texto": (
             f"{mascota.nombre} {TEXTOS.get(notificacion.tipo, 'hizo algo')}"
             if mascota

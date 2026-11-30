@@ -256,7 +256,7 @@ def main() -> int:
             if not url:
                 continue
 
-            texto = f"{entrada['titulo'].strip()}\n\nvía r/{subreddit} · {entrada['autor']}"
+            texto = entrada["titulo"].strip()
             codigo, datos = peticion(
                 "POST", "/api/feed", token, cuerpo={"texto": texto, "media": [{"url": url, "tipo": "IMAGEN"}]}
             )

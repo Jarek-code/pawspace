@@ -90,21 +90,37 @@ export function createPostCard({
     quote,
   );
 
+  // La API entrega `media` como lista (varias fotos) y el diseño de la tarjeta
+  // muestra la primera; también se acepta un objeto suelto.
+  const adjunto = Array.isArray(post.media) ? post.media[0] : post.media;
+  const esVideo = String(adjunto?.tipo || '').toUpperCase() === 'VIDEO';
+
   const media =
-    !post.repostDe && post.media
+    !post.repostDe && adjunto?.url
       ? h(
           'button',
           {
-            class: 'ps-post-card__media',
+            class: `ps-post-card__media${esVideo ? ' ps-post-card__media--video' : ''}`,
             type: 'button',
           },
           h('span', { class: 'ps-sr-only', text: `Abrir publicación de ${post.mascota.nombre}: ` }),
-          h(
-            'span',
-            { class: 'ps-post-card__media-icon', 'aria-hidden': 'true' },
-            createIcon('image', { size: 24 }),
-          ),
-          h('span', { class: 'ps-post-card__media-caption', text: post.media.caption }),
+          esVideo
+            ? h('video', {
+                class: 'ps-post-card__image',
+                src: adjunto.url,
+                muted: true,
+                playsinline: true,
+                attrs: { 'aria-hidden': 'true' },
+              })
+            : h('img', {
+                class: 'ps-post-card__image',
+                src: adjunto.url,
+                alt: adjunto.alt || `Publicación de ${post.mascota.nombre}`,
+                loading: 'lazy',
+              }),
+          adjunto.alt
+            ? h('span', { class: 'ps-post-card__media-caption', text: adjunto.alt })
+            : null,
         )
       : null;
 
