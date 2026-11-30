@@ -23,10 +23,24 @@ export function createPetCard({ pet, onOpen = null, onFollow = null, onFollowErr
       // Toda la tarjeta lleva al perfil; el botón de seguir no se propaga.
       onClick: () => onOpen?.(pet),
     },
+    // La cabecera muestra la portada de la mascota; el icono de su especie es
+    // el respaldo cuando todavía no tiene una.
     h(
       'div',
-      { class: 'ps-pet-card__cover', attrs: { 'aria-hidden': 'true' } },
-      createIcon(speciesIcon(pet.especie), { size: 28 }),
+      {
+        class: `ps-pet-card__cover${pet.portada ? ' ps-pet-card__cover--photo' : ''}`,
+        attrs: { 'aria-hidden': 'true' },
+      },
+      pet.portada
+        ? h('img', {
+            class: 'ps-pet-card__cover-image',
+            src: pet.portada,
+            alt: '',
+            width: 320,
+            height: 72,
+            loading: 'lazy',
+          })
+        : createIcon(speciesIcon(pet.especie), { size: 28 }),
     ),
     h(
       'div',

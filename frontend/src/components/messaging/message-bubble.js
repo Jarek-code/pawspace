@@ -22,6 +22,8 @@ export function createMessageBubble({ mensaje, onRetry = null, onDelete = null }
               class: 'ps-message__attachment-image',
               src: adjunto.url,
               alt: adjunto.nombre || 'Imagen adjunta',
+              width: 56,
+              height: 56,
             })
           : h(
               'span',

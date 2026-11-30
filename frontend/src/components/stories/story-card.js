@@ -26,6 +26,9 @@ export function createStoryCard({ story, onOpen = null, onDelete = null } = {}) 
           class: 'ps-story-card__media',
           src: url,
           alt: caption,
+          width: 270,
+          height: 480,
+          loading: 'lazy',
         });
 
   const stats = h(

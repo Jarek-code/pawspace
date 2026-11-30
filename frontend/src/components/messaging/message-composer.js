@@ -109,6 +109,8 @@ export function createMessageComposer({
       class: 'ps-message-composer__thumb',
       src: attachment.previewUrl,
       alt: attachment.nombre,
+      width: 48,
+      height: 48,
     });
 
     attachmentHost.hidden = false;

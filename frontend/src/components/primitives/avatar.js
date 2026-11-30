@@ -22,10 +22,14 @@ export function createAvatar({ name = '', src = null, size = 'md', alt = '' } = 
   let content;
 
   if (src) {
+    // `width`/`height` reservan el hueco antes de que la foto llegue: sin
+    // ellos, cada avatar que carga empuja el contenido hacia abajo.
     content = h('img', {
       class: 'ps-avatar__image',
       src,
       alt: alt || name,
+      width: dimension,
+      height: dimension,
       style,
     });
   } else {

@@ -111,6 +111,8 @@ export function createPage({ router } = {}) {
             class: 'ps-story-picker__preview',
             src: media.url,
             alt: media.alt,
+            width: 405,
+            height: 720,
           });
 
     previewHost.append(node);

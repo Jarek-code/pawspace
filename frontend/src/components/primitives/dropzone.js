@@ -154,7 +154,13 @@ export function createDropzone({
     file = nextFile;
     previewUrl = URL.createObjectURL(nextFile);
 
-    const imagen = h('img', { class: 'ps-dropzone__image', src: previewUrl, alt: '' });
+    const imagen = h('img', {
+      class: 'ps-dropzone__image',
+      src: previewUrl,
+      alt: '',
+      width: 96,
+      height: 96,
+    });
     preview.prepend(imagen);
     preview.querySelector('.ps-dropzone__file').textContent = nextFile.name;
     preview.hidden = false;

@@ -19,7 +19,14 @@ export function createPostGrid({ posts = [], onOpen = null } = {}) {
         onClick: () => onOpen?.(post),
       },
       post.media?.url
-        ? h('img', { class: 'ps-post-tile__image', src: post.media.url, alt: caption })
+        ? h('img', {
+            class: 'ps-post-tile__image',
+            src: post.media.url,
+            alt: caption,
+            width: 320,
+            height: 320,
+            loading: 'lazy',
+          })
         : h(
             'span',
             { class: 'ps-post-tile__placeholder', attrs: { 'aria-hidden': 'true' } },

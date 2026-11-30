@@ -147,6 +147,10 @@ export function createPostCard({
                 class: 'ps-post-card__image',
                 src: adjunto.url,
                 alt: adjunto.alt || `Publicación de ${post.mascota.nombre}`,
+                // Proporción de reserva: el navegador aparta el hueco antes de
+                // que llegue la foto y el feed no salta al cargar.
+                width: 1024,
+                height: 768,
                 loading: 'lazy',
               }),
           adjunto.alt

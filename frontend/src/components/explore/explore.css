@@ -289,6 +289,18 @@
   opacity: 0.55;
 }
 
+/* Con portada, la cabecera es la foto: el icono de la especie queda de respaldo */
+.ps-pet-card__cover--photo {
+  display: block;
+  overflow: hidden;
+}
+
+.ps-pet-card__cover-image {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
 .ps-pet-card__avatar {
   display: grid;
   place-items: center;

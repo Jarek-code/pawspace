@@ -88,7 +88,14 @@ export function createChatDetails({
               'div',
               { class: 'ps-chat-file' },
               archivo.url && archivo.tipo === 'image'
-                ? h('img', { class: 'ps-chat-file__image', src: archivo.url, alt: archivo.nombre })
+                ? h('img', {
+                    class: 'ps-chat-file__image',
+                    src: archivo.url,
+                    alt: archivo.nombre,
+                    width: 40,
+                    height: 40,
+                    loading: 'lazy',
+                  })
                 : h(
                     'span',
                     { class: 'ps-chat-file__icon', 'aria-hidden': 'true' },

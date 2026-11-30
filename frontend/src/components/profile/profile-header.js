@@ -105,7 +105,13 @@ export function createProfileHeader({
       'div',
       { class: 'ps-profile__cover', attrs: { 'aria-hidden': 'true' } },
       profile.portada
-        ? h('img', { class: 'ps-profile__cover-img', src: profile.portada, alt: '' })
+        ? h('img', {
+            class: 'ps-profile__cover-img',
+            src: profile.portada,
+            alt: '',
+            width: 1200,
+            height: 300,
+          })
         : createIcon('paw-print', { size: 56 }),
     ),
     h(

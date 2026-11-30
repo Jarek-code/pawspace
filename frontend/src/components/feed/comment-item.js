@@ -37,6 +37,8 @@ export function createCommentItem({ comment, onDelete = null } = {}) {
           class: 'ps-comment-item__image',
           src: adjuntos[0].url,
           alt: adjuntos[0].alt || `Imagen del comentario de ${mascota.nombre}`,
+          width: 96,
+          height: 96,
           loading: 'lazy',
         }),
       )

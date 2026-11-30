@@ -202,6 +202,7 @@ function profileSummary(profile) {
     raza: profile.raza,
     bio: profile.bio,
     avatar: profile.avatar || null,
+    portada: profile.portada || null,
     seguidores: profile.stats?.seguidores || 0,
     publicaciones: profile.stats?.publicaciones || 0,
     siguiendo: followingState.has(profile.handle),

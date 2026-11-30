@@ -248,6 +248,8 @@ function createDetail({ detail, pet, router }) {
           class: 'ps-comment-form__attachment-image',
           src: subida.url,
           alt: `Vista previa de ${elegida.name}`,
+          width: 48,
+          height: 48,
         }),
         h(
           'span',

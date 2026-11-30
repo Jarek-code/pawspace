@@ -37,7 +37,15 @@ export function createProfilePreview(profile) {
       if (imagen) {
         imagen.src = portada;
       } else {
-        coverHost.prepend(h('img', { class: 'ps-preview__cover-img', src: portada, alt: '' }));
+        coverHost.prepend(
+          h('img', {
+            class: 'ps-preview__cover-img',
+            src: portada,
+            alt: '',
+            width: 1200,
+            height: 300,
+          }),
+        );
       }
 
       coverHost.hidden = false;

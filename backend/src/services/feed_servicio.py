@@ -781,6 +781,8 @@ def ficha_resumida(
         "raza": raza,
         "bio": perfil.biografia if perfil else None,
         "avatar": perfil.foto_perfil_url if perfil else None,
+        # La portada es lo que pinta la cabecera de la tarjeta en explorar.
+        "portada": perfil.foto_portada_url if perfil else None,
         "seguidores": int(seguidores or 0),
         "publicaciones": int(publicaciones or 0),
         "siguiendo": bool(siguiendo),

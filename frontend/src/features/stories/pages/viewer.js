@@ -270,6 +270,8 @@ export function createPage({ router, params, query } = {}) {
       class: 'ps-story-viewer__image',
       src: story.media.url,
       alt: story.media.alt || 'Historia',
+      width: 405,
+      height: 720,
     });
   }
 
