@@ -373,3 +373,76 @@ def actualizar_cuenta(
     db.refresh(usuario)
 
     return cuenta(db, usuario)
+
+
+def _preferencias_o_nuevas(db: Session, mascota_id: int) -> MascotaPreferencias:
+    """Crea la fila de preferencias con los valores por defecto si no existe."""
+
+    preferencias = _preferencias(db, mascota_id)
+
+    if preferencias is None:
+        preferencias = MascotaPreferencias(mascota_id=mascota_id)
+        db.add(preferencias)
+        db.flush()
+
+    return preferencias
+
+
+def mascota_por_handle(db: Session, handle: str):
+    limpio = (handle or "").strip().lstrip("@").lower()
+
+    return (
+        db.query(Mascota)
+        .filter(
+            func.lower(Mascota.nombre_usuario) == limpio,
+            Mascota.eliminada_en.is_(None),
+        )
+        .first()
+    )
+
+
+def actualizar_privacidad(db: Session, mascota_id: int, datos) -> dict:
+    """`perfilPublico` vive en MASCOTA; el resto, en las preferencias."""
+
+    preferencias = _preferencias_o_nuevas(db, mascota_id)
+
+    if datos.perfilPublico is not None:
+        db.query(Mascota).filter(Mascota.id == mascota_id).update(
+            {Mascota.es_privada: not datos.perfilPublico}
+        )
+
+    if datos.mostrarUbicacion is not None:
+        preferencias.mostrar_ubicacion = datos.mostrarUbicacion
+
+    if datos.mensajesDesconocidos is not None:
+        preferencias.permitir_mensajes_desconocidos = datos.mensajesDesconocidos
+
+    if datos.compartirHistorias is not None:
+        preferencias.compartir_historias_seguidores = datos.compartirHistorias
+
+    db.commit()
+    db.refresh(preferencias)
+
+    return privacidad(db, mascota_id)
+
+
+def actualizar_filtros(db: Session, mascota_id: int, datos) -> dict:
+    preferencias = _preferencias_o_nuevas(db, mascota_id)
+
+    if datos.ocultarComentariosOfensivos is not None:
+        preferencias.filtro_comentarios_ofensivos = datos.ocultarComentariosOfensivos
+
+    if datos.ocultarCuentasSinFoto is not None:
+        preferencias.filtro_cuentas_sin_foto = datos.ocultarCuentasSinFoto
+
+    if datos.palabras is not None:
+        preferencias.filtro_palabras = datos.palabras or None
+    elif datos.filtrarPalabrasClave is not None:
+        # Encender el filtro sin lista lo deja vacío; apagarlo borra la lista.
+        if not datos.filtrarPalabrasClave:
+            preferencias.filtro_palabras = None
+
+    db.commit()
+    db.refresh(preferencias)
+
+    return filtros(db, mascota_id)

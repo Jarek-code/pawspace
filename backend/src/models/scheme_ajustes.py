@@ -28,3 +28,40 @@ class CuentaActualizar(BaseModel):
         limpio = valor.strip().lstrip("@")
 
         return limpio or None
+
+
+class PrivacidadActualizar(BaseModel):
+    """Permisos por mascota; todos opcionales, se guardan al instante."""
+
+    perfilPublico: Optional[bool] = None
+    mostrarUbicacion: Optional[bool] = None
+    mensajesDesconocidos: Optional[bool] = None
+    compartirHistorias: Optional[bool] = None
+
+
+class FiltrosActualizar(BaseModel):
+    """Filtros de contenido que el backend aplica al armar el feed."""
+
+    ocultarComentariosOfensivos: Optional[bool] = None
+    filtrarPalabrasClave: Optional[bool] = None
+    ocultarCuentasSinFoto: Optional[bool] = None
+    palabras: Optional[list[str]] = Field(None, max_length=200)
+
+    @field_validator("palabras")
+
+    @classmethod
+
+    def palabras_limpias(cls, valor: Optional[list[str]]) -> Optional[list[str]]:
+
+        if valor is None:
+            return None
+
+        limpias = []
+
+        for palabra in valor:
+            limpia = str(palabra).strip().lower()
+
+            if limpia and limpia not in limpias:
+                limpias.append(limpia[:60])
+
+        return limpias
