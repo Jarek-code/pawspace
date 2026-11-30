@@ -385,6 +385,18 @@
   display: flex;
   flex-direction: column;
   gap: 2px;
+  text-decoration: none;
+  border-radius: var(--ps-radius-sm);
+}
+
+.ps-rail__trend:hover .ps-rail__trend-tag,
+.ps-rail__trend:focus-visible .ps-rail__trend-tag {
+  text-decoration: underline;
+}
+
+.ps-rail__trend:focus-visible {
+  outline: 2px solid var(--ps-focus);
+  outline-offset: 2px;
 }
 
 .ps-rail__trend-tag {
