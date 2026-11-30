@@ -5,7 +5,9 @@ frontend sólo oculta la interfaz. Aquí empiezan las que ya tienen datos detrá
 (resumen y cuentas); el resto llega cuando el panel las necesite.
 """
 
-from fastapi import APIRouter, Depends, status
+from typing import Optional
+
+from fastapi import APIRouter, Depends, Query, status
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
@@ -61,4 +63,126 @@ def reactivar(
 
     return panel_servicio.reactivar_cuenta(
         db=db, usuario_id=usuario_id, aplicada_por=quien
+    )
+
+
+class Resolucion(BaseModel):
+    nota: Optional[str] = Field(None, max_length=1000)
+    motivo: Optional[str] = Field(None, max_length=1000)
+    resolucion: Optional[str] = Field(None, max_length=1000)
+    accion: Optional[str] = Field(None, max_length=20)
+
+
+@router.get("/reportes")
+def ver_reportes(
+    estado: Optional[str] = Query(None),
+    categoria: Optional[str] = Query(None),
+    q: Optional[str] = Query(None, max_length=120),
+    page: int = Query(1, ge=1),
+    db: Session = Depends(get_db),
+    _: int = Depends(dame_rol(*ROLES_PANEL)),
+) -> dict:
+    """Bandeja de reportes con conteos por estado."""
+
+    return panel_servicio.listar_reportes(
+        db=db, estado=estado, categoria=categoria, q=q, pagina=page
+    )
+
+
+@router.get("/reportes/{reporte_id}")
+def ver_reporte(
+    reporte_id: int,
+    db: Session = Depends(get_db),
+    _: int = Depends(dame_rol(*ROLES_PANEL)),
+) -> dict:
+    return panel_servicio.dame_reporte(db, reporte_id)
+
+
+@router.post("/reportes/{reporte_id}/en-revision")
+def marcar_revision(
+    reporte_id: int,
+    db: Session = Depends(get_db),
+    quien: int = Depends(dame_rol(*ROLES_PANEL)),
+) -> dict:
+    return panel_servicio.marcar_en_revision(db, reporte_id, quien)
+
+
+@router.post("/reportes/{reporte_id}/resolver")
+def resolver_reporte(
+    reporte_id: int,
+    datos: Resolucion,
+    db: Session = Depends(get_db),
+    quien: int = Depends(dame_rol(*ROLES_PANEL)),
+) -> dict:
+    return panel_servicio.resolver_reporte(db, reporte_id, datos.nota or "", quien)
+
+
+@router.post("/reportes/{reporte_id}/rechazar")
+def rechazar_reporte(
+    reporte_id: int,
+    datos: Resolucion,
+    db: Session = Depends(get_db),
+    quien: int = Depends(dame_rol(*ROLES_PANEL)),
+) -> dict:
+    return panel_servicio.rechazar_reporte(db, reporte_id, datos.motivo or "", quien)
+
+
+@router.post("/reportes/{reporte_id}/moderar")
+def moderar_contenido(
+    reporte_id: int,
+    datos: Resolucion,
+    db: Session = Depends(get_db),
+    quien: int = Depends(dame_rol("ADMIN", "MODERADOR")),
+) -> dict:
+    """Oculta, elimina o suspende según la decisión del panel."""
+
+    return panel_servicio.moderar_contenido(
+        db=db,
+        reporte_id=reporte_id,
+        accion=datos.accion or "",
+        motivo=datos.motivo or "",
+        quien=quien,
+    )
+
+
+@router.get("/apelaciones")
+def ver_apelaciones(
+    estado: Optional[str] = Query(None),
+    page: int = Query(1, ge=1),
+    db: Session = Depends(get_db),
+    _: int = Depends(dame_rol(*ROLES_PANEL)),
+) -> dict:
+    return panel_servicio.listar_apelaciones(db=db, estado=estado, pagina=page)
+
+
+@router.get("/apelaciones/{apelacion_id}")
+def ver_apelacion(
+    apelacion_id: int,
+    db: Session = Depends(get_db),
+    _: int = Depends(dame_rol(*ROLES_PANEL)),
+) -> dict:
+    return panel_servicio.dame_apelacion(db, apelacion_id)
+
+
+@router.post("/apelaciones/{apelacion_id}/aceptar")
+def aceptar_apelacion(
+    apelacion_id: int,
+    datos: Resolucion,
+    db: Session = Depends(get_db),
+    quien: int = Depends(dame_rol("ADMIN", "MODERADOR")),
+) -> dict:
+    return panel_servicio.resolver_apelacion(
+        db, apelacion_id, True, datos.resolucion or "", quien
+    )
+
+
+@router.post("/apelaciones/{apelacion_id}/rechazar")
+def rechazar_apelacion(
+    apelacion_id: int,
+    datos: Resolucion,
+    db: Session = Depends(get_db),
+    quien: int = Depends(dame_rol("ADMIN", "MODERADOR")),
+) -> dict:
+    return panel_servicio.resolver_apelacion(
+        db, apelacion_id, False, datos.resolucion or "", quien
     )
