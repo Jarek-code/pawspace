@@ -490,8 +490,8 @@ comprobar "el segundo clic la des-silencia" "False" "$(campo silenciada)"
 pide GET "/api/mensajes/${USUARIO}b"
 comprobar "el hilo trae el estado de la conversación" "si" "$([ -n "$(campo conversacion.estado)" ] && echo si || echo no)"
 
-pide POST "/api/mensajes/solicitudes/$USUARIO/aceptar"
-comprobar "aceptar una solicitud que no existe" 404 "$CODIGO"
+pide POST "/api/mensajes/solicitudes/no.existe/aceptar"
+comprobar "aceptar una solicitud de una mascota inexistente" 404 "$CODIGO"
 
 # El mensaje a la segunda mascota abrió una solicitud: se acepta desde la bandeja.
 pide POST "/api/mensajes/solicitudes/${USUARIO}b/aceptar"
