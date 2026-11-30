@@ -136,6 +136,16 @@ services:
       # Centro de ayuda y documentos legales (PostgreSQL). Sin esta cadena
       # /api/ayuda responde 503 y el resto de la API sigue igual.
       AYUDA_URL: postgresql+psycopg://${PG_USER:-pawspace}:${PG_PASSWORD:-pawpass}@postgres:5432/${PG_BD:-ayuda}
+      # Correo saliente: verificación de la cuenta y acuse de soporte. Con la
+      # clave de Brevo se manda por su API; si no, por SMTP. Sin ninguna de las
+      # dos, el enlace se escribe en el registro del servicio.
+      CORREO_BREVO_CLAVE: ${CORREO_BREVO_CLAVE:-}
+      CORREO_SMTP_HOST: ${CORREO_SMTP_HOST:-}
+      CORREO_SMTP_PUERTO: ${CORREO_SMTP_PUERTO:-587}
+      CORREO_SMTP_USUARIO: ${CORREO_SMTP_USUARIO:-}
+      CORREO_SMTP_CLAVE: ${CORREO_SMTP_CLAVE:-}
+      CORREO_SMTP_SEGURIDAD: ${CORREO_SMTP_SEGURIDAD:-starttls}
+      CORREO_DESDE: ${CORREO_DESDE:-}
       LOGS_SAL: ${LOGS_SAL:-cambia-esta-sal}
       LOGS_MUESTREO: ${LOGS_MUESTREO:-0.1}
       LOGS_RETENCION_DIAS: ${LOGS_RETENCION_DIAS:-180}
