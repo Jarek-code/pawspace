@@ -415,6 +415,11 @@ CREATE TABLE PUBLICACION (
 
 -- ME_GUSTA_PUBLICACION
 
+-- Las tablas que la distribucion fragmenta por la paridad del duenio
+-- (ME_GUSTA_*, HISTORIA_VISTA, MENSAJE_LECTURA y NOTIFICACION) no declaran
+-- claves foraneas: la fila referenciada puede vivir en el otro nodo y llegar
+-- por replicacion asincrona, y la comprobacion fallaria en el alta. La
+-- integridad se sostiene con indices y con las reglas del servicio.
 CREATE TABLE ME_GUSTA_PUBLICACION (
     id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
     publicacion_id BIGINT UNSIGNED NOT NULL,
@@ -427,17 +432,9 @@ CREATE TABLE ME_GUSTA_PUBLICACION (
     CONSTRAINT uq_mgp_publicacion_mascota
         UNIQUE (publicacion_id, mascota_id),
 
-    CONSTRAINT fk_mgp_publicacion
-        FOREIGN KEY (publicacion_id)
-        REFERENCES PUBLICACION(id)
-        ON UPDATE CASCADE
-        ON DELETE CASCADE,
+    INDEX idx_mgp_publicacion (publicacion_id),
 
-    CONSTRAINT fk_mgp_mascota
-        FOREIGN KEY (mascota_id)
-        REFERENCES MASCOTA(id)
-        ON UPDATE CASCADE
-        ON DELETE CASCADE,
+    INDEX idx_mgp_mascota (mascota_id),
 
     INDEX idx_mgp_publicacion
         (publicacion_id),
@@ -510,17 +507,9 @@ CREATE TABLE ME_GUSTA_COMENTARIO (
     CONSTRAINT uq_mgc_comentario_mascota
         UNIQUE (comentario_id, mascota_id),
 
-    CONSTRAINT fk_mgc_comentario
-        FOREIGN KEY (comentario_id)
-        REFERENCES COMENTARIO(id)
-        ON UPDATE CASCADE
-        ON DELETE CASCADE,
+    INDEX idx_mgc_comentario (comentario_id),
 
-    CONSTRAINT fk_mgc_mascota
-        FOREIGN KEY (mascota_id)
-        REFERENCES MASCOTA(id)
-        ON UPDATE CASCADE
-        ON DELETE CASCADE,
+    INDEX idx_mgc_mascota (mascota_id),
 
     INDEX idx_mgc_comentario
         (comentario_id),
@@ -748,17 +737,9 @@ CREATE TABLE HISTORIA_VISTA (
     CONSTRAINT pk_historia_vista
         PRIMARY KEY (historia_id, mascota_id),
 
-    CONSTRAINT fk_hv_historia
-        FOREIGN KEY (historia_id)
-        REFERENCES HISTORIA(id)
-        ON UPDATE CASCADE
-        ON DELETE CASCADE,
+    INDEX idx_hv_historia (historia_id),
 
-    CONSTRAINT fk_hv_mascota
-        FOREIGN KEY (mascota_id)
-        REFERENCES MASCOTA(id)
-        ON UPDATE CASCADE
-        ON DELETE CASCADE,
+    INDEX idx_hv_mascota (mascota_id),
 
     INDEX idx_hv_mascota
         (mascota_id),
@@ -782,17 +763,9 @@ CREATE TABLE ME_GUSTA_HISTORIA (
     CONSTRAINT uq_mgh_historia_mascota
         UNIQUE (historia_id, mascota_id),
 
-    CONSTRAINT fk_mgh_historia
-        FOREIGN KEY (historia_id)
-        REFERENCES HISTORIA(id)
-        ON UPDATE CASCADE
-        ON DELETE CASCADE,
+    INDEX idx_mgh_historia (historia_id),
 
-    CONSTRAINT fk_mgh_mascota
-        FOREIGN KEY (mascota_id)
-        REFERENCES MASCOTA(id)
-        ON UPDATE CASCADE
-        ON DELETE CASCADE,
+    INDEX idx_mgh_mascota (mascota_id),
 
     INDEX idx_mgh_historia
         (historia_id),
@@ -1061,47 +1034,19 @@ CREATE TABLE NOTIFICACION (
     CONSTRAINT pk_notificacion
         PRIMARY KEY (id),
 
-    CONSTRAINT fk_notificacion_destinatario
-        FOREIGN KEY (destinatario_id)
-        REFERENCES MASCOTA(id)
-        ON UPDATE CASCADE
-        ON DELETE CASCADE,
+    INDEX idx_notificacion_destinatario (destinatario_id),
 
-    CONSTRAINT fk_notificacion_actor
-        FOREIGN KEY (actor_id)
-        REFERENCES MASCOTA(id)
-        ON UPDATE CASCADE
-        ON DELETE SET NULL,
+    INDEX idx_notificacion_actor (actor_id),
 
-    CONSTRAINT fk_notificacion_publicacion
-        FOREIGN KEY (publicacion_id)
-        REFERENCES PUBLICACION(id)
-        ON UPDATE CASCADE
-        ON DELETE SET NULL,
+    INDEX idx_notificacion_publicacion (publicacion_id),
 
-    CONSTRAINT fk_notificacion_comentario
-        FOREIGN KEY (comentario_id)
-        REFERENCES COMENTARIO(id)
-        ON UPDATE CASCADE
-        ON DELETE SET NULL,
+    INDEX idx_notificacion_comentario (comentario_id),
 
-    CONSTRAINT fk_notificacion_historia
-        FOREIGN KEY (historia_id)
-        REFERENCES HISTORIA(id)
-        ON UPDATE CASCADE
-        ON DELETE SET NULL,
+    INDEX idx_notificacion_historia (historia_id),
 
-    CONSTRAINT fk_notificacion_conversacion
-        FOREIGN KEY (conversacion_id)
-        REFERENCES CONVERSACION(id)
-        ON UPDATE CASCADE
-        ON DELETE SET NULL,
+    INDEX idx_notificacion_conversacion (conversacion_id),
 
-    CONSTRAINT fk_notificacion_mensaje
-        FOREIGN KEY (mensaje_id)
-        REFERENCES MENSAJE(id)
-        ON UPDATE CASCADE
-        ON DELETE SET NULL,
+    INDEX idx_notificacion_mensaje (mensaje_id),
 
     INDEX idx_notificacion_destinatario_creado
         (destinatario_id, creado_en),
@@ -1236,17 +1181,9 @@ CREATE TABLE MENSAJE_LECTURA (
     CONSTRAINT pk_mensaje_lectura
         PRIMARY KEY (mensaje_id, mascota_id),
 
-    CONSTRAINT fk_ml_mensaje
-        FOREIGN KEY (mensaje_id)
-        REFERENCES MENSAJE(id)
-        ON UPDATE CASCADE
-        ON DELETE CASCADE,
+    INDEX idx_ml_mensaje (mensaje_id),
 
-    CONSTRAINT fk_ml_mascota
-        FOREIGN KEY (mascota_id)
-        REFERENCES MASCOTA(id)
-        ON UPDATE CASCADE
-        ON DELETE CASCADE,
+    INDEX idx_ml_mascota (mascota_id),
 
     INDEX idx_ml_mascota
         (mascota_id),

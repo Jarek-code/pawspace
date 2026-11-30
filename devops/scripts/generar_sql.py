@@ -124,7 +124,10 @@ def clase(entrada):
         return "pk"
     if "UNIQUE" in t:
         return "unique"
-    if "CHECK" in t:
+    # La restriccion se reconoce por la palabra completa: buscarla como prefijo
+    # convertia la columna `checksum` en una restriccion y la dejaba fuera del
+    # envoltorio del nodo de acceso.
+    if re.search(r"\bCHECK\b", t):
         return "check"
     if re.match(r"^(INDEX|KEY|FULLTEXT|SPATIAL)\b", entrada[0].strip(), re.I):
         return "index"

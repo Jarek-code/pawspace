@@ -36,12 +36,22 @@ UNION ALL SELECT 'MASCOTA', (SELECT COUNT(*) FROM MASCOTA),
 UNION ALL SELECT 'PUBLICACION', (SELECT COUNT(*) FROM PUBLICACION),
        'PUBLICACION_TEXTO', (SELECT COUNT(*) FROM PUBLICACION_TEXTO);
 
-SELECT '--- las claves foraneas siguen puestas en cada fragmento ---' AS nota;
+SELECT '--- las tablas replicadas conservan sus claves foraneas ---' AS nota;
 
 SELECT TABLE_NAME AS tabla, CONSTRAINT_NAME AS clave_foranea,
        COLUMN_NAME AS columna, REFERENCED_TABLE_NAME AS referencia_a
   FROM information_schema.KEY_COLUMN_USAGE
  WHERE TABLE_SCHEMA = 'pawspace' AND REFERENCED_TABLE_NAME IS NOT NULL
-   AND TABLE_NAME IN ('ME_GUSTA_PUBLICACION','ME_GUSTA_COMENTARIO','ME_GUSTA_HISTORIA',
-                      'HISTORIA_VISTA','NOTIFICACION')
+   AND TABLE_NAME IN ('COMENTARIO','PUBLICACION','HISTORIA','MENSAJE','REPORTE')
  ORDER BY TABLE_NAME, CONSTRAINT_NAME;
+
+-- Las fragmentadas no pueden tenerlas: la fila a la que apuntan puede vivir en
+-- el otro nodo y llegar por replicacion asincrona, y la comprobacion fallaria
+-- en el alta (era el motivo de que un comentario no se pudiera publicar).
+SELECT '--- y las fragmentadas no llevan ninguna ---' AS nota;
+
+SELECT COUNT(*) AS claves_foraneas_en_fragmentadas
+  FROM information_schema.KEY_COLUMN_USAGE
+ WHERE TABLE_SCHEMA = 'pawspace' AND REFERENCED_TABLE_NAME IS NOT NULL
+   AND TABLE_NAME IN ('ME_GUSTA_PUBLICACION','ME_GUSTA_COMENTARIO','ME_GUSTA_HISTORIA',
+                      'HISTORIA_VISTA','MENSAJE_LECTURA','NOTIFICACION');
