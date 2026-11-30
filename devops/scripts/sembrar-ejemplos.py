@@ -216,11 +216,14 @@ def main() -> int:
 
         # Lo que ya está publicado no se vuelve a publicar: el guion se puede
         # repetir para completar lo que falló.
+        # Cada mascota ve lo suyo y lo de a quien sigue, así que se miran todas
+        # las bandejas: si no, se repetiría lo que publicó otra mascota.
         ya_publicado = set()
-        codigo, actual = peticion("GET", "/api/feed?limite=50", sesiones[0][1])
-        for publicacion in (actual or {}).get("publicaciones") or []:
-            if publicacion.get("texto"):
-                ya_publicado.add(publicacion["texto"].split("\n")[0].strip())
+        for _, token_sesion in sesiones:
+            codigo, actual = peticion("GET", "/api/feed?limite=50", token_sesion)
+            for publicacion in (actual or {}).get("publicaciones") or []:
+                if publicacion.get("texto"):
+                    ya_publicado.add(publicacion["texto"].split("\n")[0].strip())
 
         for indice, entrada in enumerate(lista):
             if entrada["titulo"].strip() in ya_publicado:
