@@ -181,6 +181,70 @@ def _enviar(ruta: str, token: str, cuerpo: dict) -> tuple[int, object]:
             return error.code, None
 
 
+def comprobar_relevancia(token: str) -> None:
+    """El orden por lógica difusa tiene que puntuar y respetar el contrato.
+
+    Comprueba tres cosas: que cada sugerencia trae su `relevancia` entre 0 y 1,
+    que la lista viene ordenada de más a menos, y que el feed acepta el orden por
+    relevancia sin cursor cronológico.
+    """
+
+    global pruebas, fallos
+
+    pruebas += 1
+    codigo, datos = _pedir("/api/sugerencias?limite=10", token)
+    sugerencias = (datos or {}).get("sugerencias") or []
+
+    if codigo != 200:
+        fallos += 1
+        print(f"  FALLA relevancia: /api/sugerencias respondió {codigo}")
+        return
+
+    if not sugerencias:
+        omitir("relevancia: las sugerencias puntúan", "la cuenta no tiene candidatas")
+        return
+
+    valores = [sugerencia.get("relevancia") for sugerencia in sugerencias]
+
+    if any(not isinstance(valor, (int, float)) for valor in valores):
+        fallos += 1
+        print("  FALLA relevancia: alguna sugerencia no trae `relevancia` numérica")
+        return
+
+    if any(not 0.0 <= valor <= 1.0 for valor in valores):
+        fallos += 1
+        print("  FALLA relevancia: hay puntuaciones fuera de [0, 1]")
+        return
+
+    if valores != sorted(valores, reverse=True):
+        fallos += 1
+        print("  FALLA relevancia: las sugerencias no vienen de más a menos relevante")
+        return
+
+    print(f"  ok    relevancia: las sugerencias puntúan y se ordenan ({valores[0]:.2f} la primera)")
+
+    pruebas += 1
+    codigo, feed = _pedir("/api/feed?orden=relevancia&limite=3", token)
+    publicaciones = (feed or {}).get("publicaciones") or []
+
+    if codigo != 200 or not publicaciones:
+        fallos += 1
+        print(f"  FALLA relevancia: el feed por relevancia respondió {codigo}")
+        return
+
+    if any("relevancia" not in publicacion for publicacion in publicaciones):
+        fallos += 1
+        print("  FALLA relevancia: el feed por relevancia no trae la puntuación")
+        return
+
+    if feed.get("next_cursor") is not None:
+        fallos += 1
+        print("  FALLA relevancia: el feed por relevancia devuelve cursor cronológico")
+        return
+
+    print("  ok    relevancia: el feed acepta el orden y no devuelve cursor")
+
+
 def comprobar_guardado(token: str) -> None:
     """Guardar una publicación tiene que sobrevivir a la recarga.
 
@@ -772,6 +836,7 @@ def main() -> int:
     print(f"Contrato de las pantallas contra {API}\n")
 
     comprobar_guardado(token)
+    comprobar_relevancia(token)
 
     for ruta, nombre, forma, pide_rol in RUTAS:
         if pide_rol and not admin:
